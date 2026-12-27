@@ -1,14 +1,14 @@
 import { useEffect, useLynxGlobalEventListener, useRef, useState } from "@lynx-js/react";
 import type { ChatConversationSummary as Conversation, ChatMessageEntry as Message, MomentEntry } from "locket.js";
 import { api, call } from "../api";
-import { Button, Field, fullName, Head, Row, type Person, type Run } from "../ui";
+import { Button, Field, Fold, fullName, Head, Row, type Person, type Run } from "../ui";
 
 type Target = { peer: string | null; conversation: string | null };
 
 const query = (t: Target, source: string) =>
   [t.conversation && `conversation=${encodeURIComponent(t.conversation)}`, t.peer && `peer=${encodeURIComponent(t.peer)}`, source && `source=${source}`].filter(Boolean).join("&");
 
-export function Chat(props: { run: Run }) {
+export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [friends, setFriends] = useState<Person[]>([]);
   const [reactions, setReactions] = useState<string[]>([]);
@@ -44,7 +44,9 @@ export function Chat(props: { run: Run }) {
       const [supported, people] = await Promise.all([api("/api/chat/reactions"), api("/api/friends")]);
       setReactions(supported);
       setFriends(people.friends);
-      await loadList();
+      const list = (await api("/api/chat/conversations")) as Conversation[];
+      setConversations(list);
+      if (props.peer) open(props.peer, list.find((x) => x.peer_uid === props.peer)?.conversation_id ?? null);
     });
     return () => {
       "background only";
@@ -138,13 +140,14 @@ export function Chat(props: { run: Run }) {
     props.run(async () => setMoments((await api("/api/moments")).moments));
   };
 
-  if (!target) {
-    return (
-      <view class="stack">
-        <Head title="Tin nhắn" />
+  const avatarOf = (uid: string | null) => friends.find((p) => p.uid === uid)?.profile_picture_url ?? "";
+
+  const list = (
+      <view class="stack chat-list">
         <Button label="Tải lại" onTap={() => { "background only"; props.run(loadList); }} />
         {conversations.map((c) => (
-          <view key={c.conversation_id} class="row">
+          <view key={c.conversation_id} class={`row ${target?.conversation === c.conversation_id ? "current" : ""}`}>
+            <image class="avatar" mode="aspectFill" src={avatarOf(c.peer_uid)} />
             <view class="grow chat-summary">
               <text class="h2">{nameOf(c.peer_uid)}</text>
               <text class="mute small">{c.latest_message.text?.replace(/\u200b/g, "") || "(không có chữ)"}</text>
@@ -159,19 +162,22 @@ export function Chat(props: { run: Run }) {
           <Row key={p.uid} person={p} action="Nhắn" onAction={() => open(p.uid, conversations.find((c) => c.peer_uid === p.uid)?.conversation_id ?? null)} />
         ))}
       </view>
-    );
-  }
+  );
 
-  return (
-    <view class="stack">
-      <Button label="‹ Danh sách" onTap={back} />
-      <Head title={nameOf(target.peer)} sub="Chạm vào tin nhắn để thả cảm xúc hoặc thu hồi." />
-      <view class="chips">
+  const tools = (
+    <view class="chips">
         <Button label="Tải từ máy chủ" onTap={() => reload("server")} />
         <Button label="Lịch sử phiên" onTap={() => reload("session")} />
         <Button label="Đánh dấu đã đọc" onTap={() => read("yes")} />
         <Button label="Đọc ẩn" onTap={() => read("no")} />
-      </view>
+    </view>
+  );
+
+  const thread = target ? (
+    <view class="stack thread">
+      {props.wide ? null : <Button label="‹ Danh sách" onTap={back} />}
+      <Head title={nameOf(target.peer)} sub="Chạm vào tin nhắn để thả cảm xúc hoặc thu hồi." />
+      {props.wide ? <Fold label="Tuỳ chọn" kind="menu">{tools}</Fold> : tools}
       {messages.map((m, i) => {
         const id = m.message_id ?? "";
         const key = id || m.client_token || String(i);
@@ -214,6 +220,17 @@ export function Chat(props: { run: Run }) {
           <Button label="Lưu tạm trong phiên (không gửi)" onTap={record} />
         </view>
       ) : null}
+    </view>
+  ) : null;
+
+  if (!props.wide) return thread ?? <view class="stack"><Head title="Tin nhắn" />{list}</view>;
+  return (
+    <view class="stack">
+      <Head title="Tin nhắn" />
+      <view class="split">
+        {list}
+        {thread ?? <view class="stack thread"><text class="mute">Chọn một cuộc trò chuyện.</text></view>}
+      </view>
     </view>
   );
 }

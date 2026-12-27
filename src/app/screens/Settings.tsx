@@ -1,6 +1,6 @@
 import { useEffect, useState } from "@lynx-js/react";
 import { api, call } from "../api";
-import { Button, Field, Head, type Person, type Run } from "../ui";
+import { Button, Field, Head, Section, type Person, type Run } from "../ui";
 
 export function Settings(props: { run: Run; onOut: () => void }) {
   const [me, setMe] = useState<Person | null>(null);
@@ -29,15 +29,15 @@ export function Settings(props: { run: Run; onOut: () => void }) {
     <view class="stack">
       <Head title="Cài đặt" sub={me ? [me.username && `@${me.username}`, me.email].filter(Boolean).join(" · ") : ""} />
       {me ? (
-        <view class="card">
+        <Section title="Hồ sơ" note="Tên bạn bè nhìn thấy.">
           <Field label="Tên" placeholder="Tên" value={me.first_name ?? ""} onInput={setFirst} />
           <Field label="Họ" placeholder="Họ" value={me.last_name ?? ""} onInput={setLast} />
           <Button label="Lưu" kind="primary" onTap={save} />
-        </view>
+        </Section>
       ) : null}
       <Account run={props.run} birthdate={(me as { birthdate?: string } | null)?.birthdate} />
       <Device run={props.run} />
-      <Button label="Đăng xuất" onTap={logout} />
+      <Button label="Đăng xuất" kind="logout" onTap={logout} />
     </view>
   );
 }
@@ -63,17 +63,15 @@ function Account(props: { run: Run; birthdate?: string }) {
   };
   return (
     <view class="stack">
-      <view class="card">
-        <text class="h2">Ảnh đại diện</text>
+      <Section title="Ảnh đại diện">
         <lk-photo class="frame" />
         <Button label="Đổi ảnh đại diện" onTap={avatar} />
-      </view>
-      <view class="card">
+      </Section>
+      <Section title="Ngày sinh">
         <Field label="Ngày sinh" placeholder={props.birthdate || "YYYY-MM-DD"} onInput={setBirthdate} />
         <Button label="Lưu ngày sinh" onTap={() => post("/api/me/birthdate", { birthdate: birthdate.trim() })} />
-      </view>
-      <view class="card">
-        <text class="h2">Thông báo</text>
+      </Section>
+      <Section title="Thông báo" note="Đồng bộ và token đẩy.">
         <view class="chips">
           <Button label="Đồng bộ, bật thông báo" onTap={() => post("/api/me/sync", { push: "on" }, "Đã đồng bộ.")} />
           <Button label="Đồng bộ, tắt thông báo" onTap={() => post("/api/me/sync", { push: "off" }, "Đã đồng bộ.")} />
@@ -84,7 +82,7 @@ function Account(props: { run: Run; birthdate?: string }) {
           <Button label="Tạo token giả" onTap={() => pushToken("fake", "Đăng ký một token thông báo giả cho tài khoản?")} />
           <Button label="Gỡ token" onTap={() => pushToken("clear", "Gỡ token thông báo của phiên này?")} />
         </view>
-      </view>
+      </Section>
     </view>
   );
 }
@@ -119,23 +117,21 @@ function Device(props: { run: Run }) {
   return (
     <view class="stack">
       {state ? (
-        <view class="card">
-          <text class="h2">Thiết bị giả lập</text>
-          <text class="mute">{`${state.authenticated ? "Đã xác thực" : "Chưa xác thực"} · ${state.device.auto_emulate ? "tự động" : "tùy chỉnh"} · ${state.device.installation_id}`}</text>
+        <Section title="Thiết bị giả lập" note={`${state.authenticated ? "Đã xác thực" : "Chưa xác thực"} · ${state.device.auto_emulate ? "tự động" : "tùy chỉnh"} · ${state.device.installation_id}`}>
           <text class="raw">{state.userAgent}</text>
+          <view class="fields">
           {DEVICE_FIELDS.map(([key, label, hint]) => (
             <Field key={key} label={label} placeholder={hint} onInput={(v) => setFields((f) => ({ ...f, [key]: v }))} />
           ))}
+          </view>
           <view class="chips">
             <Button label="Dùng thông số này" onTap={() => send("/api/device", { ...fields, mode: "custom" })} />
             <Button label="Tự động" onTap={() => send("/api/device", { mode: "auto" })} />
           </view>
-        </view>
+        </Section>
       ) : null}
       {state ? (
-        <view class="card">
-          <text class="h2">App Check</text>
-          <text class="mute">{`Token: ${APPCHECK[state.appcheck.status] ?? state.appcheck.status}${state.appcheck.expiresAt ? `, hạn ${new Date(state.appcheck.expiresAt).toISOString()}` : ""}`}</text>
+        <Section title="App Check" note={`Token: ${APPCHECK[state.appcheck.status] ?? state.appcheck.status}${state.appcheck.expiresAt ? `, hạn ${new Date(state.appcheck.expiresAt).toISOString()}` : ""}`}>
           <Field label="App Check token" placeholder="Dán token" onInput={setToken} />
           <view class="chips">
             <Button label="Đặt token" onTap={() => { if (token.trim()) send("/api/appcheck", { token }); }} />
@@ -143,7 +139,7 @@ function Device(props: { run: Run }) {
           </view>
           <Field label="DeviceCheck token" placeholder="Lấy từ máy iOS thật" onInput={setDeviceToken} />
           <Button label="Đổi lấy App Check token" onTap={() => send("/api/appcheck/exchange", { deviceToken })} />
-        </view>
+        </Section>
       ) : null}
       <Button label="Kiểm tra bản cập nhật locket.js" onTap={check} />
       {update ? <text class="mute">{update}</text> : null}

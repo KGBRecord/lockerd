@@ -6,15 +6,26 @@ import { Login } from "./screens/Login";
 import { Photos } from "./screens/Photos";
 import { Settings } from "./screens/Settings";
 import { Upload } from "./screens/Upload";
-import { Button, type Run } from "./ui";
+import { Button, fullName, type Person, type Run } from "./ui";
 
 const TABS = [["upload", "Đăng ảnh"], ["photos", "Ảnh"], ["chat", "Tin nhắn"], ["friends", "Bạn bè"], ["settings", "Cài đặt"]] as const;
 type Tab = (typeof TABS)[number][0];
+const icon = (paths: string, color: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const ICONS = {
+  upload: '<rect x="3" y="3" width="18" height="18" rx="6"/><path d="M12 8v8M8 12h8"/>',
+  photos: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-5-5L6 21"/>',
+  chat: '<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12Z"/>',
+  friends: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.6-3.4 2.9-5 6-5s5.4 1.6 6 5M16 4.8a3.5 3.5 0 0 1 0 6.4M17.5 15.5c2 .6 3.2 2.1 3.5 4.5"/>',
+  settings: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/>',
+};
 export function App() {
   const [auth, setAuth] = useState<"checking" | "out" | "in">("checking");
   const [tab, setTab] = useState<Tab>("upload");
   const [wide, setWide] = useState(Boolean((lynx.__globalProps as { wide?: boolean }).wide));
   const [status, setStatus] = useState("");
+
+  const [me, setMe] = useState<Person | null>(null);
+  const [peer, setPeer] = useState("");
 
   useLynxGlobalEventListener("wide", (value: unknown) => setWide(Boolean(value)));
 
@@ -35,10 +46,32 @@ export function App() {
     api("/api/me").then(() => setAuth("in"), () => setAuth("out"));
   }, []);
 
+  useEffect(() => {
+    if (auth === "in") api("/api/me").then(setMe, () => {});
+  }, [auth]);
+
   const go = (next: Tab) => {
     "background only";
     setStatus("");
+    setPeer("");
     setTab(next);
+  };
+  const chatWith = (uid: string) => {
+    "background only";
+    go("chat");
+    setPeer(uid);
+  };
+  const out = () => {
+    "background only";
+    setAuth("out");
+    go("upload");
+  };
+  const logout = () => {
+    "background only";
+    run(async () => {
+      await api("/api/logout", {});
+      out();
+    });
   };
 
   return (
@@ -47,8 +80,21 @@ export function App() {
         <view class="nav">
           {wide ? <text class="brand">● lockerd</text> : null}
           {TABS.map(([id, label]) => (
-            <Button key={id} label={label} kind={`tab ${tab === id ? "on" : ""}`} onTap={() => go(id)} />
+            <view key={id} class={`btn tab ${tab === id ? "on" : ""}`} bindtap={() => go(id)} {...{ tabindex: 0 }} accessibility-element accessibility-label={label} accessibility-trait="button" data-button="1">
+              {wide ? <svg class="tab-icon" content={icon(ICONS[id], tab === id ? "#f3d98b" : "#98a0bb")} /> : null}
+              <text class="btn-text">{label}</text>
+            </view>
           ))}
+          {wide && me ? (
+            <view class="me">
+              <image class="avatar" mode="aspectFill" src={me.profile_picture_url ?? ""} />
+              <view class="grow">
+                <text class="h2">{fullName(me)}</text>
+                {me.username ? <text class="mute small">{`@${me.username}`}</text> : null}
+              </view>
+              <Button label="Đăng xuất" kind="small" onTap={logout} />
+            </view>
+          ) : null}
         </view>
       ) : null}
       <scroll-view key={tab} class="page" scroll-orientation="vertical">
@@ -56,9 +102,9 @@ export function App() {
           {auth === "out" ? <Login run={run} onIn={() => setAuth("in")} /> : null}
           {auth === "in" && tab === "upload" ? <Upload run={run} /> : null}
           {auth === "in" && tab === "photos" ? <Photos run={run} /> : null}
-          {auth === "in" && tab === "chat" ? <Chat run={run} /> : null}
-          {auth === "in" && tab === "friends" ? <FriendList run={run} /> : null}
-          {auth === "in" && tab === "settings" ? <Settings run={run} onOut={() => { setAuth("out"); go("upload"); }} /> : null}
+          {auth === "in" && tab === "chat" ? <Chat run={run} wide={wide} peer={peer} /> : null}
+          {auth === "in" && tab === "friends" ? <FriendList run={run} onChat={chatWith} /> : null}
+          {auth === "in" && tab === "settings" ? <Settings run={run} onOut={out} /> : null}
         </view>
       </scroll-view>
       {status ? <view class="status"><text>{status}</text></view> : null}

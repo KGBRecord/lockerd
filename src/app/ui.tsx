@@ -1,4 +1,4 @@
-import type { ReactNode } from "@lynx-js/react";
+import { useState, type ReactNode } from "@lynx-js/react";
 
 export type Person = { uid: string; first_name?: string; last_name?: string; username?: string; email?: string; profile_picture_url?: string };
 export type Moment = { id?: string; image_url: string; video_url?: string; caption?: string };
@@ -20,6 +20,29 @@ export function Field(props: { label: string; placeholder: string; value?: strin
     <view class="field">
       <text>{props.label}</text>
       <input class="input" type={props.type ?? "text"} placeholder={props.placeholder} {...(props.value === undefined ? {} : { value: props.value })} accessibility-label={props.label} bindinput={(e: { detail: { value: string } }) => props.onInput(e.detail.value)} />
+    </view>
+  );
+}
+
+// Hidden rather than unmounted, so typed values survive closing it.
+export function Fold(props: { label: string; kind?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <view class={`fold ${props.kind ?? ""}`}>
+      <Button label={`${props.label} ${open ? "▴" : "▾"}`} kind="fold-toggle" onTap={() => setOpen(!open)} />
+      <view class={`fold-body ${open ? "" : "gone"}`}>{props.children}</view>
+    </view>
+  );
+}
+
+export function Section(props: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <view class="card sec">
+      <view class="sec-head">
+        <text class="h2">{props.title}</text>
+        {props.note ? <text class="mute small">{props.note}</text> : null}
+      </view>
+      <view class="sec-body">{props.children}</view>
     </view>
   );
 }
