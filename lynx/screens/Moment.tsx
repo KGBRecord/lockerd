@@ -1,0 +1,84 @@
+import { useState } from "@lynx-js/react";
+import { api, call } from "../api";
+import { Button, Field, fullName, type Person, type Run } from "../ui";
+
+// Raw moments differ by source: history and feed use user_uid, getLatest returns canonical_uid and user.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Raw = Record<string, any>;
+export const momentId = (m: Raw): string => m.moment_uid ?? m.canonical_uid ?? m.id ?? "";
+export const picture = (m: Raw): string => m.image_url || m.thumbnail_url || "";
+
+export function when(m: Raw) {
+  const value = m.created_at || m.date?._seconds || m.date;
+  if (!value || typeof value === "object") return "";
+  const date = new Date(/^\d+$/.test(String(value)) ? Number(value) * 1000 : value);
+  return Number.isNaN(date.getTime()) ? "" : `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+const REACTIONS = ["❤️", "💛", "🔥", "😍", "😂", "😘"];
+
+export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; friends: Person[]; onClose: () => void; onDeleted: () => void }) {
+  const m = props.moment;
+  const id = momentId(m);
+  const owner: string = m.user_uid ?? m.user ?? "";
+  const [views, setViews] = useState<Raw | null>(null);
+  const [comment, setComment] = useState("");
+  const [round, setRound] = useState(0);
+  const name = (uid: string) => {
+    const person = props.friends.find((p) => p.uid === uid);
+    return person ? fullName(person) : uid;
+  };
+
+  const act = (path: string, body: Raw, done: string) => {
+    "background only";
+    props.run(() => api(`/api/moments/${path}`, { id, ...body }), done);
+  };
+  const loadViews = () => {
+    "background only";
+    props.run(async () => setViews(await api(`/api/moments/views?id=${encodeURIComponent(id)}`)));
+  };
+  const send = () => {
+    "background only";
+    if (!comment.trim()) return;
+    props.run(async () => {
+      await api("/api/moments/comment", { id, to: owner, text: comment });
+      setComment("");
+      setRound(round + 1);
+    }, "Đã gửi bình luận.");
+  };
+  const remove = async () => {
+    "background only";
+    if (!(await call("confirm", { text: "Xóa khoảnh khắc này? Không thể hoàn tác." }))) return;
+    props.run(async () => {
+      await api("/api/moments/delete", { id });
+      props.onDeleted();
+    }, "Đã xóa.");
+  };
+
+  return (
+    <view class="stack">
+      <Button label="Quay lại" onTap={props.onClose} />
+      {m.video_url ? <lk-player class="frame" src={m.video_url} poster={picture(m)} /> : <image class="shot-image frame" mode="aspectFill" src={picture(m)} accessibility-label={m.caption || "Khoảnh khắc"} />}
+      {m.caption ? <text class="h2">{m.caption}</text> : null}
+      <text class="mute">{[props.mine ? "Của bạn" : name(owner), when(m)].filter(Boolean).join(" · ")}</text>
+      {props.mine ? (
+        <view class="card">
+          <Button label="Ai đã xem" onTap={loadViews} />
+          {views ? <text class="h2">{`${views.count ?? views.moment_views?.length ?? 0} lượt xem`}</text> : null}
+          {(views?.moment_views ?? []).map((v: Raw, i: number) => <text key={i} class="mute">{name(v.user ?? v.user_uid ?? v.uid ?? "")}</text>)}
+          {(views?.reactions ?? []).map((r: Raw, i: number) => <text key={`r${i}`}>{`${r.emoji} ${name(r.sender)}`}</text>)}
+          <Button label="Xóa khoảnh khắc" onTap={remove} />
+        </view>
+      ) : (
+        <view class="card">
+          <view class="chips">
+            {REACTIONS.map((emoji) => <Button key={emoji} label={emoji} onTap={() => act("react", { reaction: emoji }, "Đã thả cảm xúc.")} />)}
+          </view>
+          <Field key={round} label="Bình luận" placeholder="Nhắn cho người đăng" onInput={setComment} />
+          <Button label="Gửi bình luận" kind="primary" onTap={send} />
+          <Button label="Đánh dấu đã xem" onTap={() => act("viewed", {}, "Đã đánh dấu.")} />
+        </view>
+      )}
+    </view>
+  );
+}
