@@ -86,7 +86,7 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .wide .panel .audience { order: 1; }
 .wide .panel .note { order: 2; }
 .wide .panel .squeeze { order: 3; }
-.wide .panel > .btn.primary { order: 4; min-height: 48px; font-size: 15px; }
+.wide .panel .btn.primary { order: 4; min-height: 48px; font-size: 15px; }
 .wide .panel .tools { order: 5; }
 
 .wide .seg { gap: 24px; border-bottom: 1px solid #1c2030; }
