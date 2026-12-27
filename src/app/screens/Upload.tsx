@@ -1,6 +1,6 @@
 import { useEffect, useState } from "@lynx-js/react";
 import { api, call } from "../api";
-import { Button, Field, fullName, Head, type Person, type Run } from "../ui";
+import { Button, Field, Fold, fullName, Head, type Person, type Run } from "../ui";
 
 type Audience = "me" | "all" | "some";
 type NoteType = { name: string; value: string };
@@ -86,13 +86,17 @@ export function Upload(props: { run: Run }) {
 
   return (
     <view class="stack">
-      <Head title="Gửi một khoảnh khắc" sub="Chọn ảnh hoặc video, viết vài chữ, chọn người xem." />
+      <Head title="Đăng ảnh" sub="Chọn ảnh hoặc video, viết vài chữ, chọn người xem." />
+      <view class="studio">
+      <view class="stage">
       <Choices options={[["image", "Ảnh"], ["video", "Video"]]} value={kind} onPick={(v) => setKind(v as "image" | "video")} />
       {kind === "video" ? <lk-video key={`v${round}`} class="frame" /> : null}
       {kind === "video" ? <text class="mute small">Ảnh bìa (không bắt buộc). Bỏ trống thì máy chủ tự trích từ video.</text> : null}
       <lk-photo key="photo" class="frame" />
       <Field key={`c${round}`} label="Lời nhắn" placeholder="Viết gì đó" onInput={setCaption} />
-      <view class="card">
+      </view>
+      <view class="panel">
+      <view class="card note">
         <text class="h2">{`Kiểu ghi chú: ${noteTypes.find((t) => t.value === noteType)?.name ?? noteType}`}</text>
         <view class="chips">
           {(needle ? found : common).map((t) => (
@@ -100,6 +104,7 @@ export function Upload(props: { run: Run }) {
           ))}
         </view>
         <Field label="Tìm kiểu khác" placeholder="Ví dụ: COFFEE" onInput={setSearch} />
+        <Fold label="Màu và biểu tượng">
         <Field key={`i${round}`} label="Biểu tượng (emoji)" placeholder="☕" onInput={setIcon} />
         <text class="mute">Màu nền</text>
         <Choices options={COLORS} value={colors} onPick={setColors} />
@@ -107,15 +112,16 @@ export function Upload(props: { run: Run }) {
         <Choices options={TEXT_COLORS} value={textColor} onPick={setTextColor} />
         <Button label="Xem thử ghi chú" onTap={showOverlay} />
         {preview ? <text class="mute small">{preview}</text> : null}
+        </Fold>
       </view>
       {kind === "video" ? (
-        <view class="card">
+        <view class="card squeeze">
           <text class="h2">Nén video</text>
           <Choices options={PRIORITIES} value={priority} onPick={setPriority} />
           <Choices options={[["true", "Tự nén nếu trên 6 MB"], ["false", "Không nén"]]} value={compress} onPick={setCompress} />
         </view>
       ) : null}
-      <view class="card">
+      <view class="card audience">
         <text class="h2">Ai được xem</text>
         <Choices options={[["me", "Chỉ mình tôi"], ["all", "Tất cả bạn bè"], ["some", "Chọn người"]]} value={audience} onPick={choose} />
         {audience === "some" ? (
@@ -127,14 +133,15 @@ export function Upload(props: { run: Run }) {
         ) : null}
       </view>
       <Button label="Đăng" kind="primary" onTap={post} />
-      <view class="card">
-        <text class="h2">Công cụ (không đăng)</text>
+      <Fold label="Công cụ (không đăng)" kind="tools">
         <Button label="Chỉ tải ảnh lên" onTap={() => upload("image")} />
         {kind === "video" ? <Button label="Chỉ tải video lên" onTap={() => upload("video")} /> : null}
         {kind === "video" ? <Button label="Nén và tải về" onTap={optimize} /> : null}
         {kind === "video" ? <Field label="Trích ảnh tại giây" placeholder="1" onInput={setSecond} /> : null}
         {kind === "video" ? <Button label="Trích ảnh bìa và tải về" onTap={thumbnail} /> : null}
         {url ? <text class="mute small" text-selection>{url}</text> : null}
+      </Fold>
+      </view>
       </view>
     </view>
   );

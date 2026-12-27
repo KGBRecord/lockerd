@@ -95,7 +95,7 @@ export function Photos(props: { run: Run }) {
   return (
     <view class="stack">
       <Head title="Khoảnh khắc" />
-      <view class="chips">
+      <view class="chips seg">
         {MODES.map(([id, label]) => <Button key={id} label={label} kind={mode === id ? "on" : ""} onTap={() => switchTo(id)} />)}
       </view>
       {mode === "all" || mode === "shared" ? (
@@ -107,28 +107,28 @@ export function Photos(props: { run: Run }) {
         </view>
       ) : null}
       {mode === "shared" ? (
-        <view class="card">
+        <view class="card bar">
           <Field label="Hoặc theo username" placeholder="username" onInput={setUsername} />
           <Button label="Tìm" onTap={() => shared({ username: username.trim().replace(/^@/, "") })} />
         </view>
       ) : null}
       {mode === "mine" ? (
-        <view class="card">
+        <view class="card bar">
           <Field label="Từ ngày" placeholder="YYYY-MM-DD" onInput={setStart} />
           <Field label="Đến ngày" placeholder="YYYY-MM-DD" onInput={setEnd} />
           <Button label="Lọc" onTap={() => load(`/api/moments/mine?${query({ start: start.trim(), end: end.trim() })}`)} />
         </view>
       ) : null}
       {mode === "rollcall" ? (
-        <view class="card">
+        <view class="card bar">
           <Field label="Tuần (bỏ trống: tuần này)" placeholder="1-53" onInput={setWeek} />
           <Field label="Năm" placeholder="2026" onInput={setYear} />
           <Button label="Xem" onTap={() => load(`/api/moments/rollcall?${query({ week: week.trim(), year: year.trim() })}`)} />
         </view>
       ) : null}
-      <view class="grid">
+      <view class="grid mosaic">
         {moments.map((m, i) => (
-          <view key={momentId(m) || String(i)} class="shot">
+          <view key={momentId(m) || String(i)} class={`shot ${i % 7 === 0 ? "big" : ""}`}>
             {viewable || picture(m) ? (
               <view class="shot-open" bindtap={() => viewable && setOpen(m)} {...{ tabindex: 0 }} accessibility-element accessibility-label={`Xem ${m.caption || "khoảnh khắc"}`} accessibility-trait="button" data-button="1">
                 <image class="shot-image" mode="aspectFill" src={picture(m)} />
