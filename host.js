@@ -1,7 +1,8 @@
-// Browser side of the Lynx app: mounts <lynx-view>, does HTTP for it, and owns the photo picker.
+// Browser side of the Lynx app: mounts <lynx-view>, does HTTP for it, and owns the media pickers and player.
 import "/lynx-web/static/js/client.js";
 
 let photo = null;
+let video = null;
 const pickers = new Set();
 
 customElements.define("lk-photo", class extends HTMLElement {
@@ -40,6 +41,45 @@ customElements.define("lk-photo", class extends HTMLElement {
   }
 });
 
+// Lynx has no file input or video element either.
+customElements.define("lk-video", class extends HTMLElement {
+  connectedCallback() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = `<style>
+      label{position:relative;display:block;padding:22px;text-align:center;border:1.5px dashed #4a5170;border-radius:22px;cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui}
+      label:focus-within{outline:2px solid #f3d98b;outline-offset:3px} input{position:absolute;inset:0;opacity:0;cursor:pointer} video{width:100%;border-radius:22px;margin-top:10px} [hidden]{display:none}
+    </style><label><span>Chọn video (MP4, MOV, WebM; tối đa 14 MB)</span><input type="file" accept="video/mp4,video/quicktime,video/webm" aria-label="Chọn video"></label><video controls playsinline hidden></video>`;
+    const input = this.shadowRoot.querySelector("input");
+    input.onchange = () => {
+      const file = input.files[0];
+      const note = this.shadowRoot.querySelector("span");
+      const preview = this.shadowRoot.querySelector("video");
+      video = file && file.size <= 14 * 1024 * 1024 ? file : null;
+      note.textContent = video ? file.name : "Video quá lớn (tối đa 14 MB)";
+      URL.revokeObjectURL(preview.src);
+      preview.hidden = !video;
+      if (video) preview.src = URL.createObjectURL(video);
+    };
+    video = null;
+    pickers.add(this);
+  }
+  disconnectedCallback() {
+    pickers.delete(this);
+  }
+});
+
+customElements.define("lk-player", class extends HTMLElement {
+  static observedAttributes = ["src", "poster"];
+  attributeChangedCallback() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" }).innerHTML = `<style>video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:26px;background:#1d2133}</style><video controls playsinline preload="metadata" aria-label="Video khoảnh khắc"></video>`;
+    const player = this.shadowRoot.querySelector("video");
+    for (const name of ["src", "poster"]) {
+      const value = this.getAttribute(name) ?? "";
+      if (value.startsWith("https://") && player.getAttribute(name) !== value) player.setAttribute(name, value);
+    }
+  }
+});
+
 async function request(path, init) {
   try {
     const res = await fetch(path, init);
@@ -51,14 +91,24 @@ async function request(path, init) {
 
 const handlers = {
   api: ({ path, body }) => request(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : undefined),
-  post: ({ caption, audience, to }) => {
-    if (!photo) return { status: 400, data: { error: "Chưa có ảnh" } };
+  // Multipart upload of the picked files. A binary reply (optimized video, thumbnail) is downloaded.
+  post: async ({ path, fields, files }) => {
+    const picked = { image: [photo, "moment.jpg"], video: [video, video?.name] };
     const form = new FormData();
-    form.set("image", photo, "moment.jpg");
-    form.set("caption", caption);
-    form.set("audience", audience);
-    for (const uid of to) form.append("to", uid);
-    return request("/api/moments", { method: "POST", body: form });
+    for (const kind of files) if (picked[kind][0]) form.set(kind, ...picked[kind]);
+    if (![...form.keys()].length) return { status: 400, data: { error: "Chưa chọn tệp" } };
+    for (const [key, value] of Object.entries(fields)) for (const item of [value].flat()) form.append(key, item);
+    try {
+      const res = await fetch(path, { method: "POST", body: form });
+      const type = res.headers.get("content-type") ?? "";
+      if (!res.ok || type.startsWith("application/json")) return { status: res.status, data: await res.json().catch(() => ({})) };
+      const url = URL.createObjectURL(await res.blob());
+      Object.assign(document.createElement("a"), { href: url, download: `lockerd.${type.split("/")[1]}` }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      return { status: res.status, data: {} };
+    } catch {
+      return { status: 599, data: { error: "Không gọi được máy chủ" } };
+    }
   },
   resetPhoto: () => {
     for (const picker of pickers) picker.connectedCallback();
