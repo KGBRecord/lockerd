@@ -10,7 +10,7 @@ customElements.define("lk-photo", class extends HTMLElement {
   connectedCallback() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>
-      label{position:relative;display:grid;place-items:center;aspect-ratio:1;overflow:hidden;text-align:center;border:1.5px dashed #4a5170;border-radius:44px;cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui;background:radial-gradient(circle at 72% 22%,#f3d98b33 0 9%,transparent 30%),linear-gradient(165deg,#222949,#141726 70%);animation:breathe 5s ease-in-out infinite;transition:transform .3s}
+      label{position:relative;display:grid;place-items:center;aspect-ratio:var(--lk-ratio,1);overflow:hidden;text-align:center;border:1.5px dashed #4a5170;border-radius:var(--lk-radius,44px);cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui;background:radial-gradient(circle at 72% 22%,#f3d98b33 0 9%,transparent 30%),linear-gradient(165deg,#222949,#141726 70%);animation:breathe 5s ease-in-out infinite;transition:transform .3s}
       label:hover,label.over{transform:scale(1.02)} label:focus-within{outline:2px solid #f3d98b;outline-offset:3px}
       input{position:absolute;inset:0;opacity:0;cursor:pointer} img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} [hidden]{display:none}
       @keyframes breathe{50%{box-shadow:0 0 70px -8px #f3d98b55;border-color:#8a90b8}} @media(prefers-reduced-motion:reduce){label{animation:none;transition:none}}
