@@ -1,0 +1,42 @@
+export type Person = { uid: string; first_name?: string; last_name?: string; username?: string; email?: string; profile_picture_url?: string };
+export type Moment = { id?: string; image_url: string; video_url?: string; caption?: string };
+export type Friends = { friends: Person[]; incoming: Person[]; outgoing: Person[] };
+export type Run = (job: () => Promise<unknown>, done?: string) => Promise<void>;
+
+export const fullName = (p: Person) => [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username || p.uid;
+
+export function Button(props: { label: string; onTap: () => void; kind?: string }) {
+  return (
+    <view class={`btn ${props.kind ?? ""}`} bindtap={props.onTap} {...{ tabindex: 0 }} accessibility-element accessibility-label={props.label} accessibility-trait="button" data-button="1">
+      <text class="btn-text">{props.label}</text>
+    </view>
+  );
+}
+
+export function Field(props: { label: string; placeholder: string; value?: string; type?: "text" | "email" | "password"; onInput: (v: string) => void }) {
+  return (
+    <view class="field">
+      <text>{props.label}</text>
+      <input class="input" type={props.type ?? "text"} placeholder={props.placeholder} {...(props.value === undefined ? {} : { value: props.value })} accessibility-label={props.label} bindinput={(e: { detail: { value: string } }) => props.onInput(e.detail.value)} />
+    </view>
+  );
+}
+
+export function Head(props: { title: string; sub?: string }) {
+  return (
+    <view class="head">
+      <text class="h1">{props.title}</text>
+      {props.sub ? <text class="mute">{props.sub}</text> : null}
+    </view>
+  );
+}
+
+export function Row(props: { person: Person; action?: string; onAction?: () => void }) {
+  return (
+    <view class="row">
+      <image class="avatar" mode="aspectFill" src={props.person.profile_picture_url ?? ""} />
+      <text class="grow">{fullName(props.person)}</text>
+      {props.action && props.onAction ? <Button label={props.action} onTap={props.onAction} /> : null}
+    </view>
+  );
+}
