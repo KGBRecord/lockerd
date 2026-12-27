@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
 import type { LocketClient } from "locket.js";
-import { accountRoutes } from "./server/account";
-import { friendsRoutes } from "./server/friends";
-import { sessions } from "./server/guard";
+import { accountRoutes } from "../src/server/routes/account";
+import { friendsRoutes } from "../src/server/routes/friends";
+import { sessions } from "../src/server/guard";
 
 const UID = "a1".repeat(14);
 let calls: unknown[][] = [];

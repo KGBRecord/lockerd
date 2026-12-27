@@ -1,5 +1,5 @@
 import { NoteType, type LocketClient } from "locket.js";
-import { fail, guard, readJson } from "./guard";
+import { fail, guard, readJson } from "../guard";
 
 class Invalid extends Error {}
 const invalid = (message: string): never => {

@@ -1,8 +1,8 @@
 import type { LocketClient, SetDeviceOptions } from "locket.js";
-import { version } from "../node_modules/locket.js/package.json";
+import { version } from "../../../node_modules/locket.js/package.json";
 import { createClient } from "../locket";
 import { isUid, isUsername } from "./friends";
-import { fail, guard, readJson, sessions, sid } from "./guard";
+import { fail, guard, readJson, sessions, sid } from "../guard";
 
 const ok = () => Response.json({ ok: true });
 

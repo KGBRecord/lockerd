@@ -1,13 +1,14 @@
-import { accountRoutes } from "./server/account";
-import { chatRoutes } from "./server/chat";
-import { friendsRoutes } from "./server/friends";
-import { fail } from "./server/guard";
-import { momentsRoutes } from "./server/moments";
+import { accountRoutes } from "./routes/account";
+import { chatRoutes } from "./routes/chat";
+import { friendsRoutes } from "./routes/friends";
+import { fail } from "./guard";
+import { momentsRoutes } from "./routes/moments";
 
 // Static files only, resolved under fixed folders.
-const webCore = new URL("./node_modules/@lynx-js/web-core/dist/client_prod/", import.meta.url);
+const root = new URL("../../", import.meta.url);
+const webCore = new URL("node_modules/@lynx-js/web-core/dist/client_prod/", root);
 const file = (path: string) => async () => {
-  const found = Bun.file(new URL(path, import.meta.url));
+  const found = Bun.file(new URL(path, root));
   return (await found.exists()) ? new Response(found) : new Response("Not found. Run: bun run build", { status: 404 });
 };
 
@@ -16,9 +17,9 @@ export const server = Bun.serve({
   port: Number(process.env.PORT ?? 3000),
   maxRequestBodySize: 15 * 1024 * 1024,
   routes: {
-    "/": file("./index.html"),
-    "/host.js": file("./host.js"),
-    "/main.web.bundle": file("./dist/main.web.bundle"),
+    "/": file("src/web/index.html"),
+    "/host.js": file("src/web/host.js"),
+    "/main.web.bundle": file("dist/main.web.bundle"),
     "/lynx-web/*": async (req) => {
       const url = new URL(new URL(req.url).pathname.slice("/lynx-web/".length), webCore);
       if (!url.href.startsWith(webCore.href)) return fail(404, "Not found");

@@ -1,4 +1,4 @@
-import { fail, guard, readJson } from "./guard";
+import { fail, guard, readJson } from "../guard";
 
 // The username goes into a locket.cam URL, the uid into an API payload: allow nothing else.
 export const isUsername = (v: string) => /^(?!\.+$)[A-Za-z0-9_.]{1,30}$/.test(v);
