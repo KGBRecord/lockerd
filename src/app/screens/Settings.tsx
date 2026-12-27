@@ -64,7 +64,7 @@ function Account(props: { run: Run; birthdate?: string }) {
   return (
     <view class="stack">
       <Section title="Ảnh đại diện">
-        <lk-photo class="frame" />
+        <lk-photo class="frame round" />
         <Button label="Đổi ảnh đại diện" onTap={avatar} />
       </Section>
       <Section title="Ngày sinh">
