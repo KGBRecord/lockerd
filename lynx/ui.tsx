@@ -1,3 +1,5 @@
+import type { ReactNode } from "@lynx-js/react";
+
 export type Person = { uid: string; first_name?: string; last_name?: string; username?: string; email?: string; profile_picture_url?: string };
 export type Moment = { id?: string; image_url: string; video_url?: string; caption?: string };
 export type Friends = { friends: Person[]; incoming: Person[]; outgoing: Person[] };
@@ -31,12 +33,13 @@ export function Head(props: { title: string; sub?: string }) {
   );
 }
 
-export function Row(props: { person: Person; action?: string; onAction?: () => void }) {
+export function Row(props: { person: Person; action?: string; onAction?: () => void; children?: ReactNode }) {
   return (
     <view class="row">
       <image class="avatar" mode="aspectFill" src={props.person.profile_picture_url ?? ""} />
       <text class="grow">{fullName(props.person)}</text>
       {props.action && props.onAction ? <Button label={props.action} onTap={props.onAction} /> : null}
+      {props.children}
     </view>
   );
 }
