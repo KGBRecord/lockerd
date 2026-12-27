@@ -1,23 +1,27 @@
 # lockerd
 
-To install dependencies:
+Plan and tasks (Notion, private): https://app.notion.com/p/443f4a116e8e81aa8e17c38469f7f168
+
+Local web client for Locket, built on [locket.js](https://github.com/hmk8386/locket.js) (unofficial, PolyForm Noncommercial: non-commercial use only). The account may be restricted by Locket.
 
 ```bash
 bun install
+bun run start      # http://127.0.0.1:3000 (override with PORT)
+bun run typecheck
+bun test
 ```
 
-To run:
+Log in on the page. Screens: post a photo (only-me by default, or all or selected friends), history, friends, profile name. Tokens stay in server memory. `locket.ts` disables the library's default App Check proxy; keep it that way.
 
-```bash
-bun run index.ts
-```
+UI is ReactLynx (`lynx/`), built for the web target and mounted by `host.js`. No native iOS/Android host yet.
 
-To type check:
+## Disclaimer
 
-```bash
-bun check
-```
-
-Run `bun lint` to find problems in the code and `bun fmt` to format it.
-
-This project was created using `bun init` in bun v1.5.0. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+- Unofficial project. Not affiliated with, endorsed by or supported by Locket or its owner.
+- It talks to Locket through reverse-engineered APIs, which can break at any time. Using it may breach Locket's terms and get the account restricted or banned. Use it at your own risk, with your own account.
+- Personal, non-commercial use only. `locket.js` is under PolyForm Noncommercial 1.0.0:
+  - Required Notice: Copyright © 2026 Hmk8386.
+  - Required Notice: Original project: locket.js (https://github.com/hmk8386/locket.js)
+  - lockerd uses `locket.js` 1.0.0 as a dependency and does not modify it.
+- The design started from a private study of `locket.binhake.dev` by Binhake. That code is not part of this repository.
+- Provided "as is", without warranty of any kind.
