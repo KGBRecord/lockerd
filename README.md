@@ -11,7 +11,7 @@ bun run typecheck
 bun test
 ```
 
-Log in on the page. Screens: post a photo (only-me by default, or all or selected friends), history, friends, profile name. Tokens stay in server memory. `locket.ts` disables the library's default App Check proxy; keep it that way.
+Log in on the page. Screens: post a photo (only-me by default, or all or selected friends), history, friends (look up, block, suggestions, groups), account (name, birthdate, avatar, notifications, emulated device, App Check, update check). Tokens stay in server memory. `locket.ts` disables the library's default App Check proxy; keep it that way.
 
 UI is ReactLynx (`lynx/`), built for the web target and mounted by `host.js`. No native iOS/Android host yet.
 

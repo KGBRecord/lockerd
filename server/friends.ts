@@ -1,5 +1,9 @@
 import { fail, guard, readJson } from "./guard";
 
+// The username goes into a locket.cam URL, the uid into an API payload: allow nothing else.
+export const isUsername = (v: string) => /^(?!\.+$)[A-Za-z0-9_.]{1,30}$/.test(v);
+export const isUid = (v: string) => /^[A-Za-z0-9]{20,128}$/.test(v);
+
 export const friendsRoutes = {
   "/api/friends": {
     GET: guard(async (_req, client) => {
@@ -9,13 +13,36 @@ export const friendsRoutes = {
     POST: guard(async (req, client) => {
       const body = await readJson(req);
       const actions = {
-        add: (v: string) => client.friends.sendRequestByUsername(v),
-        accept: (v: string) => client.friends.acceptRequest(v),
-        remove: (v: string) => client.friends.remove(v),
-      };
-      if (!body?.value || !Object.hasOwn(actions, body.action ?? "")) return fail(400, "Yêu cầu không hợp lệ");
-      await actions[body.action as keyof typeof actions](body.value);
+        add: [isUsername, (v: string) => client.friends.sendRequestByUsername(v)],
+        request: [isUid, (v: string) => client.friends.sendRequest(v)],
+        accept: [isUid, (v: string) => client.friends.acceptRequest(v)],
+        remove: [isUid, (v: string) => client.friends.remove(v)],
+        block: [isUid, (v: string) => client.friends.block(v)],
+        unblock: [isUid, (v: string) => client.friends.unblock(v)],
+      } as const;
+      const action = body?.action ?? "";
+      if (!body?.value || !Object.hasOwn(actions, action)) return fail(400, "Yêu cầu không hợp lệ");
+      const [valid, act] = actions[action as keyof typeof actions];
+      if (!valid(body.value)) return fail(400, "Người dùng không hợp lệ");
+      await act(body.value);
       return Response.json({ ok: true });
     }),
+  },
+  "/api/friends/lookup": {
+    GET: guard(async (req, client) => {
+      const username = new URL(req.url).searchParams.get("username") ?? "";
+      if (!isUsername(username)) return fail(400, "Username không hợp lệ");
+      const token = await client.friends.resolveInviteTokenFromUsername(username);
+      const found = token ? await client.friends.fetchUserByInviteToken(token) : null;
+      const user = found?.user ?? found;
+      return user?.uid ? Response.json(user) : fail(404, "Không tìm thấy người dùng");
+    }),
+  },
+  "/api/friends/groups": {
+    GET: guard(async (_req, client) => Response.json((await client.friends.getGroupsAndFriends()) ?? {})),
+  },
+  // ponytail: no phone contacts are sent (their shape is undocumented); add an input once it is known.
+  "/api/friends/suggestions": {
+    GET: guard(async (_req, client) => Response.json((await client.friends.suggestFriends()) ?? {})),
   },
 };

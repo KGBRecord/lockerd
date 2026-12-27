@@ -3,7 +3,7 @@ type Json = any; // server JSON, narrowed where it is used
 type Result = { status: number; data: Json };
 
 // The host page does the HTTP call, so cookies and file uploads stay in the browser.
-export function call(name: "api" | "post" | "resetPhoto" | "confirm", data: unknown): Promise<Json> {
+export function call(name: "api" | "post" | "resetPhoto" | "avatar" | "confirm", data: unknown): Promise<Json> {
   "background only";
   return new Promise((done) => NativeModules.bridge.call(name, data, done));
 }
