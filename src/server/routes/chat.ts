@@ -1,5 +1,5 @@
 import { ChatModule, type LocketClient } from "locket.js";
-import { fail, guard, readJson, sessions, sid } from "./guard";
+import { fail, guard, readJson, sessions, sid } from "../guard";
 
 // The library writes chat history to chat_history.json (beside sessionPath, or in the cwd when it is "").
 // ponytail: swaps its two private disk methods for one object per client, so history dies with the session.

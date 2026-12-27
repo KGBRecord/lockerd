@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 
 process.env.PORT = "0";
-const { server } = await import("./index");
+const { server } = await import("../src/server/index");
 afterAll(() => server.stop(true));
 
 test("API rejects callers without a session and foreign origins", async () => {

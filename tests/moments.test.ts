@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { createClient } from "./locket";
-import { sessions } from "./server/guard";
-import { keepHistoryInMemory, momentsRoutes } from "./server/moments";
+import { createClient } from "../src/server/locket";
+import { sessions } from "../src/server/guard";
+import { keepHistoryInMemory, momentsRoutes } from "../src/server/routes/moments";
 
 // Only this area's routes, so other test files keep their own server.
 const server = Bun.serve({ port: 0, hostname: "127.0.0.1", routes: momentsRoutes });

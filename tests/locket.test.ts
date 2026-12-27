@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createClient } from "./locket";
+import { createClient } from "../src/server/locket";
 
 test("login and API calls never reach the library author's server", async () => {
   const hosts: string[] = [];
