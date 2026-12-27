@@ -3,6 +3,7 @@ import "/lynx-web/static/js/client.js";
 
 let photo = null;
 let video = null;
+let live = null;
 const pickers = new Set();
 
 customElements.define("lk-photo", class extends HTMLElement {
@@ -115,6 +116,17 @@ const handlers = {
     return true;
   },
   confirm: ({ text }) => confirm(text),
+  // Live chat: one EventSource at a time. "open" also fires after a reconnect, so missed messages get reloaded.
+  listen: ({ peer }) => {
+    live?.close();
+    live = new EventSource(`/api/chat/stream?peer=${encodeURIComponent(peer)}`);
+    live.onopen = live.onmessage = () => view.sendGlobalEvent("chat", []);
+    return true;
+  },
+  unlisten: () => {
+    live?.close();
+    return true;
+  },
 };
 
 const view = document.createElement("lynx-view");

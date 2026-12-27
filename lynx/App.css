@@ -42,3 +42,13 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .shot-open { position: relative; display: flex; flex-direction: column; }
 .shot-badge { position: absolute; left: 10px; bottom: 10px; padding: 2px 10px; border-radius: 999px; background-color: #0d0f17cc; font-size: 12px; }
 .btn.small { min-height: 36px; }
+/* chat */
+.chat-summary { display: flex; flex-direction: column; }
+.chat-line { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.chat-line.mine { align-items: flex-end; }
+.chat-bubble { max-width: 82%; display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-radius: 18px; background-color: #1d2133; }
+.chat-line.mine .chat-bubble { background-color: #2c2a22; border: 1px solid #f3d98b55; }
+.chat-unread { color: #f3d98b; font-size: 13px; }
+.chat-summary .small, .chat-bubble .small { padding: 0; }
+/* The status toast must not swallow taps on the buttons under it. */
+.status { pointer-events: none; }
