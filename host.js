@@ -60,6 +60,16 @@ const handlers = {
     for (const uid of to) form.append("to", uid);
     return request("/api/moments", { method: "POST", body: form });
   },
+  // The library stores avatars as WebP. A browser that cannot encode it (Safari) falls back to PNG.
+  avatar: async () => {
+    if (!photo) return { status: 400, data: { error: "Chưa có ảnh" } };
+    const bitmap = await createImageBitmap(photo);
+    const canvas = Object.assign(document.createElement("canvas"), { width: bitmap.width, height: bitmap.height });
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    const form = new FormData();
+    form.set("image", await new Promise((done) => canvas.toBlob(done, "image/webp", 0.9)), "avatar.webp");
+    return request("/api/avatar", { method: "POST", body: form });
+  },
   resetPhoto: () => {
     for (const picker of pickers) picker.connectedCallback();
     return true;
