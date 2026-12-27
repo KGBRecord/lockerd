@@ -8,7 +8,7 @@ type Loose = any;
 const listIn = (data: Loose, ...keys: string[]): Loose[] | null =>
   Array.isArray(data) ? data : (keys.map((k) => data?.[k]).find(Array.isArray) ?? null);
 
-export function FriendList(props: { run: Run }) {
+export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const [data, setData] = useState<Friends>({ friends: [], incoming: [], outgoing: [] });
   const [username, setUsername] = useState("");
   const [round, setRound] = useState(0);
@@ -88,7 +88,9 @@ export function FriendList(props: { run: Run }) {
   const suggestions = listIn(suggested, "suggestions", "users", "friends")?.map((s) => (s?.user ?? s) as Person).filter((p) => p?.uid);
   return (
     <view class="stack">
-      <Head title="Bạn bè" />
+      <Head title="Bạn bè" sub={`${data.friends.length} người trong danh sách`} />
+      <view class="people">
+      <view class="people-side">
       <Field key={round} label="Username" placeholder="Username" onInput={setUsername} />
       <view class="chips">
         <Button label="Tìm" kind="primary" onTap={search} />
@@ -112,8 +114,6 @@ export function FriendList(props: { run: Run }) {
       ) : null}
       {data.incoming.length ? <text class="h2">Lời mời</text> : null}
       {data.incoming.map((p) => person(p, "Đồng ý", () => change("accept", p.uid)))}
-      <text class="h2">{`Danh sách (${data.friends.length})`}</text>
-      {data.friends.map((p) => person(p, "Xóa", () => remove(p)))}
       {data.outgoing.length ? <text class="h2">Đã gửi</text> : null}
       {data.outgoing.map((p) => <Row key={p.uid} person={p} />)}
       {blocked.length ? <text class="h2">Vừa chặn</text> : null}
@@ -132,6 +132,23 @@ export function FriendList(props: { run: Run }) {
       ))}
       {groupList && !groupList.length ? <text class="mute">Chưa có nhóm.</text> : null}
       {groups && !groupList ? <text class="raw">{JSON.stringify(groups, null, 2)}</text> : null}
+      </view>
+      <view class="people-main">
+        <text class="h2">{`Danh sách (${data.friends.length})`}</text>
+        <view class="cards">
+          {data.friends.map((p) => (
+            <view key={p.uid} class="pc">
+              <Row person={p}>
+                <Button label="Nhắn" kind="small main" onTap={() => props.onChat(p.uid)} />
+                <Button label="Xem" kind="small" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
+                <Button label="Xóa" kind="small" onTap={() => remove(p)} />
+                <Button label="Chặn" kind="small" onTap={() => block(p)} />
+              </Row>
+            </view>
+          ))}
+        </view>
+      </view>
+      </view>
     </view>
   );
 }
