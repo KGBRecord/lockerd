@@ -95,16 +95,20 @@ export function Photos(props: { run: Run }) {
   return (
     <view class="stack">
       <Head title="Khoảnh khắc" />
+      <scroll-view class="swipe" scroll-orientation="horizontal">
       <view class="chips seg">
         {MODES.map(([id, label]) => <Button key={id} label={label} kind={mode === id ? "on" : ""} onTap={() => switchTo(id)} />)}
       </view>
+      </scroll-view>
       {mode === "all" || mode === "shared" ? (
+        <scroll-view class="swipe" scroll-orientation="horizontal">
         <view class="chips">
           {mode === "all" ? <Button label="Mọi người" kind={user ? "small" : "on small"} onTap={() => history("")} /> : null}
           {friends.map((p) => (
             <Button key={p.uid} label={fullName(p)} kind={user === p.uid ? "on small" : "small"} onTap={() => (mode === "all" ? history(p.uid) : shared({ user: p.uid }))} />
           ))}
         </view>
+        </scroll-view>
       ) : null}
       {mode === "shared" ? (
         <view class="card bar">
