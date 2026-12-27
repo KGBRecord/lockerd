@@ -1,9 +1,9 @@
 import { afterAll, beforeEach, expect, mock, test } from "bun:test";
 import { existsSync } from "node:fs";
 import type { LocketClient } from "locket.js";
-import { createClient } from "./locket";
-import { chatRoutes } from "./server/chat";
-import { sessions } from "./server/guard";
+import { createClient } from "../src/server/locket";
+import { chatRoutes } from "../src/server/routes/chat";
+import { sessions } from "../src/server/guard";
 
 // Only chat routes, on our own server: index.ts is shared (and stopped) by server.test.ts.
 const server = Bun.serve({ port: 0, routes: chatRoutes, fetch: () => new Response(null, { status: 404 }) });

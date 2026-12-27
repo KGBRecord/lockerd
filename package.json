@@ -1,12 +1,13 @@
 {
   "name": "lockerd",
-  "module": "index.ts",
+  "module": "src/server/index.ts",
   "type": "module",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
-    "typecheck": "bun check && tsc -p lynx",
+    "typecheck": "bun check && tsc -p src/app",
     "build": "rspeedy build",
-    "start": "bun run build && bun index.ts"
+    "start": "bun run build && bun src/server/index.ts"
   },
   "devDependencies": {
     "@lynx-js/react-rsbuild-plugin": "^0.22.3",

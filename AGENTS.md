@@ -3,9 +3,12 @@
 Bun 1.5.0 + TypeScript. Local Locket web client. Entry point: `index.ts`. Default branch: `main`.
 
 ## Project map
-- `index.ts`: server; `server/`: API routes per area; `lynx/screens/`, `lynx/ui.tsx`: ReactLynx UI; `index.html`, `host.js`: web host; `lynx.config.js`: Lynx build
-- `locket.ts`: client factory; never enable the App Check proxy (it sends the ID token to a third party)
-- `package.json`, `bun.lock`, `.bun-version`, `tsconfig.json`: toolchain
+- `src/server/`: Bun server (`index.ts`), API routes (`routes/`), session guard
+- `src/server/locket.ts`: client factory; never enable the App Check proxy (it sends the ID token to a third party)
+- `src/app/`: ReactLynx interface (`screens/`, `ui.tsx`)
+- `src/web/`: web host (`index.html`, `host.js`)
+- `tests/`: `bun test` files
+- Root: configuration (`lynx.config.js`, `tsconfig.json`, `package.json`) and documents only; no source files
 - `.agents/skills/`: local skills
 
 ## Commands
