@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "strict": true, "noEmit": true, "skipLibCheck": true, "jsx": "react-jsx", "jsxImportSource": "@lynx-js/react", "module": "ESNext", "moduleResolution": "bundler", "target": "ES2022", "lib": ["ES2022"], "types": ["@lynx-js/types"] },
+  "include": ["."]
+}
