@@ -52,3 +52,8 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .chat-summary .small, .chat-bubble .small { padding: 0; }
 /* The status toast must not swallow taps on the buttons under it. */
 .status { pointer-events: none; }
+/* social: friends and account screens */
+.raw { font-size: 12px; color: #98a0bb; white-space: pre-wrap; word-break: break-all; }
+.row { flex-wrap: wrap; }
+.row .grow { min-width: 140px; }
+.row .btn.small { min-height: 36px; }

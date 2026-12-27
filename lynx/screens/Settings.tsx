@@ -1,5 +1,5 @@
 import { useEffect, useState } from "@lynx-js/react";
-import { api } from "../api";
+import { api, call } from "../api";
 import { Button, Field, Head, type Person, type Run } from "../ui";
 
 export function Settings(props: { run: Run; onOut: () => void }) {
@@ -35,7 +35,118 @@ export function Settings(props: { run: Run; onOut: () => void }) {
           <Button label="Lưu" kind="primary" onTap={save} />
         </view>
       ) : null}
+      <Account run={props.run} birthdate={(me as { birthdate?: string } | null)?.birthdate} />
+      <Device run={props.run} />
       <Button label="Đăng xuất" onTap={logout} />
+    </view>
+  );
+}
+
+function Account(props: { run: Run; birthdate?: string }) {
+  const [birthdate, setBirthdate] = useState("");
+  const [token, setToken] = useState("");
+  const post = (path: string, body: unknown, done = "Đã lưu.") => {
+    "background only";
+    props.run(() => api(path, body), done);
+  };
+  const avatar = () => {
+    "background only";
+    props.run(async () => {
+      const result = await call("avatar", {});
+      if (result.status >= 400) throw Object.assign(new Error(result.data.error), { status: result.status });
+      await call("resetPhoto", {});
+    }, "Đã đổi ảnh đại diện.");
+  };
+  const pushToken = async (mode: "fake" | "clear", text: string) => {
+    "background only";
+    if (await call("confirm", { text })) post("/api/me/push-token", { mode });
+  };
+  return (
+    <view class="stack">
+      <view class="card">
+        <text class="h2">Ảnh đại diện</text>
+        <lk-photo class="frame" />
+        <Button label="Đổi ảnh đại diện" onTap={avatar} />
+      </view>
+      <view class="card">
+        <Field label="Ngày sinh" placeholder={props.birthdate || "YYYY-MM-DD"} onInput={setBirthdate} />
+        <Button label="Lưu ngày sinh" onTap={() => post("/api/me/birthdate", { birthdate: birthdate.trim() })} />
+      </view>
+      <view class="card">
+        <text class="h2">Thông báo</text>
+        <view class="chips">
+          <Button label="Đồng bộ, bật thông báo" onTap={() => post("/api/me/sync", { push: "on" }, "Đã đồng bộ.")} />
+          <Button label="Đồng bộ, tắt thông báo" onTap={() => post("/api/me/sync", { push: "off" }, "Đã đồng bộ.")} />
+        </view>
+        <Field label="FCM token" placeholder="Dán token" onInput={setToken} />
+        <view class="chips">
+          <Button label="Gửi token" onTap={() => post("/api/me/push-token", { mode: "set", token: token.trim() })} />
+          <Button label="Tạo token giả" onTap={() => pushToken("fake", "Đăng ký một token thông báo giả cho tài khoản?")} />
+          <Button label="Gỡ token" onTap={() => pushToken("clear", "Gỡ token thông báo của phiên này?")} />
+        </view>
+      </view>
+    </view>
+  );
+}
+
+type DeviceState = {
+  authenticated: boolean;
+  userAgent: string;
+  device: { auto_emulate: boolean; installation_id: string };
+  appcheck: { status: string; expiresAt: number | null };
+};
+const APPCHECK: Record<string, string> = { missing: "chưa có", expired: "hết hạn", expiring: "sắp hết hạn", valid: "còn hạn", unknown: "không rõ hạn" };
+const DEVICE_FIELDS = [["modelName", "Tên máy", "iPhone 15 Pro"], ["hardwareModel", "Mã máy", "iPhone16,1"], ["iosVersion", "Phiên bản iOS", "18.1.0"], ["appVersion", "Phiên bản Locket", "2.68.0"], ["buildNumber", "Số build", "2523"], ["customUserAgent", "User-Agent riêng", "Không bắt buộc"]] as const;
+
+function Device(props: { run: Run }) {
+  const [state, setState] = useState<DeviceState | null>(null);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [token, setToken] = useState("");
+  const [deviceToken, setDeviceToken] = useState("");
+  const [update, setUpdate] = useState("");
+  useEffect(() => { props.run(async () => setState(await api("/api/device"))); }, []);
+  const send = (path: string, body: unknown, done = "Đã lưu.") => {
+    "background only";
+    props.run(async () => setState(await api(path, body)), done);
+  };
+  const check = () => {
+    "background only";
+    props.run(async () => {
+      const { current, latest } = await api("/api/update-check", {});
+      setUpdate(latest ? `Đang dùng ${current}, mới nhất ${latest}.` : `Đang dùng ${current}, chưa lấy được bản mới nhất.`);
+    });
+  };
+  return (
+    <view class="stack">
+      {state ? (
+        <view class="card">
+          <text class="h2">Thiết bị giả lập</text>
+          <text class="mute">{`${state.authenticated ? "Đã xác thực" : "Chưa xác thực"} · ${state.device.auto_emulate ? "tự động" : "tùy chỉnh"} · ${state.device.installation_id}`}</text>
+          <text class="raw">{state.userAgent}</text>
+          {DEVICE_FIELDS.map(([key, label, hint]) => (
+            <Field key={key} label={label} placeholder={hint} onInput={(v) => setFields((f) => ({ ...f, [key]: v }))} />
+          ))}
+          <view class="chips">
+            <Button label="Dùng thông số này" onTap={() => send("/api/device", { ...fields, mode: "custom" })} />
+            <Button label="Tự động" onTap={() => send("/api/device", { mode: "auto" })} />
+          </view>
+        </view>
+      ) : null}
+      {state ? (
+        <view class="card">
+          <text class="h2">App Check</text>
+          <text class="mute">{`Token: ${APPCHECK[state.appcheck.status] ?? state.appcheck.status}${state.appcheck.expiresAt ? `, hạn ${new Date(state.appcheck.expiresAt).toISOString()}` : ""}`}</text>
+          <Field label="App Check token" placeholder="Dán token" onInput={setToken} />
+          <view class="chips">
+            <Button label="Đặt token" onTap={() => { if (token.trim()) send("/api/appcheck", { token }); }} />
+            <Button label="Xóa token" onTap={() => send("/api/appcheck", { token: "" }, "Đã xóa token.")} />
+          </view>
+          <Field label="DeviceCheck token" placeholder="Lấy từ máy iOS thật" onInput={setDeviceToken} />
+          <Button label="Đổi lấy App Check token" onTap={() => send("/api/appcheck/exchange", { deviceToken })} />
+        </view>
+      ) : null}
+      <Button label="Kiểm tra bản cập nhật locket.js" onTap={check} />
+      {update ? <text class="mute">{update}</text> : null}
     </view>
   );
 }
