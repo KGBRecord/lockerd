@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "@lynx-js/react";
 import { api } from "../api";
-import { defaults } from "../dates";
+import { defaults, isoDay } from "../dates";
 import { ago, Button, Field, fullName, Head, type Person, type Run } from "../ui";
 import { MomentDetail, momentId, picture, when, type Raw } from "./Moment";
 
-const MODES = [["all", "Lịch sử"], ["latest", "Mới nhất"], ["mine", "Của tôi"], ["shared", "Từ bạn bè"], ["rollcall", "Rollcall"], ["filters", "Bộ lọc"]] as const;
+const MODES = [["all", "Lịch sử"], ["latest", "Mới nhất"], ["shared", "Từ bạn bè"], ["rollcall", "Rollcall"], ["filters", "Bộ lọc"]] as const;
 type Mode = (typeof MODES)[number][0];
 const query = (params: Record<string, string>) =>
   Object.entries(params).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
@@ -27,8 +27,8 @@ export function Photos(props: { run: Run }) {
   const [me, setMe] = useState("");
   const [friends, setFriends] = useState<Person[]>([]);
   const [user, setUser] = useState("");
-  const [start, setStart] = useState(() => defaults().start);
-  const [end, setEnd] = useState(() => defaults().end);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
   const [week, setWeek] = useState(() => defaults().week);
   const [year, setYear] = useState(() => defaults().year);
   const [open, setOpen] = useState<Raw | null>(null);
@@ -55,6 +55,28 @@ export function Photos(props: { run: Run }) {
     setUser(uid);
     load(`/api/moments?${query({ user: uid, page })}`, Boolean(page));
   };
+  // The history feed has no date filter, so read back until the start date and filter here.
+  // ponytail: stops after 2000 photos; move to a Firestore date query if anyone has more.
+  const between = (uid: string, from: string, to: string) => {
+    "background only";
+    if (!from && !to) return history(uid);
+    setMoments([]);
+    setNext(null);
+    const request = ++latest.current;
+    props.run(async () => {
+      const found: Raw[] = [];
+      let page = "";
+      for (let i = 0; i < 20; i++) {
+        const data = await api(`/api/moments?${query({ user: uid, page, limit: "100" })}`);
+        if (request !== latest.current) return;
+        const days: string[] = data.moments.map((m: Raw) => isoDay(new Date(String(m.date))));
+        found.push(...data.moments.filter((_: Raw, n: number) => (!from || days[n]! >= from) && (!to || days[n]! <= to)));
+        page = data.nextPageToken ?? "";
+        if (!page || (from && days[days.length - 1]! < from)) break;
+      }
+      setMoments(found);
+    });
+  };
   const switchTo = (to: Mode) => {
     "background only";
     latest.current++;
@@ -62,8 +84,8 @@ export function Photos(props: { run: Run }) {
     setUser("");
     // The filter fields remount with their defaults, so typed values must not linger.
     const initial = defaults();
-    setStart(initial.start);
-    setEnd(initial.end);
+    setStart("");
+    setEnd("");
     setWeek(initial.week);
     setYear(initial.year);
     setMoments([]);
@@ -71,8 +93,8 @@ export function Photos(props: { run: Run }) {
     if (to === "all") history("");
     // Every friend is a chip, so open on the first one instead of an empty screen.
     if (to === "shared" && friends[0]) shared({ user: friends[0].uid });
-    const params: Record<string, string> = to === "mine" ? { start: initial.start, end: initial.end } : to === "rollcall" ? { week: initial.week, year: initial.year } : {};
-    if (to === "latest" || to === "mine" || to === "filters" || to === "rollcall") load(`/api/moments/${to}?${query(params)}`);
+    const params: Record<string, string> = to === "rollcall" ? { week: initial.week, year: initial.year } : {};
+    if (to === "latest" || to === "filters" || to === "rollcall") load(`/api/moments/${to}?${query(params)}`);
   };
   useEffect(() => {
     history("");
@@ -105,7 +127,7 @@ export function Photos(props: { run: Run }) {
           run={props.run}
           moment={open}
           friends={friends}
-          mine={mode === "mine" || (open.user_uid ?? open.user) === me}
+          mine={(open.user_uid ?? open.user) === me}
           onClose={() => setOpen(null)}
           onDeleted={() => {
             "background only";
@@ -125,17 +147,18 @@ export function Photos(props: { run: Run }) {
         <scroll-view class="swipe" scroll-orientation="horizontal">
         <view class="chips">
           {mode === "all" ? <Button label="Mọi người" kind={user ? "small" : "on small"} onTap={() => history("")} /> : null}
+          {mode === "all" && me ? <Button label="Của tôi" kind={user === me ? "on small" : "small"} onTap={() => (setStart(""), setEnd(""), history(me))} /> : null}
           {friends.map((p) => (
             <Button key={p.uid} label={fullName(p)} kind={user === p.uid ? "on small" : "small"} onTap={() => (mode === "all" ? history(p.uid) : shared({ user: p.uid }))} />
           ))}
         </view>
         </scroll-view>
       ) : null}
-      {mode === "mine" ? (
+      {mode === "all" && me && user === me ? (
         <view class="card bar">
           <Field label="Từ ngày" type="date" value={start} placeholder="YYYY-MM-DD" onInput={setStart} />
           <Field label="Đến ngày" type="date" value={end} placeholder="YYYY-MM-DD" onInput={setEnd} />
-          <Button label="Lọc" onTap={() => load(`/api/moments/mine?${query({ start: start.trim(), end: end.trim() })}`)} />
+          <Button label="Lọc" onTap={() => between(me, start, end)} />
         </view>
       ) : null}
       {mode === "rollcall" ? (

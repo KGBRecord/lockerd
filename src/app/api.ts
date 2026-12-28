@@ -84,7 +84,7 @@ function warm(data: Json) {
 
 const LISTS = [
   "/api/me", "/api/friends", "/api/moments", "/api/chat/conversations", "/api/chat/reactions",
-  "/api/moments/note-types", "/api/device", "/api/moments/latest", "/api/moments/mine",
+  "/api/moments/note-types", "/api/device", "/api/moments/latest",
   "/api/moments/filters", "/api/moments/rollcall", "/api/friends/suggestions", "/api/friends/groups",
 ];
 
