@@ -97,6 +97,7 @@ export function App() {
               <text class="btn-text">{label}</text>
             </view>
           ))}
+          {wide ? <lk-repo class="nav-repo" /> : null}
           {wide && me ? (
             <view class="me">
               <image class="avatar" mode="aspectFill" src={me.profile_picture_url ?? ""} />
