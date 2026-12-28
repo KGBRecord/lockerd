@@ -22,6 +22,7 @@ export function Login(props: { run: Run; onIn: () => void }) {
       <Field label="Email" type="email" placeholder="ban@example.com" onInput={setEmail} />
       <Field label="Mật khẩu" type="password" placeholder="Mật khẩu Locket" onInput={setPassword} />
       <Button label="Đăng nhập" kind="primary" onTap={submit} />
+      <lk-repo />
     </view>
   );
 }
