@@ -21,41 +21,78 @@ customElements.define("lk-photo", class extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>
       label{position:relative;display:grid;place-items:center;aspect-ratio:var(--lk-ratio,1);overflow:hidden;text-align:center;border:var(--lk-border,1.5px dashed #4a5170);border-radius:var(--lk-radius,44px);cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui;background:#141726;transition:border-color .2s}
       label:hover,label.over{border-color:#f3d98b} span b{display:inline-block;margin-bottom:var(--lk-gap,10px);padding:var(--lk-btn,11px 22px);border-radius:999px;background:#f3d98b;color:#221b05} span{color:#98a0bb} label:focus-within{outline:2px solid #f3d98b;outline-offset:3px}
-      input{position:absolute;inset:0;opacity:0;cursor:pointer} img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} [hidden]{display:none}
-    </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><i style="display:var(--lk-hint,inline);font-style:normal"><br>hoặc kéo thả vào đây</i></span><img alt="Ảnh sẽ đăng" hidden><input type="file" accept="image/*" aria-label="Chọn ảnh"></label>`;
-    const input = this.shadowRoot.querySelector("input");
+      input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer} [hidden]{display:none!important}
+      .edit{position:relative} canvas{display:block;width:100%;aspect-ratio:var(--lk-ratio,1);object-fit:cover;border-radius:var(--lk-radius,44px);cursor:grab;touch-action:none} canvas:active{cursor:grabbing} canvas:focus-visible{outline:2px solid #f3d98b;outline-offset:3px}
+      .tools{position:absolute;inset:10px 10px auto;display:flex;gap:10px;align-items:center;justify-content:flex-end}
+      .tools input{flex:1;min-width:0;height:44px;margin:0;padding:0 12px;border-radius:999px;background:#05060acc;accent-color:#f3d98b} button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:#05060acc;color:#eef0f7;font:600 13px "Be Vietnam Pro",system-ui;cursor:pointer}
+    </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><i style="display:var(--lk-hint,inline);font-style:normal"><br>hoặc kéo thả vào đây</i></span><input type="file" accept="image/*" aria-label="Chọn ảnh"></label>
+    <div class="edit" hidden><canvas tabindex="0" role="img" aria-label="Khung cắt ảnh: kéo hoặc dùng phím mũi tên để chỉnh"></canvas><div class="tools"><input type="range" min="1" max="4" step="0.01" aria-label="Phóng to"><button type="button">Đổi ảnh</button></div></div>`;
+    const input = this.shadowRoot.querySelector("input[type=file]");
     input.onchange = () => input.files[0] && this.pick(input.files[0]);
     for (const type of ["dragenter", "dragleave", "drop"]) input.addEventListener(type, () => input.parentElement.classList.toggle("over", type === "dragenter"));
+    this.shadowRoot.querySelector("button").onclick = () => ((input.value = ""), input.click());
+    const canvas = this.shadowRoot.querySelector("canvas");
+    this.shadowRoot.querySelector("[type=range]").oninput = ({ target }) => this.move(0, 0, Number(target.value));
+    let from = null;
+    canvas.onpointerdown = (e) => ((from = [e.clientX, e.clientY]), canvas.setPointerCapture(e.pointerId));
+    canvas.onpointermove = (e) => {
+      if (!from) return;
+      // Screen pixels to source pixels: the frame shows `side` of them across its width.
+      const scale = this.side() / canvas.clientWidth;
+      this.move((from[0] - e.clientX) * scale, (from[1] - e.clientY) * scale);
+      from = [e.clientX, e.clientY];
+    };
+    canvas.onpointerup = canvas.onpointercancel = () => (from = null);
+    canvas.onkeydown = (e) => {
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      this.move((step[0] * this.side()) / 20, (step[1] * this.side()) / 20);
+    };
+    this.bitmap = null;
     photo = null;
     pickers.add(this);
   }
   disconnectedCallback() {
     pickers.delete(this);
   }
-  // Locket photos are square; cropping here keeps the upload small and the preview honest.
+  side() {
+    return Math.min(this.bitmap.width, this.bitmap.height) / this.zoom;
+  }
+  // Locket photos are square. Shift the frame, keep it inside the picture and re-encode what it shows.
+  move(dx, dy, zoom = this.zoom) {
+    const { bitmap } = this;
+    this.zoom = zoom;
+    const side = this.side();
+    const clamp = (v, max) => Math.min(Math.max(v, side / 2), max - side / 2);
+    this.x = clamp(this.x + dx, bitmap.width);
+    this.y = clamp(this.y + dy, bitmap.height);
+    const canvas = this.shadowRoot.querySelector("canvas");
+    canvas.getContext("2d").drawImage(bitmap, this.x - side / 2, this.y - side / 2, side, side, 0, 0, canvas.width, canvas.height);
+    // ponytail: one encode per movement; the latest one wins. Throttle if dragging stutters on old phones.
+    const turn = (this.turn = (this.turn ?? 0) + 1);
+    canvas.toBlob((blob) => turn === this.turn && this.bitmap === bitmap && (photo = blob), "image/jpeg", 0.9);
+  }
   async pick(file) {
     const note = this.shadowRoot.querySelector("span");
     const bitmap = await createImageBitmap(file).catch(() => null);
-    const preview = this.shadowRoot.querySelector("img");
+    this.bitmap = bitmap;
+    photo = null;
+    this.shadowRoot.querySelector("label").hidden = Boolean(bitmap);
+    this.shadowRoot.querySelector(".edit").hidden = !bitmap;
     if (!bitmap) {
-      // Drop the earlier photo too, or the message stays hidden and the old one gets posted.
-      photo = null;
+      // The earlier photo is gone too, or it would be posted under this message.
       view.sendGlobalEvent("picked", ["image", false]);
-      preview.hidden = true;
-      note.hidden = false;
       note.textContent = "Trình duyệt không đọc được ảnh này";
       return;
     }
-    const side = Math.min(bitmap.width, bitmap.height);
-    const size = Math.min(side, 1080);
-    const canvas = Object.assign(document.createElement("canvas"), { width: size, height: size });
-    canvas.getContext("2d").drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
-    photo = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.9));
+    const size = Math.min(bitmap.width, bitmap.height, 1080);
+    Object.assign(this.shadowRoot.querySelector("canvas"), { width: size, height: size });
+    this.shadowRoot.querySelector("[type=range]").value = 1;
+    this.x = bitmap.width / 2;
+    this.y = bitmap.height / 2;
+    this.move(0, 0, 1);
     view.sendGlobalEvent("picked", ["image", true]);
-    URL.revokeObjectURL(preview.src);
-    preview.src = URL.createObjectURL(photo);
-    preview.hidden = false;
-    note.hidden = true;
   }
 });
 
