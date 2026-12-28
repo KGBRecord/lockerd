@@ -15,6 +15,14 @@ make test
 
 Both listen on `127.0.0.1:3000` (override with `PORT` in `.env`). A server restart logs you out.
 
+### Deploy
+
+1. On the server: clone, then copy `.env.example` to `.env` and set `PUBLIC_HOST` (name only, no `https://`) and `ALLOWED_EMAILS` (comma separated). With `PUBLIC_HOST` set and no list, every login is refused.
+2. `make up MODE=prod`. The app listens on `127.0.0.1:${PORT}` of that server.
+3. Point a tunnel or TLS proxy on the same server at it. It must keep the `Host` header (nginx: `proxy_set_header Host $host;`) and must not buffer `/api/chat/stream`.
+
+Sessions live in memory: deploying again logs everyone out. They end after 12 idle hours or 7 days.
+
 Without Docker:
 
 ```bash
@@ -24,7 +32,7 @@ bun run typecheck
 bun test
 ```
 
-Log in on the page. Screens: post a photo or video with note styles (only-me by default, or all or selected friends), history (video playback, detail view, reactions, comments, delete), chat, friends (look up, block, suggestions, groups), account (name, birthdate, avatar, notifications, emulated device, App Check, update check). Tokens stay in server memory. A session ends after 12 idle hours. Login allows 5 failed attempts a minute. The server answers API calls only on `127.0.0.1` / `localhost`. `src/server/locket.ts` disables the library's default App Check proxy; keep it that way. Video processing needs ffmpeg (bundled `ffmpeg-static` or a system binary); uploads are capped at 14 MB.
+Log in on the page. Screens: post a photo or video with note styles (only-me by default, or all or selected friends), history (video playback, detail view, reactions, comments, delete), chat, friends (look up, block, suggestions, groups), account (name, birthdate, avatar, notifications, emulated device, App Check, update check). Tokens stay in server memory. A session ends after 12 idle hours or 7 days. Login allows 5 failed attempts a minute. The server answers API calls only on `127.0.0.1`, `localhost` and `PUBLIC_HOST`. `src/server/locket.ts` disables the library's default App Check proxy; keep it that way. Video processing needs ffmpeg (bundled `ffmpeg-static` or a system binary); uploads are capped at 14 MB.
 
 UI is ReactLynx (`src/app/`), built for the web target and mounted by `src/web/host.js`. No native iOS/Android host yet.
 

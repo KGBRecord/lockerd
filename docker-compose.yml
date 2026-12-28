@@ -5,6 +5,9 @@ services:
     image: lockerd
     init: true
     restart: unless-stopped
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
     ports:
       # Loopback only: the server holds login sessions and has no TLS.
       - "127.0.0.1:${PORT:-3000}:3000"

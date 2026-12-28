@@ -2,9 +2,17 @@ import type { LocketClient, SetDeviceOptions } from "locket.js";
 import { version } from "../../../node_modules/locket.js/package.json";
 import { createClient } from "../locket";
 import { isUid, isUsername } from "./friends";
-import { fail, foreign, guard, live, readJson, safeMessage, sessions, sid, touch } from "../guard";
+import { fail, foreign, guard, live, publicHost, readJson, safeMessage, sessions, sid, touch } from "../guard";
 
-// One counter for everyone: the server only listens locally. Parallel attempts count before they finish.
+// A public server must not be a Locket gateway for strangers. Not tied to the request's Host,
+// which a proxy passes through from the caller.
+function mayLogIn(email: string) {
+  const allowed = (process.env.ALLOWED_EMAILS ?? "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
+  return allowed.length ? allowed.includes(email.trim().toLowerCase()) : !publicHost();
+}
+
+// ponytail: one counter for everyone, so someone who knows an allowed email can stall its login;
+// count per client address once the proxy's header can be trusted. Parallel attempts count before they finish.
 export const LOGIN_LIMIT = 5;
 let attempts: number[] = [];
 
@@ -48,6 +56,7 @@ export const accountRoutes = {
       const body = (await req.json().catch(() => null)) as { email?: unknown; password?: unknown } | null;
       if (typeof body?.email !== "string" || typeof body.password !== "string" || !body.email || !body.password)
         return fail(400, "Thiếu email hoặc mật khẩu");
+      if (!mayLogIn(body.email)) return fail(403, "Tài khoản này không được phép dùng máy chủ");
       attempts = attempts.filter((at) => Date.now() - at < 60_000);
       if (attempts.length >= LOGIN_LIMIT) return fail(429, "Thử đăng nhập quá nhiều lần, đợi một phút");
       attempts.push(Date.now());
@@ -63,7 +72,7 @@ export const accountRoutes = {
       const id = crypto.randomUUID();
       touch(client);
       sessions.set(id, client);
-      req.cookies.set("sid", id, { httpOnly: true, sameSite: "strict", path: "/" });
+      req.cookies.set("sid", id, { httpOnly: true, sameSite: "strict", path: "/", secure: new URL(req.url).hostname === publicHost() });
       return Response.json({ ok: true });
     },
   },

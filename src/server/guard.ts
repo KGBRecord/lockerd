@@ -15,23 +15,30 @@ export async function readJson(req: Request): Promise<Record<string, string | un
   return Object.fromEntries(Object.entries(body).filter(([, v]) => typeof v === "string"));
 }
 
-// ponytail: idle timeout only, no absolute lifetime; add one if this ever serves more than this machine.
 export const IDLE_MS = 12 * 60 * 60 * 1000;
+export const MAX_MS = 7 * 24 * 60 * 60 * 1000;
+const born = new WeakMap<LocketClient, number>();
 const seen = new WeakMap<LocketClient, number>();
 export function live(id: string) {
   const client = sessions.get(id);
-  if (client && Date.now() - (seen.get(client) ?? Date.now()) > IDLE_MS) {
+  if (client && (Date.now() - (seen.get(client) ?? Date.now()) > IDLE_MS || Date.now() - (born.get(client) ?? Date.now()) > MAX_MS)) {
     sessions.delete(id);
     return;
   }
   return client;
 }
-export const touch = (client: LocketClient) => void seen.set(client, Date.now());
+export const touch = (client: LocketClient) => {
+  if (!born.has(client)) born.set(client, Date.now());
+  seen.set(client, Date.now());
+};
 
 // The Host check stops DNS rebinding, where the attacker's page and its Host header agree with each other.
+// One public name, served over HTTPS by a proxy or tunnel that keeps the Host header.
+export const publicHost = () => process.env.PUBLIC_HOST?.trim().toLowerCase() ?? "";
 export function foreign(req: Request) {
   const url = new URL(req.url);
   const origin = req.headers.get("origin");
+  if (url.hostname === publicHost()) return origin !== null && origin !== `https://${url.host}`;
   return !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) || (origin !== null && origin !== url.origin);
 }
 
