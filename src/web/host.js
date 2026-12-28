@@ -25,6 +25,23 @@ async function readImage(file) {
   return res?.ok ? createImageBitmap(await res.blob()).catch(() => null) : null;
 }
 
+// Pixel by pixel because Safari has no canvas filter.
+// ponytail: up to 1.2 MP on the main thread per movement; move to a worker if sliders lag on old phones.
+function paint(g, size, { light, contrast, color }) {
+  if (light === 1 && contrast === 1 && color === 1) return;
+  const image = g.getImageData(0, 0, size, size);
+  const d = image.data; // clamps to 0..255 on write
+  const tone = (v) => (v * light - 128) * contrast + 128;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = tone(d[i]), gr = tone(d[i + 1]), b = tone(d[i + 2]);
+    const grey = 0.299 * r + 0.587 * gr + 0.114 * b;
+    d[i] = grey + (r - grey) * color;
+    d[i + 1] = grey + (gr - grey) * color;
+    d[i + 2] = grey + (b - grey) * color;
+  }
+  g.putImageData(image, 0, 0);
+}
+
 customElements.define("lk-photo", class extends HTMLElement {
   connectedCallback() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
@@ -35,8 +52,13 @@ customElements.define("lk-photo", class extends HTMLElement {
       .edit{position:relative} canvas{display:block;width:100%;aspect-ratio:var(--lk-ratio,1);object-fit:cover;border-radius:var(--lk-radius,44px);cursor:grab;touch-action:none} canvas:active{cursor:grabbing} canvas:focus-visible{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:3px}
       .tools{position:absolute;inset:10px 10px auto;display:flex;gap:10px;align-items:center;justify-content:flex-end}
       .tools input{flex:1;min-width:0;height:44px;margin:0;padding:0 12px;border-radius:999px;background:#05060acc;accent-color:var(--lk-accent,#f3d98b)} button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:#05060acc;color:#eef0f7;font:600 13px "Be Vietnam Pro",system-ui;cursor:pointer}
+      .adjust{display:grid;gap:4px;margin-top:10px;font:13px "Be Vietnam Pro",system-ui;color:#98a0bb} .adjust div{display:flex;gap:8px} .adjust div button{flex:1;border:1px solid #2a2f45;background:#151826}
+      .adjust label{display:grid;grid-template-columns:90px 1fr;place-items:center stretch;min-height:44px;aspect-ratio:auto;overflow:visible;border:0;border-radius:0;background:none;text-align:left;color:inherit;font:inherit} .adjust input{width:100%;min-height:44px;margin:0;accent-color:var(--lk-accent,#f3d98b)}
+      :host(.compact) .adjust,:host(.round) .adjust{display:none}
     </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><i style="display:var(--lk-hint,inline);font-style:normal"><br>hoặc kéo thả vào đây</i></span><input type="file" accept="image/*,.heic,.heif" aria-label="Chọn ảnh"></label>
-    <div class="edit" hidden><canvas tabindex="0" role="img" aria-label="Khung cắt ảnh: kéo hoặc dùng phím mũi tên để chỉnh"></canvas><div class="tools"><input type="range" min="1" max="4" step="0.01" aria-label="Phóng to"><button type="button">Đổi ảnh</button><button type="button" class="drop">Bỏ ảnh</button></div></div>`;
+    <div class="edit" hidden><canvas tabindex="0" role="img" aria-label="Khung cắt ảnh: kéo hoặc dùng phím mũi tên để chỉnh"></canvas><div class="tools"><input type="range" min="1" max="4" step="0.01" aria-label="Phóng to"><button type="button">Đổi ảnh</button><button type="button" class="drop">Bỏ ảnh</button></div>
+    <div class="adjust"><div><button type="button" data-turn="rotate">Xoay</button><button type="button" data-turn="flip">Lật</button><button type="button" data-turn="reset">Đặt lại</button></div>
+    ${[["light", "Sáng"], ["contrast", "Tương phản"], ["color", "Màu"]].map(([name, text]) => `<label>${text}<input type="range" data-tone="${name}" min="0.5" max="1.5" step="0.05" value="1"></label>`).join("")}</div></div>`;
     const input = this.shadowRoot.querySelector("input[type=file]");
     input.onchange = () => input.files[0] && this.pick(input.files[0]);
     for (const type of ["dragenter", "dragleave", "drop"]) input.addEventListener(type, () => input.parentElement.classList.toggle("over", type === "dragenter"));
@@ -47,16 +69,28 @@ customElements.define("lk-photo", class extends HTMLElement {
     };
     const canvas = this.shadowRoot.querySelector("canvas");
     this.shadowRoot.querySelector("[type=range]").oninput = ({ target }) => this.move(0, 0, Number(target.value));
-    let from = null;
-    canvas.onpointerdown = (e) => ((from = [e.clientX, e.clientY]), canvas.setPointerCapture(e.pointerId));
+    // One finger (or the mouse) drags, two fingers pinch, the wheel zooms.
+    const touches = new Map();
+    const spread = () => {
+      const [a, b] = [...touches.values()];
+      return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    };
+    canvas.onpointerdown = (e) => (touches.set(e.pointerId, [e.clientX, e.clientY]), canvas.setPointerCapture(e.pointerId));
     canvas.onpointermove = (e) => {
+      const from = touches.get(e.pointerId);
       if (!from) return;
+      const before = touches.size === 2 ? spread() : 0;
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (before) return this.zoomTo((this.zoom * spread()) / before);
       // Screen pixels to source pixels: the frame shows `side` of them across its width.
       const scale = this.side() / canvas.clientWidth;
       this.move((from[0] - e.clientX) * scale, (from[1] - e.clientY) * scale);
-      from = [e.clientX, e.clientY];
     };
-    canvas.onpointerup = canvas.onpointercancel = () => (from = null);
+    canvas.onpointerup = canvas.onpointercancel = (e) => touches.delete(e.pointerId);
+    canvas.onwheel = (e) => (e.preventDefault(), this.zoomTo(this.zoom * Math.exp(-e.deltaY / 500)));
+    this.tone = { light: 1, contrast: 1, color: 1 };
+    for (const slider of this.shadowRoot.querySelectorAll("[data-tone]")) slider.oninput = () => ((this.tone[slider.dataset.tone] = Number(slider.value)), this.move(0, 0));
+    for (const button of this.shadowRoot.querySelectorAll("[data-turn]")) button.onclick = () => this.turnPhoto(button.dataset.turn);
     canvas.onkeydown = (e) => {
       const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!step) return;
@@ -70,6 +104,30 @@ customElements.define("lk-photo", class extends HTMLElement {
   disconnectedCallback() {
     pickers.delete(this);
   }
+  zoomTo(zoom) {
+    const next = Math.min(Math.max(zoom, 1), 4);
+    this.shadowRoot.querySelector("[type=range]").value = next;
+    this.move(0, 0, next);
+  }
+  // The source itself is redrawn turned, so cropping and dragging need to know nothing about it.
+  turnPhoto(how) {
+    const from = how === "reset" ? this.original : this.bitmap;
+    const quarter = how === "rotate";
+    const source = Object.assign(document.createElement("canvas"), { width: quarter ? from.height : from.width, height: quarter ? from.width : from.height });
+    const g = source.getContext("2d");
+    g.translate(source.width / 2, source.height / 2);
+    if (quarter) g.rotate(Math.PI / 2);
+    if (how === "flip") g.scale(-1, 1);
+    g.drawImage(from, -from.width / 2, -from.height / 2);
+    if (how === "reset") {
+      for (const slider of this.shadowRoot.querySelectorAll("[data-tone]")) slider.value = 1;
+      this.tone = { light: 1, contrast: 1, color: 1 };
+    }
+    this.bitmap = source;
+    this.x = source.width / 2;
+    this.y = source.height / 2;
+    this.zoomTo(1);
+  }
   side() {
     return Math.min(this.bitmap.width, this.bitmap.height) / this.zoom;
   }
@@ -82,7 +140,9 @@ customElements.define("lk-photo", class extends HTMLElement {
     this.x = clamp(this.x + dx, bitmap.width);
     this.y = clamp(this.y + dy, bitmap.height);
     const canvas = this.shadowRoot.querySelector("canvas");
-    canvas.getContext("2d").drawImage(bitmap, this.x - side / 2, this.y - side / 2, side, side, 0, 0, canvas.width, canvas.height);
+    const g = canvas.getContext("2d");
+    g.drawImage(bitmap, this.x - side / 2, this.y - side / 2, side, side, 0, 0, canvas.width, canvas.height);
+    paint(g, canvas.width, this.tone);
     // ponytail: one encode per movement; the latest one wins. Throttle if dragging stutters on old phones.
     const turn = (this.turn = (this.turn ?? 0) + 1);
     canvas.toBlob((blob) => turn === this.turn && this.bitmap === bitmap && (photo = blob), "image/jpeg", 0.9);
@@ -90,7 +150,7 @@ customElements.define("lk-photo", class extends HTMLElement {
   async pick(file) {
     const note = this.shadowRoot.querySelector("span");
     const bitmap = await readImage(file);
-    this.bitmap = bitmap;
+    this.bitmap = this.original = bitmap;
     photo = null;
     this.shadowRoot.querySelector("label").hidden = Boolean(bitmap);
     this.shadowRoot.querySelector(".edit").hidden = !bitmap;
@@ -103,6 +163,8 @@ customElements.define("lk-photo", class extends HTMLElement {
     const size = Math.min(bitmap.width, bitmap.height, 1080);
     Object.assign(this.shadowRoot.querySelector("canvas"), { width: size, height: size });
     this.shadowRoot.querySelector("[type=range]").value = 1;
+    for (const slider of this.shadowRoot.querySelectorAll("[data-tone]")) slider.value = 1;
+    this.tone = { light: 1, contrast: 1, color: 1 };
     this.x = bitmap.width / 2;
     this.y = bitmap.height / 2;
     this.move(0, 0, 1);
