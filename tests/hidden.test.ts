@@ -20,10 +20,10 @@ test("lists hidden friends and sends the two settings Locket understands", async
   );
   try {
     expect(await (await friendsRoutes["/api/friends/hidden"].GET(request())).json()).toEqual(["a"]);
-    await friendsRoutes["/api/friends/hidden"].POST(request({ uid: "friendAbc123456" }));
+    await friendsRoutes["/api/friends/hidden"].POST(request({ uid: "friendAbc1234567890abc" }));
     await accountRoutes["/api/me/search"].POST(request({ allow: "off" }));
     expect((await accountRoutes["/api/me/search"].POST(request({ allow: "maybe" }))).status).toBe(400);
-    expect(sent).toEqual([["toggleFriendHidden", { user_uid: "friendAbc123456" }], ["changeProfileInfo", { username_discoverability_disabled: true }]]);
+    expect(sent).toEqual([["toggleFriendHidden", { user_uid: "friendAbc1234567890abc" }], ["changeProfileInfo", { username_discoverability_disabled: true }]]);
   } finally {
     read.mockRestore();
     sessions.delete("h");
