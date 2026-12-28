@@ -254,3 +254,9 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .reply { display: flex; flex-direction: column; gap: 6px; }
 .reply .small { padding: 0; }
 .reply-shot { width: 180px; height: 180px; border-radius: 14px; background-color: #1d2133; }
+
+/* repository button pinned above the account block */
+.wide .nav-repo { margin-top: auto; }
+.wide .nav-repo ~ .me { margin-top: 0; }
+.wide .settings-repo { display: none; } /* the sidebar already has it */
+.wide .nav-repo { margin-bottom: 12px; }
