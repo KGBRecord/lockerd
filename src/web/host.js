@@ -6,6 +6,15 @@ let video = null;
 let live = null;
 const pickers = new Set();
 
+customElements.define("lk-repo", class extends HTMLElement {
+  connectedCallback() {
+    if (this.shadowRoot) return;
+    this.attachShadow({ mode: "open" }).innerHTML = `<style>
+      :host{display:block;text-align:center} a{display:inline-block;padding:12px;color:#98a0bb;font:13px "Be Vietnam Pro",system-ui} a:hover{color:#f3d98b} a:focus-visible{outline:2px solid #f3d98b;border-radius:8px}
+    </style><a href="https://github.com/KGBRecord/lockerd" target="_blank" rel="noopener noreferrer">Mã nguồn trên GitHub</a>`;
+  }
+});
+
 customElements.define("lk-photo", class extends HTMLElement {
   connectedCallback() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });

@@ -43,6 +43,7 @@ export function Settings(props: { run: Run; onOut: () => void }) {
         <Device run={props.run} />
       </Fold>
       <Button label="Đăng xuất" kind="logout" onTap={logout} />
+      <lk-repo />
     </view>
   );
 }
