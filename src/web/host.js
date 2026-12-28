@@ -207,3 +207,20 @@ addEventListener("keydown", (event) => {
     target.click();
   }
 });
+
+// The iOS keyboard covers the page and pans it, hiding the back button. Shrink to what is visible
+// and tell the app, which drops the tab bar while typing.
+let typing = false;
+function fit() {
+  const open = innerHeight - visualViewport.height > 120;
+  if (open !== typing) view.sendGlobalEvent("keyboard", [(typing = open)]);
+  document.body.style.height = open ? `${visualViewport.height}px` : "";
+  document.body.style.paddingBottom = open ? "0" : ""; // the home indicator is under the keyboard
+  if (open || scrollY) scrollTo(0, 0);
+}
+// iOS reports the resize before the new height is readable, so look again a few times.
+const refit = () => [0, 100, 300, 600, 1000].forEach((ms) => setTimeout(fit, ms));
+visualViewport?.addEventListener("resize", refit);
+visualViewport?.addEventListener("scroll", fit);
+addEventListener("focusin", refit);
+addEventListener("focusout", refit);

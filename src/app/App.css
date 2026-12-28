@@ -189,7 +189,7 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .btn.off { opacity: .4; }
 .btn.danger { color: #ff8f8f; }
 .btn.round { width: 40px; min-width: 40px; padding: 0; flex: none; }
-.btn.back { align-self: flex-start; }
+.btn.back { align-self: flex-start; position: sticky; top: 8px; z-index: 5; background-color: #151826; }
 .wide .stack > .btn, .wide .card > .btn, .wide .sec-body > .btn { align-self: flex-start; min-width: 140px; }
 .wide .panel .btn.primary, .wide .login .btn { align-self: stretch; }
 
