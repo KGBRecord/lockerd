@@ -2,6 +2,7 @@ import { accountRoutes } from "./routes/account";
 import { chatRoutes } from "./routes/chat";
 import { friendsRoutes } from "./routes/friends";
 import { fail } from "./guard";
+import { mediaRoutes } from "./routes/media";
 import { momentsRoutes } from "./routes/moments";
 
 // Static files only, resolved under fixed folders.
@@ -41,6 +42,7 @@ export const server = Bun.serve({
     ...accountRoutes,
     ...friendsRoutes,
     ...momentsRoutes,
+    ...mediaRoutes,
     ...chatRoutes,
   },
 });
