@@ -38,11 +38,6 @@ test("a session survives a restart, sealed, and dies with logout, age or a refus
     expect(await resume(id)).toBeUndefined();
     expect(readdirSync(dir)).toHaveLength(1);
 
-    process.env.ALLOWED_EMAILS = "other@example.com";
-    expect(await resume(id)).toBeUndefined();
-    delete process.env.ALLOWED_EMAILS;
-    expect(readdirSync(dir)).toHaveLength(0);
-
     signIn();
     sessions.clear();
     const later = spyOn(Date, "now").mockReturnValue(Date.now() + IDLE_MS + 1);
@@ -63,7 +58,6 @@ test("a session survives a restart, sealed, and dies with logout, age or a refus
     refresh.mockRestore();
     sessions.clear();
     delete process.env.SESSION_DIR;
-    delete process.env.ALLOWED_EMAILS;
     rmSync(dir, { recursive: true, force: true });
   }
 });

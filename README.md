@@ -25,7 +25,7 @@ Every push to `main` runs the checks and then deploys (`.github/workflows/deploy
 
 ### Deploy with Docker
 
-1. On the server: clone, then copy `.env.example` to `.env` and set `PUBLIC_HOST` (name only, no `https://`) and `ALLOWED_EMAILS` (comma separated). With `PUBLIC_HOST` set and no list, every login is refused.
+1. On the server: clone, then copy `.env.example` to `.env` and set `PUBLIC_HOST` (name only, no `https://`). Anyone who can reach the site can log in with their own Locket account.
 2. `make up MODE=prod`. The app listens on `127.0.0.1:${PORT}` of that server.
 3. Point a tunnel or TLS proxy on the same server at it. It must keep the `Host` header (nginx: `proxy_set_header Host $host;`) and must not buffer `/api/chat/stream`.
 

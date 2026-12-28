@@ -57,13 +57,6 @@ export function touch(client: LocketClient, id = "") {
   }
 }
 
-// A public server must not be a Locket gateway for strangers. Not tied to the request's Host,
-// which a proxy passes through from the caller.
-export function mayLogIn(email: string) {
-  const allowed = (process.env.ALLOWED_EMAILS ?? "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
-  return allowed.length ? allowed.includes(email.trim().toLowerCase()) : !publicHost();
-}
-
 // One restore per session, however many requests arrive at once.
 const restoring = new Map<string, Promise<LocketClient | undefined>>();
 export async function resume(id: string) {
@@ -75,7 +68,7 @@ export async function resume(id: string) {
 async function revive(id: string) {
   const saved = load(id);
   if (!saved) return;
-  if (expired(saved.born, saved.seen) || !mayLogIn(saved.data.email)) return void drop(id);
+  if (expired(saved.born, saved.seen)) return void drop(id);
   const client = createClient();
   const { uid, email, refreshToken, installationId } = saved.data;
   // Any non-empty idToken: refresh() replaces it.
