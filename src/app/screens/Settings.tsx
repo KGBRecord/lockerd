@@ -134,7 +134,7 @@ function Device(props: { run: Run }) {
         <Section title="App Check" note={`Token: ${APPCHECK[state.appcheck.status] ?? state.appcheck.status}${state.appcheck.expiresAt ? `, hạn ${new Date(state.appcheck.expiresAt).toISOString()}` : ""}`}>
           <Field label="App Check token" placeholder="Dán token" onInput={setToken} />
           <view class="chips">
-            <Button label="Đặt token" onTap={() => { if (token.trim()) send("/api/appcheck", { token }); }} />
+            <Button label="Đặt token" onTap={() => { if (token.trim()) send("/api/appcheck", { token }); else props.run(async () => {}, "Dán App Check token trước."); }} />
             <Button label="Xóa token" onTap={() => send("/api/appcheck", { token: "" }, "Đã xóa token.")} />
           </view>
           <Field label="DeviceCheck token" placeholder="Lấy từ máy iOS thật" onInput={setDeviceToken} />

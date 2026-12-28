@@ -11,7 +11,7 @@ bun run typecheck
 bun test
 ```
 
-Log in on the page. Screens: post a photo or video with note styles (only-me by default, or all or selected friends), history (video playback, detail view, reactions, comments, delete), chat, friends (look up, block, suggestions, groups), account (name, birthdate, avatar, notifications, emulated device, App Check, update check). Tokens stay in server memory. `src/server/locket.ts` disables the library's default App Check proxy; keep it that way. Video processing needs ffmpeg (bundled `ffmpeg-static` or a system binary); uploads are capped at 14 MB.
+Log in on the page. Screens: post a photo or video with note styles (only-me by default, or all or selected friends), history (video playback, detail view, reactions, comments, delete), chat, friends (look up, block, suggestions, groups), account (name, birthdate, avatar, notifications, emulated device, App Check, update check). Tokens stay in server memory. A session ends after 12 idle hours. Login allows 5 failed attempts a minute. The server answers API calls only on `127.0.0.1` / `localhost`. `src/server/locket.ts` disables the library's default App Check proxy; keep it that way. Video processing needs ffmpeg (bundled `ffmpeg-static` or a system binary); uploads are capped at 14 MB.
 
 UI is ReactLynx (`src/app/`), built for the web target and mounted by `src/web/host.js`. No native iOS/Android host yet.
 

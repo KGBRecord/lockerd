@@ -9,16 +9,23 @@ const root = new URL("../../", import.meta.url);
 const webCore = new URL("node_modules/@lynx-js/web-core/dist/client_prod/", root);
 const file = (path: string) => async () => {
   const found = Bun.file(new URL(path, root));
-  return (await found.exists()) ? new Response(found) : new Response("Not found. Run: bun run build", { status: 404 });
+  // No framing: another local port counts as the same site.
+  return (await found.exists())
+    ? new Response(found, { headers: { "x-frame-options": "DENY" } })
+    : new Response("Not found. Run: bun run build", { status: 404 });
 };
 
 export const server = Bun.serve({
   hostname: "127.0.0.1",
   port: Number(process.env.PORT ?? 3000),
   maxRequestBodySize: 15 * 1024 * 1024,
+  // Bun's development error page shows source and local paths.
+  development: false,
+  error: () => fail(500, "Lỗi máy chủ"),
   routes: {
     "/": file("src/web/index.html"),
     "/host.js": file("src/web/host.js"),
+    "/favicon.svg": file("src/web/favicon.svg"),
     "/main.web.bundle": file("dist/main.web.bundle"),
     "/lynx-web/*": async (req) => {
       const url = new URL(new URL(req.url).pathname.slice("/lynx-web/".length), webCore);

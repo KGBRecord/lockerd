@@ -29,6 +29,12 @@ export function App() {
 
   useLynxGlobalEventListener("wide", (value: unknown) => setWide(Boolean(value)));
 
+  useEffect(() => {
+    if (!status || status === "Đang xử lý…") return;
+    const timer = setTimeout(() => setStatus(""), 4000);
+    return () => clearTimeout(timer);
+  }, [status]);
+
   const run: Run = async (job, done = "") => {
     "background only";
     setStatus("Đang xử lý…");

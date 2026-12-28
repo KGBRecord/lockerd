@@ -1,4 +1,4 @@
-import { useEffect, useState } from "@lynx-js/react";
+import { useEffect, useRef, useState } from "@lynx-js/react";
 import { api } from "../api";
 import { Button, Field, fullName, Head, type Person, type Run } from "../ui";
 import { MomentDetail, momentId, picture, when, type Raw } from "./Moment";
@@ -32,6 +32,8 @@ export function Photos(props: { run: Run }) {
   const [week, setWeek] = useState("");
   const [year, setYear] = useState("");
   const [open, setOpen] = useState<Raw | null>(null);
+  const latest = useRef(0);
+  const seen = useRef("");
 
   const load = (path: string, more = false) => {
     "background only";
@@ -39,8 +41,10 @@ export function Photos(props: { run: Run }) {
       setMoments([]);
       setNext(null);
     }
+    const request = ++latest.current;
     props.run(async () => {
       const data = await api(path);
+      if (request !== latest.current) return; // a slow reply for a tab already left
       const list: Raw[] = data.moments ?? listIn(data.data);
       setMoments((old) => (more ? [...old, ...list] : list));
       setNext(data.nextPageToken ?? null);
@@ -53,8 +57,15 @@ export function Photos(props: { run: Run }) {
   };
   const switchTo = (to: Mode) => {
     "background only";
+    latest.current++;
     setMode(to);
     setUser("");
+    // The filter fields remount empty, so their values must not linger.
+    setUsername("");
+    setStart("");
+    setEnd("");
+    setWeek("");
+    setYear("");
     setMoments([]);
     setNext(null);
     if (to === "all") history("");
@@ -75,25 +86,39 @@ export function Photos(props: { run: Run }) {
     load(`/api/moments/shared?${query(params)}`);
   };
 
-  if (open)
-    return (
-      <MomentDetail
-        run={props.run}
-        moment={open}
-        friends={friends}
-        mine={mode === "mine" || (open.user_uid ?? open.user) === me}
-        onClose={() => setOpen(null)}
-        onDeleted={() => {
-          "background only";
-          setMoments((old) => old.filter((m) => momentId(m) !== momentId(open)));
-          setOpen(null);
-        }}
-      />
-    );
-
   const viewable = mode !== "filters" && mode !== "rollcall";
+  // Going back returns to the photo that was opened, not to the top of the list.
+  useEffect(() => {
+    "background only";
+    if (open) seen.current = momentId(open);
+    else if (seen.current) lynx.createSelectorQuery().select(`#shot-${seen.current}`).invoke({ method: "scrollIntoView", params: { scrollIntoViewOptions: { block: "center", inline: "nearest" } } }).exec();
+  }, [open]);
+
+  const findUsername = () => {
+    "background only";
+    const name = username.trim().replace(/^@/, "");
+    if (name) shared({ username: name });
+    else props.run(async () => { throw new Error("Nhập username trước đã."); });
+  };
+
+  // The list stays mounted behind the detail view, so typed filters survive going back.
   return (
-    <view class="stack">
+    <view class="photos">
+      {open ? (
+        <MomentDetail
+          run={props.run}
+          moment={open}
+          friends={friends}
+          mine={mode === "mine" || (open.user_uid ?? open.user) === me}
+          onClose={() => setOpen(null)}
+          onDeleted={() => {
+            "background only";
+            setMoments((old) => old.filter((m) => momentId(m) !== momentId(open)));
+            setOpen(null);
+          }}
+        />
+      ) : null}
+    <view class={open ? "gone" : "stack"}>
       <Head title="Khoảnh khắc" />
       <scroll-view class="swipe" scroll-orientation="horizontal">
       <view class="chips seg">
@@ -113,7 +138,7 @@ export function Photos(props: { run: Run }) {
       {mode === "shared" ? (
         <view class="card bar">
           <Field label="Hoặc theo username" placeholder="username" onInput={setUsername} />
-          <Button label="Tìm" onTap={() => shared({ username: username.trim().replace(/^@/, "") })} />
+          <Button label="Tìm" onTap={findUsername} />
         </view>
       ) : null}
       {mode === "mine" ? (
@@ -132,19 +157,20 @@ export function Photos(props: { run: Run }) {
       ) : null}
       <view class="grid mosaic">
         {moments.map((m, i) => (
-          <view key={momentId(m) || String(i)} class={`shot ${i % 7 === 0 ? "big" : ""}`}>
+          <view key={momentId(m) || String(i)} id={`shot-${momentId(m)}`} class={`shot ${!viewable && !picture(m) ? "bare" : i % 7 === 0 ? "big" : ""}`}>
             {viewable || picture(m) ? (
               <view class="shot-open" bindtap={() => viewable && setOpen(m)} {...{ tabindex: 0 }} accessibility-element accessibility-label={`Xem ${m.caption || "khoảnh khắc"}`} accessibility-trait="button" data-button="1">
                 <image class="shot-image" mode="aspectFill" src={picture(m)} />
                 {m.video_url ? <text class="shot-badge">▶ Video</text> : null}
               </view>
             ) : null}
-            <text class="mute small">{viewable ? m.caption || when(m) : m.name || m.title || m.caption || m.id || ""}</text>
+            <text class="mute small" text-maxline="2">{viewable ? m.caption || when(m) : m.name || m.title || m.caption || m.id || ""}</text>
           </view>
         ))}
       </view>
       {!moments.length ? <text class="mute">Chưa có gì ở đây.</text> : null}
       {next ? <Button label="Xem thêm" onTap={() => history(user, next)} /> : null}
+    </view>
     </view>
   );
 }

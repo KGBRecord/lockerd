@@ -2,11 +2,21 @@ import { useEffect, useState } from "@lynx-js/react";
 import { api, call } from "../api";
 import { Button, Field, fullName, Head, Row, type Friends, type Person, type Run } from "../ui";
 
-// Group and suggestion payloads are undocumented: take what looks familiar, show the rest as is.
+// Group and suggestion payloads are undocumented: take what looks familiar, spell out the rest.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
 const listIn = (data: Loose, ...keys: string[]): Loose[] | null =>
   Array.isArray(data) ? data : (keys.map((k) => data?.[k]).find(Array.isArray) ?? null);
+// Any JSON as indented "key: value" lines; empty containers give "".
+const readable = (value: Loose, indent = ""): string =>
+  value && typeof value === "object"
+    ? Object.entries(value)
+        .map(([key, v]) => {
+          const label = Array.isArray(value) ? "•" : `${key}:`;
+          return v && typeof v === "object" ? `${indent}${label}\n${readable(v, `${indent}  `)}` : `${indent}${label} ${v}`;
+        })
+        .join("\n")
+    : `${indent}${value ?? ""}`;
 
 export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const [data, setData] = useState<Friends>({ friends: [], incoming: [], outgoing: [] });
@@ -18,6 +28,7 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const [suggested, setSuggested] = useState<Loose>(null);
   // ponytail: locket.js cannot list blocked users, so only this visit's blocks are listed; search by username to unblock later.
   const [blocked, setBlocked] = useState<Person[]>([]);
+  const [invited, setInvited] = useState<string[]>([]);
   const load = async () => {
     "background only";
     setData(await api("/api/friends"));
@@ -30,6 +41,14 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
       await load();
     }, done);
   };
+  const invite = (p: Person) => {
+    "background only";
+    props.run(async () => {
+      await api("/api/friends", { action: "request", value: p.uid });
+      setInvited((list) => [...list, p.uid]);
+      await load();
+    }, "Đã gửi lời mời.");
+  };
   const name = () => {
     "background only";
     return username.trim().replace(/^@/, "");
@@ -38,9 +57,13 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
     "background only";
     props.run(async () => set(await api(path)));
   };
+  const needName = () => {
+    "background only";
+    props.run(async () => {}, "Nhập username trước.");
+  };
   const search = () => {
     "background only";
-    if (!name()) return;
+    if (!name()) return needName();
     setFound(null);
     setProfile(null);
     get(`/api/friends/lookup?username=${encodeURIComponent(name())}`, setFound);
@@ -52,14 +75,14 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   };
   const add = () => {
     "background only";
-    if (!name()) return;
+    if (!name()) return needName();
     change("add", name(), "Đã gửi lời mời.");
     setUsername("");
     setRound(round + 1);
   };
   const remove = async (p: Person) => {
     "background only";
-    if (await call("confirm", { text: `Xóa ${fullName(p)} khỏi danh sách bạn?` })) change("remove", p.uid);
+    if (await call("confirm", { text: `Xóa ${fullName(p)} khỏi danh sách bạn?` })) change("remove", p.uid, "Đã xóa bạn.");
   };
   const block = async (p: Person) => {
     "background only";
@@ -86,6 +109,14 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   );
   const groupList = listIn(groups, "groups");
   const suggestions = listIn(suggested, "suggestions", "users", "friends")?.map((s) => (s?.user ?? s) as Person).filter((p) => p?.uid);
+  const known = [...data.friends, ...data.incoming, ...data.outgoing, ...(suggestions ?? [])];
+  const member = (m: Loose) => {
+    const uid: string = typeof m === "string" ? m : (m?.uid ?? m?.user_uid ?? "");
+    const p = known.find((k) => k.uid === uid) ?? (m?.first_name || m?.username ? (m as Person) : null);
+    return p ? fullName(p) : `Người lạ (${uid.slice(0, 6)}…)`;
+  };
+  const fresh = suggestions?.filter((p) => !invited.includes(p.uid) && !blocked.some((b) => b.uid === p.uid));
+  const isBlocked = blocked.some((b) => b.uid === found?.uid);
   return (
     <view class="stack">
       <Head title="Bạn bè" sub={`${data.friends.length} người trong danh sách`} />
@@ -94,14 +125,14 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
       <Field key={round} label="Username" placeholder="Username" onInput={setUsername} />
       <view class="chips">
         <Button label="Tìm" kind="primary" onTap={search} />
-        <Button label="Xem hồ sơ" onTap={() => { if (name()) view(`username=${encodeURIComponent(name())}`); }} />
+        <Button label="Xem hồ sơ" onTap={() => { if (name()) view(`username=${encodeURIComponent(name())}`); else needName(); }} />
         <Button label="Kết bạn ngay" onTap={add} />
       </view>
       {found ? (
         <view class="card">
-          <Row person={found} action="Kết bạn" onAction={() => change("request", found.uid, "Đã gửi lời mời.")} />
+          <Row person={found} action={isBlocked || invited.includes(found.uid) ? undefined : "Kết bạn"} onAction={() => invite(found)} />
           <view class="chips">
-            <Button label="Chặn" onTap={() => block(found)} />
+            {isBlocked ? null : <Button label="Chặn" onTap={() => block(found)} />}
             <Button label="Bỏ chặn" onTap={() => unblock(found)} />
           </view>
         </view>
@@ -113,7 +144,7 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
         </view>
       ) : null}
       {data.incoming.length ? <text class="h2">Lời mời</text> : null}
-      {data.incoming.map((p) => person(p, "Đồng ý", () => change("accept", p.uid)))}
+      {data.incoming.map((p) => person(p, "Đồng ý", () => change("accept", p.uid, "Đã kết bạn.")))}
       {data.outgoing.length ? <text class="h2">Đã gửi</text> : null}
       {data.outgoing.map((p) => <Row key={p.uid} person={p} />)}
       {blocked.length ? <text class="h2">Vừa chặn</text> : null}
@@ -122,16 +153,20 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
         <Button label="Gợi ý kết bạn" onTap={() => get("/api/friends/suggestions", setSuggested)} />
         <Button label="Xem nhóm" onTap={() => get("/api/friends/groups", setGroups)} />
       </view>
-      {suggestions?.map((p) => <Row key={p.uid} person={p} action="Kết bạn" onAction={() => change("request", p.uid, "Đã gửi lời mời.")} />)}
-      {suggested && !suggestions?.length ? (suggestions ? <text class="mute">Chưa có gợi ý.</text> : <text class="raw">{JSON.stringify(suggested, null, 2)}</text>) : null}
-      {groupList?.map((g, i) => (
-        <view key={g?.uid ?? g?.id ?? String(i)} class="card">
-          <text class="h2">{g?.name ?? g?.title ?? `Nhóm ${i + 1}`}</text>
-          <text class="raw">{JSON.stringify(g, null, 2)}</text>
-        </view>
-      ))}
-      {groupList && !groupList.length ? <text class="mute">Chưa có nhóm.</text> : null}
-      {groups && !groupList ? <text class="raw">{JSON.stringify(groups, null, 2)}</text> : null}
+      {suggested ? <text class="h2">Gợi ý</text> : null}
+      {fresh?.map((p) => <Row key={p.uid} person={p} action="Kết bạn" onAction={() => invite(p)} />)}
+      {suggested && !fresh?.length ? <text class="raw">{(suggestions?.length ? "" : readable(suggested.suggestions ?? suggested)) || "Chưa có gợi ý."}</text> : null}
+      {groups ? <text class="h2">Nhóm</text> : null}
+      {groupList?.map((g, i) => {
+        const members = listIn(g, "members", "member_uids", "users", "friends");
+        return (
+          <view key={g?.uid ?? g?.id ?? String(i)} class="card">
+            <text class="h2">{g?.name ?? g?.title ?? `Nhóm ${i + 1}`}</text>
+            <text class="mute">{members ? `${members.length} thành viên: ${members.map(member).join(", ")}` : readable(g)}</text>
+          </view>
+        );
+      })}
+      {groups && !groupList?.length ? <text class="raw">{(groupList ? "" : readable(groups)) || "Chưa có nhóm."}</text> : null}
       </view>
       <view class="people-main">
         <text class="h2">{`Danh sách (${data.friends.length})`}</text>

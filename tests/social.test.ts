@@ -97,6 +97,15 @@ test("routes pass exact arguments to the library", async () => {
   }
 });
 
+test("a pending invite is not also listed as a friend", async () => {
+  const friends = sessions.get("social")!.friends;
+  const { getAllFriends, getFriendRequests } = friends;
+  friends.getAllFriends = async () => [{ uid: "a" }, { uid: "b" }, { uid: "c" }] as never;
+  friends.getFriendRequests = async () => ({ incoming: [{ uid: "b" }], outgoing: [{ uid: "c" }] }) as never;
+  expect(JSON.parse((await send("/api/friends")).text).friends).toEqual([{ uid: "a" }]);
+  Object.assign(friends, { getAllFriends, getFriendRequests });
+});
+
 test("lookup resolves the invite token first, and unknown users are 404", async () => {
   expect((await send("/api/friends/lookup?username=an")).status).toBe(200);
   expect(calls).toEqual([["resolve", "an"], ["fetchByToken", "tok"]]);

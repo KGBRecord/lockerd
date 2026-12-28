@@ -1,4 +1,4 @@
-import { useState } from "@lynx-js/react";
+import { useEffect, useState } from "@lynx-js/react";
 import { api, call } from "../api";
 import { Button, Field, fullName, type Person, type Run } from "../ui";
 
@@ -29,6 +29,12 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
     return person ? fullName(person) : uid;
   };
 
+  // The page keeps the list's scroll offset; start the detail at its top.
+  useEffect(() => {
+    "background only";
+    lynx.createSelectorQuery().select(".detail").invoke({ method: "scrollIntoView", params: { scrollIntoViewOptions: { block: "start", inline: "nearest" } } }).exec();
+  }, []);
+
   const act = (path: string, body: Raw, done: string) => {
     "background only";
     props.run(() => api(`/api/moments/${path}`, { id, ...body }), done);
@@ -39,7 +45,7 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
   };
   const send = () => {
     "background only";
-    if (!comment.trim()) return;
+    if (!comment.trim()) return void props.run(async () => { throw new Error("Chưa viết bình luận"); });
     props.run(async () => {
       await api("/api/moments/comment", { id, to: owner, text: comment });
       setComment("");
@@ -56,7 +62,7 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
   };
 
   return (
-    <view class="stack">
+    <view class="stack detail">
       <Button label="Quay lại" onTap={props.onClose} />
       {m.video_url ? <lk-player class="frame" src={m.video_url} poster={picture(m)} /> : <image class="shot-image frame" mode="aspectFill" src={picture(m)} accessibility-label={m.caption || "Khoảnh khắc"} />}
       {m.caption ? <text class="h2">{m.caption}</text> : null}
@@ -71,7 +77,7 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
         </view>
       ) : (
         <view class="card">
-          <view class="chips">
+          <view class="chips reactions">
             {REACTIONS.map((emoji) => <Button key={emoji} label={emoji} onTap={() => act("react", { reaction: emoji }, "Đã thả cảm xúc.")} />)}
           </view>
           <Field key={round} label="Bình luận" placeholder="Nhắn cho người đăng" onInput={setComment} />
