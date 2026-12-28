@@ -27,11 +27,15 @@ customElements.define("lk-photo", class extends HTMLElement {
       .tools{position:absolute;inset:10px 10px auto;display:flex;gap:10px;align-items:center;justify-content:flex-end}
       .tools input{flex:1;min-width:0;height:44px;margin:0;padding:0 12px;border-radius:999px;background:#05060acc;accent-color:var(--lk-accent,#f3d98b)} button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:#05060acc;color:#eef0f7;font:600 13px "Be Vietnam Pro",system-ui;cursor:pointer}
     </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><i style="display:var(--lk-hint,inline);font-style:normal"><br>hoặc kéo thả vào đây</i></span><input type="file" accept="image/*" aria-label="Chọn ảnh"></label>
-    <div class="edit" hidden><canvas tabindex="0" role="img" aria-label="Khung cắt ảnh: kéo hoặc dùng phím mũi tên để chỉnh"></canvas><div class="tools"><input type="range" min="1" max="4" step="0.01" aria-label="Phóng to"><button type="button">Đổi ảnh</button></div></div>`;
+    <div class="edit" hidden><canvas tabindex="0" role="img" aria-label="Khung cắt ảnh: kéo hoặc dùng phím mũi tên để chỉnh"></canvas><div class="tools"><input type="range" min="1" max="4" step="0.01" aria-label="Phóng to"><button type="button">Đổi ảnh</button><button type="button" class="drop">Bỏ ảnh</button></div></div>`;
     const input = this.shadowRoot.querySelector("input[type=file]");
     input.onchange = () => input.files[0] && this.pick(input.files[0]);
     for (const type of ["dragenter", "dragleave", "drop"]) input.addEventListener(type, () => input.parentElement.classList.toggle("over", type === "dragenter"));
     this.shadowRoot.querySelector("button").onclick = () => ((input.value = ""), input.click());
+    this.shadowRoot.querySelector(".drop").onclick = () => {
+      this.connectedCallback(); // rebuilds the empty frame and forgets the photo
+      view.sendGlobalEvent("picked", ["image", false]);
+    };
     const canvas = this.shadowRoot.querySelector("canvas");
     this.shadowRoot.querySelector("[type=range]").oninput = ({ target }) => this.move(0, 0, Number(target.value));
     let from = null;
@@ -106,9 +110,12 @@ customElements.define("lk-video", class extends HTMLElement {
       label:focus-within{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:3px} label input{position:absolute;inset:0;opacity:0;cursor:pointer}
       video,img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:22px;margin-top:10px}
       [type=range]{width:100%;min-height:44px;accent-color:var(--lk-accent,#f3d98b)} [hidden]{display:none}
-    </style><label><span></span><input type="file" accept="video/mp4,video/quicktime,video/webm,image/gif" aria-label="Chọn video hoặc GIF"></label><video controls playsinline hidden></video><img alt="GIF sẽ đăng" hidden><input type="range" min="0" max="1" step="0.01" aria-label="Vị trí khung vuông" hidden>`;
+      button{width:100%;min-height:44px;margin-top:10px;border:1px solid #2a2f45;border-radius:14px;background:#151826;color:#eef0f7;font:600 13px "Be Vietnam Pro",system-ui;cursor:pointer}
+    </style><label><span></span><input type="file" accept="video/mp4,video/quicktime,video/webm,image/gif" aria-label="Chọn video hoặc GIF"></label><video controls playsinline hidden></video><img alt="GIF sẽ đăng" hidden><input type="range" min="0" max="1" step="0.01" aria-label="Vị trí khung vuông" hidden><button type="button" hidden>Bỏ tệp đã chọn</button>`;
     const [input, slider] = this.shadowRoot.querySelectorAll("input");
     const note = this.shadowRoot.querySelector("span");
+    const drop = this.shadowRoot.querySelector("button");
+    drop.onclick = () => ((input.value = ""), input.onchange());
     const [player, still] = [this.shadowRoot.querySelector("video"), this.shadowRoot.querySelector("img")];
     const empty = "Chọn video hoặc GIF (tối đa 14 MB)";
     note.textContent = empty;
@@ -137,6 +144,7 @@ customElements.define("lk-video", class extends HTMLElement {
       const gif = video?.type === "image/gif";
       player.hidden = !video || gif;
       still.hidden = !gif;
+      drop.hidden = !file;
       slider.hidden = true;
       cut = null;
       player.removeAttribute("src");
