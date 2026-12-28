@@ -1,5 +1,5 @@
 import { ChatModule, type LocketClient } from "locket.js";
-import { fail, guard, readJson, sessions, sid } from "../guard";
+import { fail, guard, live, readJson, sid } from "../guard";
 
 // The library writes chat history to chat_history.json (beside sessionPath, or in the cwd when it is "").
 // ponytail: swaps its two private disk methods for one object per client, so history dies with the session.
@@ -108,7 +108,7 @@ export const chatRoutes = {
       };
       const body = new ReadableStream<Uint8Array>({ start: (c) => void (out = c), cancel: stop });
       const send = (chunk: string) => {
-        if (sessions.get(id) !== client) return stop();
+        if (live(id) !== client) return stop();
         if (open) out.enqueue(encoder.encode(chunk));
       };
       req.signal.addEventListener("abort", stop);
