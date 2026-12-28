@@ -12,7 +12,9 @@ export function ago(value: string | number | Date | null | undefined) {
   const date = new Date(value ?? NaN);
   if (Number.isNaN(date.getTime())) return "";
   const time = `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
-  return date.toDateString() === new Date().toDateString() ? time : `${date.getDate()}/${date.getMonth() + 1} ${time}`;
+  if (date.toDateString() === new Date().toDateString()) return time;
+  const day = `${date.getDate()}/${date.getMonth() + 1}`;
+  return date.getFullYear() === new Date().getFullYear() ? `${day} ${time}` : `${day}/${date.getFullYear()}`;
 }
 
 export function Button(props: { label: string; onTap: () => void; kind?: string }) {
