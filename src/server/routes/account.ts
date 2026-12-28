@@ -2,14 +2,8 @@ import type { LocketClient, SetDeviceOptions } from "locket.js";
 import { version } from "../../../node_modules/locket.js/package.json";
 import { createClient } from "../locket";
 import { isUid, isUsername } from "./friends";
-import { fail, foreign, guard, live, publicHost, readJson, safeMessage, sessions, setting, sid, touch } from "../guard";
-
-// A public server must not be a Locket gateway for strangers. Not tied to the request's Host,
-// which a proxy passes through from the caller.
-function mayLogIn(email: string) {
-  const allowed = (process.env.ALLOWED_EMAILS ?? "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
-  return allowed.length ? allowed.includes(email.trim().toLowerCase()) : !publicHost();
-}
+import { end, expired, fail, foreign, guard, live, MAX_MS, mayLogIn, publicHost, readJson, safeMessage, sessions, setting, sid, touch } from "../guard";
+import { prune } from "../store";
 
 // ponytail: one counter for everyone, so someone who knows an allowed email can stall its login;
 // count per client address once the proxy's header can be trusted. Parallel attempts count before they finish.
@@ -67,18 +61,19 @@ export const accountRoutes = {
         return fail(401, safeMessage(e));
       }
       attempts = [];
-      sessions.delete(sid(req)); // the session this browser had before
+      end(sid(req)); // the session this browser had before
       for (const old of sessions.keys()) live(old); // drops the expired ones
+      prune(expired);
       const id = crypto.randomUUID();
-      touch(client);
+      touch(client, id);
       sessions.set(id, client);
-      req.cookies.set("sid", id, { httpOnly: true, sameSite: "strict", path: "/", secure: new URL(req.url).hostname === publicHost() });
+      req.cookies.set("sid", id, { httpOnly: true, sameSite: "strict", path: "/", maxAge: Math.floor(MAX_MS / 1000), secure: new URL(req.url).hostname === publicHost() });
       return Response.json({ ok: true });
     },
   },
   "/api/logout": {
     POST: guard(async (req) => {
-      sessions.delete(sid(req));
+      end(sid(req));
       req.cookies.delete("sid");
       return Response.json({ ok: true });
     }),
