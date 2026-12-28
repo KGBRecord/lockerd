@@ -125,6 +125,6 @@ test("a conversation you wrote to last is never unread", async () => {
     { conversation_id: "mine", unread_count: 1, is_read: false, latest_message: { sender_uid: "me" } },
     { conversation_id: "theirs", unread_count: 2, is_read: false, latest_message: { sender_uid: "p1" } },
   ] as never);
-  const list = (await (await call("conversations")).json()) as { unread_count: number; is_read: boolean }[];
-  expect(list.map((c) => [c.unread_count, c.is_read])).toEqual([[0, true], [2, false]]);
+  const list = (await (await call("conversations")).json()) as { unread_count: number; is_read: boolean; latest_message: { mine?: boolean } }[];
+  expect(list.map((c) => [c.unread_count, c.is_read, Boolean(c.latest_message.mine)])).toEqual([[0, true, true], [2, false, false]]);
 });

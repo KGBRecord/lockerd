@@ -231,7 +231,6 @@ function fit() {
   const open = innerHeight - visualViewport.height > 120;
   if (open !== typing) view.sendGlobalEvent("keyboard", [(typing = open)]);
   document.body.style.height = open ? `${visualViewport.height}px` : "";
-  document.body.style.paddingBottom = open ? "0" : ""; // the home indicator is under the keyboard
   if (open || scrollY) scrollTo(0, 0);
 }
 // iOS reports the resize before the new height is readable, so look again a few times.

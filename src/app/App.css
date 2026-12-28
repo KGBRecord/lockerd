@@ -324,3 +324,6 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .fit .thread { flex: 1; height: auto; min-height: 0; }
 .wide .fit > .stack, .wide .fit .split { flex: 1; height: auto; min-height: 0; }
 .wide .fit .thread { height: 100%; }
+
+/* The tab bar reaches the screen edge; its buttons only clear the home indicator. */
+.app:not(.wide) .nav { padding-bottom: max(8px, calc(var(--lk-safe, 0px) - 12px)); }
