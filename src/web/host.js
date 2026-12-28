@@ -10,10 +10,9 @@ customElements.define("lk-photo", class extends HTMLElement {
   connectedCallback() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>
-      label{position:relative;display:grid;place-items:center;aspect-ratio:var(--lk-ratio,1);overflow:hidden;text-align:center;border:1.5px dashed #4a5170;border-radius:var(--lk-radius,44px);cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui;background:radial-gradient(circle at 72% 22%,#f3d98b33 0 9%,transparent 30%),linear-gradient(165deg,#222949,#141726 70%);animation:breathe 5s ease-in-out infinite;transition:transform .3s}
-      label:hover,label.over{transform:scale(1.02)} label:focus-within{outline:2px solid #f3d98b;outline-offset:3px}
+      label{position:relative;display:grid;place-items:center;aspect-ratio:var(--lk-ratio,1);overflow:hidden;text-align:center;border:1.5px dashed #4a5170;border-radius:var(--lk-radius,44px);cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui;background:#141726;transition:border-color .2s}
+      label:hover,label.over{border-color:#f3d98b} span b{display:inline-block;margin-bottom:10px;padding:11px 22px;border-radius:999px;background:#f3d98b;color:#221b05} span{color:#98a0bb} label:focus-within{outline:2px solid #f3d98b;outline-offset:3px}
       input{position:absolute;inset:0;opacity:0;cursor:pointer} img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} [hidden]{display:none}
-      @keyframes breathe{50%{box-shadow:0 0 70px -8px #f3d98b55;border-color:#8a90b8}} @media(prefers-reduced-motion:reduce){label{animation:none;transition:none}}
     </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><br>hoặc kéo thả vào đây</span><img alt="Ảnh sẽ đăng" hidden><input type="file" accept="image/*" aria-label="Chọn ảnh"></label>`;
     const input = this.shadowRoot.querySelector("input");
     input.onchange = () => input.files[0] && this.pick(input.files[0]);
@@ -32,6 +31,7 @@ customElements.define("lk-photo", class extends HTMLElement {
     if (!bitmap) {
       // Drop the earlier photo too, or the message stays hidden and the old one gets posted.
       photo = null;
+      view.sendGlobalEvent("picked", ["image", false]);
       preview.hidden = true;
       note.hidden = false;
       note.textContent = "Trình duyệt không đọc được ảnh này";
@@ -42,6 +42,7 @@ customElements.define("lk-photo", class extends HTMLElement {
     const canvas = Object.assign(document.createElement("canvas"), { width: size, height: size });
     canvas.getContext("2d").drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
     photo = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.9));
+    view.sendGlobalEvent("picked", ["image", true]);
     URL.revokeObjectURL(preview.src);
     preview.src = URL.createObjectURL(photo);
     preview.hidden = false;
@@ -65,6 +66,7 @@ customElements.define("lk-video", class extends HTMLElement {
       video = file && file.size <= 14 * 1024 * 1024 ? file : null;
       // No file means the picker was emptied, not that one was too big.
       note.textContent = video ? file.name : file ? "Video quá lớn (tối đa 14 MB)" : "Chọn video (MP4, MOV, WebM; tối đa 14 MB)";
+      view.sendGlobalEvent("picked", ["video", Boolean(video)]);
       URL.revokeObjectURL(preview.src);
       preview.hidden = !video;
       if (video) preview.src = URL.createObjectURL(video);

@@ -7,6 +7,14 @@ export type Run = (job: () => Promise<unknown>, done?: string) => Promise<void>;
 
 export const fullName = (p: Person) => [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username || p.uid;
 
+// Short time for today, day and month otherwise.
+export function ago(value: string | number | Date | null | undefined) {
+  const date = new Date(value ?? NaN);
+  if (Number.isNaN(date.getTime())) return "";
+  const time = `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
+  return date.toDateString() === new Date().toDateString() ? time : `${date.getDate()}/${date.getMonth() + 1} ${time}`;
+}
+
 export function Button(props: { label: string; onTap: () => void; kind?: string }) {
   return (
     <view class={`btn ${props.kind ?? ""}`} bindtap={props.onTap} {...{ tabindex: 0 }} accessibility-element accessibility-label={props.label} accessibility-trait="button" data-button="1">
@@ -29,7 +37,7 @@ export function Fold(props: { label: string; kind?: string; children: ReactNode 
   const [open, setOpen] = useState(false);
   return (
     <view class={`fold ${props.kind ?? ""}`}>
-      <Button label={`${props.label} ${open ? "▴" : "▾"}`} kind="fold-toggle" onTap={() => setOpen(!open)} />
+      <Button label={props.label === "⋯" ? "⋯" : `${props.label} ${open ? "▴" : "▾"}`} kind="fold-toggle" onTap={() => setOpen(!open)} />
       <view class={`fold-body ${open ? "" : "gone"}`}>{props.children}</view>
     </view>
   );

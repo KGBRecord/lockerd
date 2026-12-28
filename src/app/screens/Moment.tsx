@@ -63,8 +63,12 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
 
   return (
     <view class="stack detail">
-      <Button label="Quay lại" onTap={props.onClose} />
+      <Button label="‹ Quay lại" kind="back" onTap={props.onClose} />
+      <view class="detail-body">
+      <view class="detail-media">
       {m.video_url ? <lk-player class="frame" src={m.video_url} poster={picture(m)} /> : <image class="shot-image frame" mode="aspectFill" src={picture(m)} accessibility-label={m.caption || "Khoảnh khắc"} />}
+      </view>
+      <view class="detail-side">
       {m.caption ? <text class="h2">{m.caption}</text> : null}
       <text class="mute">{[props.mine ? "Của bạn" : name(owner), when(m)].filter(Boolean).join(" · ")}</text>
       {props.mine ? (
@@ -80,11 +84,13 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
           <view class="chips reactions">
             {REACTIONS.map((emoji) => <Button key={emoji} label={emoji} onTap={() => act("react", { reaction: emoji }, "Đã thả cảm xúc.")} />)}
           </view>
-          <Field key={round} label="Bình luận" placeholder="Nhắn cho người đăng" onInput={setComment} />
+          <Field key={round} label="Trả lời riêng người đăng" placeholder="Viết gì đó" onInput={setComment} />
           <Button label="Gửi bình luận" kind="primary" onTap={send} />
           <Button label="Đánh dấu đã xem" onTap={() => act("viewed", {}, "Đã đánh dấu.")} />
         </view>
       )}
+      </view>
+      </view>
     </view>
   );
 }

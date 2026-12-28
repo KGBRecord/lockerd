@@ -1,6 +1,6 @@
 import { useEffect, useState } from "@lynx-js/react";
 import { api, call } from "../api";
-import { Button, Field, fullName, Head, Row, type Friends, type Person, type Run } from "../ui";
+import { Button, Field, Fold, fullName, Head, Row, type Friends, type Person, type Run } from "../ui";
 
 // Group and suggestion payloads are undocumented: take what looks familiar, spell out the rest.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -119,10 +119,10 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const isBlocked = blocked.some((b) => b.uid === found?.uid);
   return (
     <view class="stack">
-      <Head title="Bạn bè" sub={`${data.friends.length} người trong danh sách`} />
+      <Head title="Bạn bè" sub="" />
       <view class="people">
       <view class="people-side">
-      <Field key={round} label="Username" placeholder="Username" onInput={setUsername} />
+      <Field key={round} label="Thêm bạn" placeholder="Nhập username" onInput={setUsername} />
       <view class="chips">
         <Button label="Tìm" kind="primary" onTap={search} />
         <Button label="Xem hồ sơ" onTap={() => { if (name()) view(`username=${encodeURIComponent(name())}`); else needName(); }} />
@@ -173,12 +173,19 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
         <view class="cards">
           {data.friends.map((p) => (
             <view key={p.uid} class="pc">
-              <Row person={p}>
-                <Button label="Nhắn" kind="small main" onTap={() => props.onChat(p.uid)} />
-                <Button label="Xem" kind="small" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
-                <Button label="Xóa" kind="small" onTap={() => remove(p)} />
-                <Button label="Chặn" kind="small" onTap={() => block(p)} />
-              </Row>
+              <image class="avatar" mode="aspectFill" src={p.profile_picture_url ?? ""} />
+              <view class="grow pc-name">
+                <text class="h2">{fullName(p)}</text>
+                {p.username ? <text class="mute small">{`@${p.username}`}</text> : null}
+              </view>
+              <Button label="Nhắn" kind="small" onTap={() => props.onChat(p.uid)} />
+              <Fold label="⋯" kind="menu">
+                <view class="chips">
+                  <Button label="Xem hồ sơ" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
+                  <Button label="Xóa bạn" kind="danger" onTap={() => remove(p)} />
+                  <Button label="Chặn" kind="danger" onTap={() => block(p)} />
+                </view>
+              </Fold>
             </view>
           ))}
         </view>
