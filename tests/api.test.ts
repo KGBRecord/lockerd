@@ -30,9 +30,7 @@ test("serves what installing on a phone needs", async () => {
 });
 afterAll(() => server.stop(true));
 
-test("one public host over https, and only listed accounts", async () => {
-  const login = (email: string) =>
-    fetch(new URL("api/login", server.url), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: "x" }) });
+test("one public host over https", async () => {
   const ask = (host: string, origin: string) => foreign(new Request(`http://${host}/api/me`, { headers: { origin } }));
   expect(ask("app.example", "https://app.example")).toBe(true);
   process.env.PUBLIC_HOST = "app.example";
@@ -41,12 +39,8 @@ test("one public host over https, and only listed accounts", async () => {
     expect(ask("app.example", "http://app.example")).toBe(true);
     expect(ask("app.example", "https://evil.example")).toBe(true);
     expect(ask("other.example", "https://other.example")).toBe(true);
-    expect((await login("me@example.com")).status).toBe(403); // public and no list: closed
-    process.env.ALLOWED_EMAILS = "me@example.com";
-    expect((await login("you@example.com")).status).toBe(403);
   } finally {
     delete process.env.PUBLIC_HOST;
-    delete process.env.ALLOWED_EMAILS;
   }
 });
 

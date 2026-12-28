@@ -2,7 +2,7 @@ import type { LocketClient, SetDeviceOptions } from "locket.js";
 import { version } from "../../../node_modules/locket.js/package.json";
 import { createClient } from "../locket";
 import { isUid, isUsername } from "./friends";
-import { end, expired, fail, foreign, guard, live, MAX_MS, mayLogIn, publicHost, readJson, safeMessage, sessions, setting, sid, touch } from "../guard";
+import { end, expired, fail, foreign, guard, live, MAX_MS, publicHost, readJson, safeMessage, sessions, setting, sid, touch } from "../guard";
 import { prune } from "../store";
 
 // ponytail: one counter for everyone, so someone who knows an allowed email can stall its login;
@@ -50,7 +50,6 @@ export const accountRoutes = {
       const body = (await req.json().catch(() => null)) as { email?: unknown; password?: unknown } | null;
       if (typeof body?.email !== "string" || typeof body.password !== "string" || !body.email || !body.password)
         return fail(400, "Thiếu email hoặc mật khẩu");
-      if (!mayLogIn(body.email)) return fail(403, "Tài khoản này không được phép dùng máy chủ");
       attempts = attempts.filter((at) => Date.now() - at < 60_000);
       if (attempts.length >= LOGIN_LIMIT) return fail(429, "Thử đăng nhập quá nhiều lần, đợi một phút");
       attempts.push(Date.now());
