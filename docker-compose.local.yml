@@ -1,0 +1,21 @@
+name: lockerd-dev
+x-dev: &dev
+  build:
+    context: .
+    dockerfile: Dockerfile.local
+  image: lockerd-dev
+  volumes:
+    - .:/app
+    - /app/node_modules
+  init: true
+
+services:
+  app:
+    <<: *dev
+    command: watchexec --watch src/app --watch lynx.config.js --exts ts,tsx,css,js -- bun run build
+  server:
+    <<: *dev
+    # Restarting drops the in-memory sessions, so only server sources trigger it.
+    command: watchexec --restart --watch src/server --exts ts -- bun src/server/index.ts
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"

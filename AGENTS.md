@@ -12,6 +12,7 @@ Bun 1.5.0 + TypeScript. Local Locket web client. Entry point: `index.ts`. Defaul
 - `.agents/skills/`: local skills
 
 ## Commands
+- Docker: `make up` (dev, watchexec), `make up MODE=prod`, `make down`, `make test`
 - Install: `bun install`
 - Run: `bun run start` (build the Lynx bundle, then serve)
 - Type check: `bun run typecheck`

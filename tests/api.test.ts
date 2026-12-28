@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 
 process.env.PORT = "0";
+process.env.HOST = "127.0.0.1"; // containers set 0.0.0.0, which the Host check rejects
 const { server } = await import("../src/server/index");
 afterAll(() => server.stop(true));
 

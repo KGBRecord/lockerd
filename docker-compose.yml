@@ -1,0 +1,13 @@
+name: lockerd
+services:
+  lockerd:
+    build: .
+    image: lockerd
+    init: true
+    restart: unless-stopped
+    ports:
+      # Loopback only: the server holds login sessions and has no TLS.
+      - "127.0.0.1:${PORT:-3000}:3000"
+    logging:
+      options:
+        max-size: 5m
