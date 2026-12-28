@@ -26,7 +26,6 @@ export function Photos(props: { run: Run }) {
   const [me, setMe] = useState("");
   const [friends, setFriends] = useState<Person[]>([]);
   const [user, setUser] = useState("");
-  const [username, setUsername] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [week, setWeek] = useState("");
@@ -61,7 +60,6 @@ export function Photos(props: { run: Run }) {
     setMode(to);
     setUser("");
     // The filter fields remount empty, so their values must not linger.
-    setUsername("");
     setStart("");
     setEnd("");
     setWeek("");
@@ -69,6 +67,8 @@ export function Photos(props: { run: Run }) {
     setMoments([]);
     setNext(null);
     if (to === "all") history("");
+    // Every friend is a chip, so open on the first one instead of an empty screen.
+    if (to === "shared" && friends[0]) shared({ user: friends[0].uid });
     if (to === "latest" || to === "mine" || to === "filters" || to === "rollcall") load(`/api/moments/${to}`);
   };
   useEffect(() => {
@@ -93,13 +93,6 @@ export function Photos(props: { run: Run }) {
     if (open) seen.current = momentId(open);
     else if (seen.current) lynx.createSelectorQuery().select(`#shot-${seen.current}`).invoke({ method: "scrollIntoView", params: { scrollIntoViewOptions: { block: "center", inline: "nearest" } } }).exec();
   }, [open]);
-
-  const findUsername = () => {
-    "background only";
-    const name = username.trim().replace(/^@/, "");
-    if (name) shared({ username: name });
-    else props.run(async () => { throw new Error("Nhập username trước đã."); });
-  };
 
   // The list stays mounted behind the detail view, so typed filters survive going back.
   return (
@@ -134,12 +127,6 @@ export function Photos(props: { run: Run }) {
           ))}
         </view>
         </scroll-view>
-      ) : null}
-      {mode === "shared" ? (
-        <view class="card bar">
-          <Field label="Hoặc theo username" placeholder="username" onInput={setUsername} />
-          <Button label="Tìm" onTap={findUsername} />
-        </view>
       ) : null}
       {mode === "mine" ? (
         <view class="card bar">
