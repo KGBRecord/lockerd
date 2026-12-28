@@ -29,6 +29,8 @@ Every push to `main` runs the checks and then deploys (`.github/workflows/deploy
 2. `make up MODE=prod`. The app listens on `127.0.0.1:${PORT}` of that server.
 3. Point a tunnel or TLS proxy on the same server at it. It must keep the `Host` header (nginx: `proxy_set_header Host $host;`) and must not buffer `/api/chat/stream`.
 
+With `PUBLIC_HOST` set the page is indexable and serves link preview tags, `/robots.txt` and `/sitemap.xml`; otherwise it asks not to be indexed.
+
 Sessions live in memory: deploying again logs everyone out. They end after 12 idle hours or 7 days.
 
 Without Docker:

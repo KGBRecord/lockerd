@@ -1,7 +1,7 @@
 import { accountRoutes } from "./routes/account";
 import { chatRoutes } from "./routes/chat";
 import { friendsRoutes } from "./routes/friends";
-import { fail } from "./guard";
+import { fail, publicHost } from "./guard";
 import { mediaRoutes } from "./routes/media";
 import { momentsRoutes } from "./routes/moments";
 
@@ -16,6 +16,17 @@ const file = (path: string) => async () => {
     : new Response("Not found. Run: bun run build", { status: 404 });
 };
 
+// Link previews and search engines need absolute URLs. Only a public deployment asks to be indexed.
+const site = () => (publicHost() ? `https://${publicHost()}` : "");
+const text = (body: string, type: string) => new Response(body, { headers: { "content-type": `${type}; charset=utf-8`, "x-frame-options": "DENY" } });
+const page = async () => {
+  const html = await Bun.file(new URL("src/web/index.html", root)).text();
+  return text(html.replaceAll("%ORIGIN%", site()).replaceAll("%ROBOTS%", site() ? "index, follow, max-image-preview:large" : "noindex"), "text/html");
+};
+const robots = () => text(site() ? `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${site()}/sitemap.xml\n` : "User-agent: *\nDisallow: /\n", "text/plain");
+const sitemap = () =>
+  site() ? text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site()}/</loc></url></urlset>\n`, "application/xml") : fail(404, "Not found");
+
 export const server = Bun.serve({
   // Containers set HOST=0.0.0.0 and publish the port on loopback only.
   hostname: process.env.HOST ?? "127.0.0.1",
@@ -25,7 +36,10 @@ export const server = Bun.serve({
   development: false,
   error: () => fail(500, "Lỗi máy chủ"),
   routes: {
-    "/": file("src/web/index.html"),
+    "/": page,
+    "/robots.txt": robots,
+    "/sitemap.xml": sitemap,
+    "/og.png": file("src/web/og.png"),
     "/host.js": file("src/web/host.js"),
     "/favicon.svg": file("src/web/favicon.svg"),
     "/manifest.webmanifest": file("src/web/manifest.webmanifest"),
