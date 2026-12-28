@@ -9,6 +9,12 @@
   <meta name="apple-mobile-web-app-title" content="lockerd">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icon-180.png">
+  <script>
+    // iOS zooms into a focused field. maximum-scale stops that and iOS still allows pinch zoom;
+    // Android would block pinching, so it is added for iOS only.
+    if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)))
+      document.querySelector("meta[name=viewport]").content += ", maximum-scale=1";
+  </script>
   <title>lockerd</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
