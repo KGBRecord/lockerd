@@ -82,11 +82,11 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   };
   const remove = async (p: Person) => {
     "background only";
-    if (await call("confirm", { text: `Xóa ${fullName(p)} khỏi danh sách bạn?` })) change("remove", p.uid, "Đã xóa bạn.");
+    if (await call("confirm", { text: `Xóa ${fullName(p)} khỏi danh sách bạn?`, ok: "Xóa bạn" })) change("remove", p.uid, "Đã xóa bạn.");
   };
   const block = async (p: Person) => {
     "background only";
-    if (!(await call("confirm", { text: `Chặn ${fullName(p)}?` }))) return;
+    if (!(await call("confirm", { text: `Chặn ${fullName(p)}?`, ok: "Chặn" }))) return;
     props.run(async () => {
       await api("/api/friends", { action: "block", value: p.uid });
       setBlocked((list) => [...list.filter((b) => b.uid !== p.uid), p]);

@@ -141,7 +141,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
 
   const recall = async (conversation: string, message: string) => {
     "background only";
-    if (await call("confirm", { text: "Thu hồi tin nhắn này?" })) act("/api/chat/recall", { conversation, message }, "Đã thu hồi.");
+    if (await call("confirm", { text: "Thu hồi tin nhắn này?", ok: "Thu hồi" })) act("/api/chat/recall", { conversation, message }, "Đã thu hồi.");
   };
 
   const read = (receipt: "yes" | "no") => {

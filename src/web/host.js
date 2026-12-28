@@ -146,7 +146,7 @@ const handlers = {
     for (const picker of pickers) picker.connectedCallback();
     return true;
   },
-  confirm: ({ text }) => confirm(text),
+  confirm: ({ text, ok }) => ask(text, ok),
   // A phone saves into its photo library only through the share sheet.
   save: async ({ url }) => {
     const res = await fetch(`/api/media?url=${encodeURIComponent(url)}`).catch(() => null);
@@ -183,6 +183,22 @@ const handlers = {
     return true;
   },
 };
+
+// Our own confirmation: the browser's confirm() shows the site address and ignores the app's look.
+// <dialog> still gives focus trapping and Escape.
+function ask(text, ok = "Đồng ý") {
+  const box = document.createElement("dialog");
+  box.className = "ask";
+  box.setAttribute("aria-label", text);
+  box.innerHTML = `<div><p></p><button type="button" value="ok"></button><button type="button" value="" autofocus>Để sau</button></div>`;
+  box.querySelector("p").textContent = text;
+  box.querySelector("button").textContent = ok;
+  // Lynx cancels the default of every click, so a <form method="dialog"> would never close.
+  box.onclick = ({ target }) => (target === box ? box.close("") : target.matches("button") && box.close(target.value));
+  document.body.append(box);
+  box.showModal();
+  return new Promise((done) => (box.onclose = () => (box.remove(), done(box.returnValue === "ok"))));
+}
 
 const view = document.createElement("lynx-view");
 const wide = matchMedia("(min-width: 900px)");
