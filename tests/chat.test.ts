@@ -119,3 +119,12 @@ test("stream ends and closes the upstream socket after logout", async () => {
   await res.text(); // resolves only once the server ends the stream
   expect(socket.close).toHaveBeenCalled();
 }, 8000);
+
+test("a conversation you wrote to last is never unread", async () => {
+  chat.getConversations.mockResolvedValueOnce([
+    { conversation_id: "mine", unread_count: 1, is_read: false, latest_message: { sender_uid: "me" } },
+    { conversation_id: "theirs", unread_count: 2, is_read: false, latest_message: { sender_uid: "p1" } },
+  ] as never);
+  const list = (await (await call("conversations")).json()) as { unread_count: number; is_read: boolean }[];
+  expect(list.map((c) => [c.unread_count, c.is_read])).toEqual([[0, true], [2, false]]);
+});
