@@ -9,6 +9,7 @@ BUN_VERSION=${BUN_VERSION:-1.5.0}
 NODE=${NODE:-$(command -v node)}
 
 id lockerd >/dev/null 2>&1 || useradd --system --home-dir "$APP" --shell /usr/sbin/nologin lockerd
+command -v ffmpeg >/dev/null || apt-get install -y --no-install-recommends ffmpeg
 install -d -o root -g root -m 755 "$APP" "$APP/bin"
 install -d -o lockerd -g lockerd "$APP/releases" "$APP/.bun"
 install -m 755 "$NODE" "$APP/bin/node"

@@ -3,6 +3,7 @@ import "/lynx-web/static/js/client.js";
 
 let photo = null;
 let video = null;
+let cut = null; // where the square sits in a video that is not square
 let live = null;
 const pickers = new Set();
 
@@ -102,22 +103,48 @@ customElements.define("lk-video", class extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>
       label{position:relative;display:block;padding:22px;text-align:center;border:1.5px dashed #4a5170;border-radius:22px;cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui}
-      label:focus-within{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:3px} input{position:absolute;inset:0;opacity:0;cursor:pointer} video{width:100%;border-radius:22px;margin-top:10px} [hidden]{display:none}
-    </style><label><span>Chọn video (MP4, MOV, WebM; tối đa 14 MB)</span><input type="file" accept="video/mp4,video/quicktime,video/webm" aria-label="Chọn video"></label><video controls playsinline hidden></video>`;
-    const input = this.shadowRoot.querySelector("input");
+      label:focus-within{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:3px} label input{position:absolute;inset:0;opacity:0;cursor:pointer}
+      video,img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:22px;margin-top:10px}
+      [type=range]{width:100%;min-height:44px;accent-color:var(--lk-accent,#f3d98b)} [hidden]{display:none}
+    </style><label><span></span><input type="file" accept="video/mp4,video/quicktime,video/webm,image/gif" aria-label="Chọn video hoặc GIF"></label><video controls playsinline hidden></video><img alt="GIF sẽ đăng" hidden><input type="range" min="0" max="1" step="0.01" aria-label="Vị trí khung vuông" hidden>`;
+    const [input, slider] = this.shadowRoot.querySelectorAll("input");
+    const note = this.shadowRoot.querySelector("span");
+    const [player, still] = [this.shadowRoot.querySelector("video"), this.shadowRoot.querySelector("img")];
+    const empty = "Chọn video hoặc GIF (tối đa 14 MB)";
+    note.textContent = empty;
+    // The square slides along the longer side; the preview shows the same cut the server makes.
+    const frame = () => {
+      for (const view of [player, still]) view.style.objectPosition = `${slider.value * 100}% ${slider.value * 100}%`;
+      this.wide && (cut = slider.value);
+    };
+    const measured = (width, height) => {
+      this.wide = width !== height;
+      slider.hidden = !this.wide;
+      slider.value = 0.5;
+      cut = null;
+      frame();
+    };
+    slider.oninput = frame;
+    player.onloadedmetadata = () => measured(player.videoWidth, player.videoHeight);
+    still.onload = () => measured(still.naturalWidth, still.naturalHeight);
     input.onchange = () => {
       const file = input.files[0];
-      const note = this.shadowRoot.querySelector("span");
-      const preview = this.shadowRoot.querySelector("video");
       video = file && file.size <= 14 * 1024 * 1024 ? file : null;
       // No file means the picker was emptied, not that one was too big.
-      note.textContent = video ? file.name : file ? "Video quá lớn (tối đa 14 MB)" : "Chọn video (MP4, MOV, WebM; tối đa 14 MB)";
+      note.textContent = video ? file.name : file ? "Tệp quá lớn (tối đa 14 MB)" : empty;
       view.sendGlobalEvent("picked", ["video", Boolean(video)]);
-      URL.revokeObjectURL(preview.src);
-      preview.hidden = !video;
-      if (video) preview.src = URL.createObjectURL(video);
+      URL.revokeObjectURL(player.src || still.src);
+      const gif = video?.type === "image/gif";
+      player.hidden = !video || gif;
+      still.hidden = !gif;
+      slider.hidden = true;
+      cut = null;
+      player.removeAttribute("src");
+      still.removeAttribute("src");
+      if (video) (gif ? still : player).src = URL.createObjectURL(video);
     };
     video = null;
+    cut = null;
     pickers.add(this);
   }
   disconnectedCallback() {
@@ -156,6 +183,10 @@ const handlers = {
     const form = new FormData();
     for (const kind of files) if (picked[kind][0]) form.set(kind, ...picked[kind]);
     if (![...form.keys()].length) return { status: 400, data: { error: "Chưa chọn tệp" } };
+    if (files.includes("video") && cut !== null) {
+      form.set("cropX", cut);
+      form.set("cropY", cut);
+    }
     for (const [key, value] of Object.entries(fields)) for (const item of [value].flat()) form.append(key, item);
     try {
       const res = await fetch(path, { method: "POST", body: form });

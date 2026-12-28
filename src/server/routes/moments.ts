@@ -1,5 +1,6 @@
 import { NoteType, type LocketClient } from "locket.js";
 import { fail, guard, readJson } from "../guard";
+import { square } from "../square";
 
 class Invalid extends Error {}
 const invalid = (message: string): never => {
@@ -45,18 +46,22 @@ const priority = (value: unknown) => (PRIORITIES.includes(String(value || "balan
 const isImage = (b: Buffer) => b.subarray(0, 3).toString("hex") === "ffd8ff" || b.subarray(0, 4).toString("hex") === "89504e47" || (b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP");
 const isVideo = (b: Buffer) => b.toString("latin1", 4, 8) === "ftyp" || b.subarray(0, 4).toString("hex") === "1a45dfa3";
 
+const isGif = (b: Buffer) => b.toString("latin1", 0, 4) === "GIF8";
+// A position outside 0..1 would reach the ffmpeg filter; anything odd means the middle.
+const place = (v: unknown) => (typeof v === "string" && /^(0(\.\d+)?|1)$/.test(v) ? Number(v) : 0.5);
+
 async function form(req: Request) {
   return req.formData().catch(() => invalid("Cần dữ liệu multipart"));
 }
 // Only uploaded bytes reach the library: it would treat a string as a local path or a URL to fetch.
-async function media(data: Awaited<ReturnType<typeof form>>, name: "image" | "video") {
+async function media(data: Awaited<ReturnType<typeof form>>, name: "image" | "video", gif = false) {
   const file = data.get(name);
   if (file === null) return null;
   const label = name === "image" ? "Ảnh" : "Video";
   if (!(file instanceof File) || !file.size) return invalid(`${label} không hợp lệ`);
   if (file.size > 14 * 1024 * 1024) return invalid(`${label} quá lớn (tối đa 14 MB)`);
   const bytes = Buffer.from(await file.arrayBuffer());
-  return (name === "image" ? isImage : isVideo)(bytes) ? bytes : invalid(`${label} không đúng định dạng`);
+  return (name === "image" ? isImage : isVideo)(bytes) || (gif && isGif(bytes)) ? bytes : invalid(`${label} không đúng định dạng`);
 }
 const need = <T>(value: T | null, message: string): T => value ?? invalid(message);
 
@@ -114,7 +119,8 @@ export const momentsRoutes = {
     POST: route(async (req, client) => {
       const data = await form(req);
       const image = await media(data, "image");
-      const video = await media(data, "video");
+      let video = await media(data, "video", true);
+      if (video && (isGif(video) || data.has("cropX"))) video = await square(video, place(data.get("cropX")), place(data.get("cropY")));
       if (!image && !video) invalid("Cần một tấm ảnh hoặc video");
       // Anything but an explicit choice stays private.
       const audience = data.get("audience");
