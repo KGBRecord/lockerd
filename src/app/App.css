@@ -15,7 +15,7 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .small { font-size: 13px; padding: 4px 8px; }
 .brand { font-size: 22px; font-weight: 700; color: #f3d98b; padding: 0 8px 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
-.input { height: 46px; padding: 0 16px; border: 1px solid #2a2f45; border-radius: 14px; background-color: #0d0f17; color: #eef0f7; font-size: 16px; }
+.input { color-scheme: dark; height: 46px; padding: 0 16px; border: 1px solid #2a2f45; border-radius: 14px; background-color: #0d0f17; color: #eef0f7; font-size: 16px; }
 .btn { min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1px solid #2a2f45; background-color: #1d2133; display: flex; align-items: center; justify-content: center; transition: transform .15s, background-color .2s; }
 .btn:active { transform: scale(.96); }
 .btn.on { color: #f3d98b; border-color: #f3d98b; }
