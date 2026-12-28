@@ -16,6 +16,15 @@ customElements.define("lk-repo", class extends HTMLElement {
   }
 });
 
+async function readImage(file) {
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (bitmap || !/\.hei[cf]$|image\/hei[cf]/i.test(`${file.name} ${file.type}`)) return bitmap;
+  const form = new FormData();
+  form.set("image", file);
+  const res = await fetch("/api/moments/heic", { method: "POST", body: form }).catch(() => null);
+  return res?.ok ? createImageBitmap(await res.blob()).catch(() => null) : null;
+}
+
 customElements.define("lk-photo", class extends HTMLElement {
   connectedCallback() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
@@ -26,7 +35,7 @@ customElements.define("lk-photo", class extends HTMLElement {
       .edit{position:relative} canvas{display:block;width:100%;aspect-ratio:var(--lk-ratio,1);object-fit:cover;border-radius:var(--lk-radius,44px);cursor:grab;touch-action:none} canvas:active{cursor:grabbing} canvas:focus-visible{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:3px}
       .tools{position:absolute;inset:10px 10px auto;display:flex;gap:10px;align-items:center;justify-content:flex-end}
       .tools input{flex:1;min-width:0;height:44px;margin:0;padding:0 12px;border-radius:999px;background:#05060acc;accent-color:var(--lk-accent,#f3d98b)} button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:#05060acc;color:#eef0f7;font:600 13px "Be Vietnam Pro",system-ui;cursor:pointer}
-    </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><i style="display:var(--lk-hint,inline);font-style:normal"><br>hoặc kéo thả vào đây</i></span><input type="file" accept="image/*" aria-label="Chọn ảnh"></label>
+    </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><i style="display:var(--lk-hint,inline);font-style:normal"><br>hoặc kéo thả vào đây</i></span><input type="file" accept="image/*,.heic,.heif" aria-label="Chọn ảnh"></label>
     <div class="edit" hidden><canvas tabindex="0" role="img" aria-label="Khung cắt ảnh: kéo hoặc dùng phím mũi tên để chỉnh"></canvas><div class="tools"><input type="range" min="1" max="4" step="0.01" aria-label="Phóng to"><button type="button">Đổi ảnh</button><button type="button" class="drop">Bỏ ảnh</button></div></div>`;
     const input = this.shadowRoot.querySelector("input[type=file]");
     input.onchange = () => input.files[0] && this.pick(input.files[0]);
@@ -80,7 +89,7 @@ customElements.define("lk-photo", class extends HTMLElement {
   }
   async pick(file) {
     const note = this.shadowRoot.querySelector("span");
-    const bitmap = await createImageBitmap(file).catch(() => null);
+    const bitmap = await readImage(file);
     this.bitmap = bitmap;
     photo = null;
     this.shadowRoot.querySelector("label").hidden = Boolean(bitmap);

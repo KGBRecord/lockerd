@@ -132,6 +132,21 @@ export const accountRoutes = {
       return ok();
     }),
   },
+  "/api/me/search": {
+    GET: guard(async (_req, client) => {
+      const token = await client.session.getValidToken();
+      const res = await fetch(`https://firestore.googleapis.com/v1/projects/locket-4252a/databases/(default)/documents/users/${client.session.uid}`, { headers: { authorization: `Bearer ${token}` } });
+      if (!res.ok) return fail(502, `Không đọc được dữ liệu từ Locket (${res.status})`);
+      const { fields } = (await res.json()) as { fields?: { username_discoverability_disabled?: { booleanValue?: boolean } } };
+      return Response.json({ allow: !fields?.username_discoverability_disabled?.booleanValue });
+    }),
+    POST: guard(async (req, client) => {
+      const allow = (await readJson(req))?.allow;
+      if (allow !== "on" && allow !== "off") return fail(400, "Yêu cầu không hợp lệ");
+      await client.postApi("changeProfileInfo", { username_discoverability_disabled: allow === "off" });
+      return ok();
+    }),
+  },
   "/api/me/birthdate": {
     POST: guard(async (req, client) => {
       const birthdate = (await readJson(req))?.birthdate ?? "";
