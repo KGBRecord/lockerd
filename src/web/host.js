@@ -351,6 +351,7 @@ function ask(text, ok = "Đồng ý") {
   box.setAttribute("aria-label", text);
   box.innerHTML = `<div><p></p><button type="button" value="ok"></button><button type="button" value="" autofocus>Để sau</button></div>`;
   box.querySelector("p").textContent = text;
+  if (text.includes("\n")) box.querySelector("p").style.textAlign = "left"; // numbered steps line up
   box.querySelector("button").textContent = ok;
   // Lynx cancels the default of every click, so a <form method="dialog"> would never close.
   box.onclick = ({ target }) => (target === box ? box.close("") : target.matches("button") && box.close(target.value));
@@ -358,6 +359,11 @@ function ask(text, ok = "Đồng ý") {
   box.showModal();
   return new Promise((done) => (box.onclose = () => (box.remove(), done(box.returnValue === "ok"))));
 }
+
+// iOS has no install prompt, so say where the button is. Only Safari that is not already the home screen app.
+// ponytail: iPhone wording only; iPad puts Share in the top bar, add its own text if anyone asks.
+if (/iPhone/.test(navigator.userAgent) && !navigator.standalone && !localStorage.getItem("lk:a2hs") && !sessionStorage.getItem("lk:a2hs"))
+  ask("Thêm lockerd vào Màn hình chính\n\n1. Trong Safari, bấm nút ••• rồi chọn Chia sẻ\n2. Chọn Thêm vào MH chính (chưa thấy thì bấm Xem thêm)\n3. Bấm Thêm", "Đã hiểu").then((ok) => (ok ? localStorage : sessionStorage).setItem("lk:a2hs", "1"));
 
 const view = document.createElement("lynx-view");
 
