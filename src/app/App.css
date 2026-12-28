@@ -327,3 +327,8 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 
 /* The tab bar reaches the screen edge; its buttons only clear the home indicator. */
 .app:not(.wide) .nav { padding-bottom: max(8px, calc(var(--lk-safe, 0px) - 12px)); }
+
+/* Group name on its own line, its buttons below. */
+.bar.keep { flex-wrap: wrap; gap: 8px; }
+.bar.keep .field { flex: 1 0 100%; }
+.bar.keep .btn { flex: 1; min-height: 44px; }

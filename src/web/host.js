@@ -184,6 +184,12 @@ const handlers = {
     return true;
   },
   confirm: ({ text, ok }) => ask(text, ok),
+  // ponytail: preferences live in this browser only; move them to the server if they must follow the account.
+  load: ({ key }) => JSON.parse(localStorage.getItem(`lk:${key}`) ?? "null"),
+  store: ({ key, value }) => {
+    localStorage.setItem(`lk:${key}`, JSON.stringify(value));
+    return true;
+  },
   // A phone saves into its photo library only through the share sheet.
   save: async ({ url }) => {
     const res = await fetch(`/api/media?url=${encodeURIComponent(url)}`).catch(() => null);
