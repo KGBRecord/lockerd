@@ -1,5 +1,6 @@
 import { useEffect, useState } from "@lynx-js/react";
 import { api, call } from "../api";
+import { diffFriends, type Known, type Lost } from "../lost";
 import { Button, Field, Fold, fullName, Head, Row, type Friends, type Person, type Run } from "../ui";
 
 // Group and suggestion payloads are undocumented: take what looks familiar, spell out the rest.
@@ -29,16 +30,29 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   // ponytail: locket.js cannot list blocked users, so only this visit's blocks are listed; search by username to unblock later.
   const [blocked, setBlocked] = useState<Person[]>([]);
   const [invited, setInvited] = useState<string[]>([]);
-  const load = async () => {
+  const [lost, setLost] = useState<Lost[]>([]);
+  // Compare with what this browser saw last time; people you removed yourself are taken out first.
+  const track = async (friends: Person[], removed = "") => {
     "background only";
-    setData(await api("/api/friends"));
+    const key = `friends:${(await api("/api/me")).uid}`;
+    const saved = (await call("load", { key })) as { known: Known[]; lost: Lost[] } | null;
+    const before = (saved?.known ?? []).filter((p) => p.uid !== removed);
+    const next = diffFriends(before, saved?.lost ?? [], friends.map((p) => ({ uid: p.uid, name: p.first_name || p.username ? fullName(p) : "" })), new Date().toLocaleDateString("vi-VN"));
+    await call("store", { key, value: next });
+    setLost(next.lost);
   };
-  useEffect(() => { props.run(load); }, []);
+  const load = async (removed = "") => {
+    "background only";
+    const next: Friends = await api("/api/friends");
+    setData(next);
+    await track(next.friends, removed);
+  };
+  useEffect(() => { props.run(() => load()); }, []);
   const change = (action: string, value: string, done = "") => {
     "background only";
     props.run(async () => {
       await api("/api/friends", { action, value });
-      await load();
+      await load(action === "remove" ? value : "");
     }, done);
   };
   const invite = (p: Person) => {
@@ -90,8 +104,17 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
     props.run(async () => {
       await api("/api/friends", { action: "block", value: p.uid });
       setBlocked((list) => [...list.filter((b) => b.uid !== p.uid), p]);
-      await load();
+      await load(p.uid);
     }, "Đã chặn.");
+  };
+  const acceptAll = async () => {
+    "background only";
+    const all = data.incoming;
+    if (!(await call("confirm", { text: `Đồng ý cả ${all.length} lời mời?`, ok: "Đồng ý tất cả" }))) return;
+    props.run(async () => {
+      for (const p of all) await api("/api/friends", { action: "accept", value: p.uid });
+      await load();
+    }, "Đã kết bạn.");
   };
   const unblock = (p: Person) => {
     "background only";
@@ -145,10 +168,11 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
         </view>
       ) : null}
       {data.incoming.length ? <text class="h2">Lời mời</text> : null}
+      {data.incoming.length > 1 ? <Button label="Đồng ý tất cả" kind="small" onTap={acceptAll} /> : null}
       {data.incoming.map((p) => person(p, "Đồng ý", () => change("accept", p.uid, "Đã kết bạn.")))}
       {data.outgoing.length ? <text class="h2">Đã gửi</text> : null}
       {data.outgoing.map((p) => <Row key={p.uid} person={p} />)}
-      <Fold label="Gợi ý, nhóm và người đã chặn" kind="more">
+      <Fold label="Gợi ý, nhóm, người đã vắng và đã chặn" kind="more">
       <view class="chips">
         <Button label="Gợi ý kết bạn" onTap={() => get("/api/friends/suggestions", setSuggested)} />
         <Button label="Xem nhóm" onTap={() => get("/api/friends/groups", setGroups)} />
@@ -167,6 +191,8 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
         );
       })}
       {groups && !groupList?.length ? <text class="raw">{(groupList ? "" : readable(groups)) || "Chưa có nhóm."}</text> : null}
+      {lost.length ? <text class="h2">Không còn trong danh sách</text> : null}
+      {lost.map((p) => <text key={p.uid} class="mute">{`${p.name || "Người lạ"} · thấy vắng ngày ${p.at}`}</text>)}
       {blocked.length ? <text class="h2">Vừa chặn</text> : null}
       {blocked.map((p) => <Row key={p.uid} person={p} action="Bỏ chặn" onAction={() => unblock(p)} />)}
       </Fold>
