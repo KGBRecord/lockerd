@@ -356,7 +356,7 @@ function ask(text, ok = "Đồng ý", steps = []) {
     list.tabIndex = 0; // keyboard scrolling
     steps.forEach((step, i) => {
       const item = document.createElement("li");
-      const shot = Object.assign(document.createElement("img"), { src: `/a2hs/${i + 1}.jpg`, alt: "" }); // the text above it says the same
+      const shot = Object.assign(document.createElement("img"), { src: `/a2hs/${i + 1}.jpg?v=2`, alt: "" }); // the text above it says the same
       item.append(step, shot);
       list.append(item);
     });
@@ -373,7 +373,7 @@ function ask(text, ok = "Đồng ý", steps = []) {
 // iOS has no install prompt, so say where the button is. Only Safari that is not already the home screen app.
 // ponytail: iPhone wording only; iPad puts Share in the top bar, add its own text if anyone asks.
 if (/iPhone/.test(navigator.userAgent) && !navigator.standalone && !localStorage.getItem("lk:a2hs") && !sessionStorage.getItem("lk:a2hs"))
-  ask("Thêm lockerd vào Màn hình chính", "Đã hiểu", ["Trong Safari, bấm nút •••", "Chọn Chia sẻ", "Bấm Xem thêm", "Chọn Thêm vào Màn hình chính", "Bấm Thêm"]).then((ok) => (ok ? localStorage : sessionStorage).setItem("lk:a2hs", "1"));
+  ask("Thêm lockerd vào Màn hình chính", "Đã hiểu", ["Trong Safari, bấm 1 trong 2 nút khoanh đỏ (nút nào có Chia sẻ)", "Chọn Chia sẻ", "Bấm Xem thêm", "Chọn Thêm vào Màn hình chính", "Bấm Thêm"]).then((ok) => (ok ? localStorage : sessionStorage).setItem("lk:a2hs", "1"));
 
 const view = document.createElement("lynx-view");
 
