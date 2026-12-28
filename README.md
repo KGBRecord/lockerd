@@ -15,7 +15,15 @@ make test
 
 Both listen on `127.0.0.1:3000` (settings and defaults: `.env.example`; restart after editing `.env`). A server restart logs you out.
 
-### Deploy
+### Deploy without Docker (the production server)
+
+Every push to `main` runs the checks and then deploys (`.github/workflows/deploy.yml`). The app runs under systemd as the `lockerd` user, behind nginx and Cloudflare.
+
+- Settings: `/opt/lockerd/.env` on the server; apply with `systemctl restart lockerd`.
+- Logs: `journalctl -u lockerd`. Deploy by hand: `lockerd-deploy`. The two last releases are kept and a release that does not answer is rolled back.
+- First setup: copy `deploy/` to the server, run `setup.sh`, write `.env`, install `nginx.conf`, add a CI key with `command="/usr/local/sbin/lockerd-deploy",restrict` and set the `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS` secrets.
+
+### Deploy with Docker
 
 1. On the server: clone, then copy `.env.example` to `.env` and set `PUBLIC_HOST` (name only, no `https://`) and `ALLOWED_EMAILS` (comma separated). With `PUBLIC_HOST` set and no list, every login is refused.
 2. `make up MODE=prod`. The app listens on `127.0.0.1:${PORT}` of that server.

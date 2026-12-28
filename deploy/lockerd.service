@@ -1,0 +1,21 @@
+[Unit]
+Description=lockerd web client
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=lockerd
+WorkingDirectory=/opt/lockerd/current
+EnvironmentFile=/opt/lockerd/.env
+Environment=NODE_ENV=production
+ExecStart=/opt/lockerd/bin/bun src/server/index.ts
+Restart=always
+RestartSec=3
+MemoryMax=700M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
