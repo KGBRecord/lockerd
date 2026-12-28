@@ -4,6 +4,19 @@ Plan and tasks (Notion, private): https://app.notion.com/p/443f4a116e8e81aa8e17c
 
 Local web client for Locket, built on [locket.js](https://github.com/hmk8386/locket.js) (unofficial, PolyForm Noncommercial: non-commercial use only). The account may be restricted by Locket.
 
+Docker (nothing else needed on the machine):
+
+```bash
+make up             # development: watchexec rebuilds and restarts; reload the page
+make up MODE=prod   # production image, detached
+make down           # add MODE=prod for the production stack
+make test
+```
+
+Both listen on `127.0.0.1:3000` (override with `PORT` in `.env`). A server restart logs you out.
+
+Without Docker:
+
 ```bash
 bun install
 bun run start      # http://127.0.0.1:3000 (override with PORT)

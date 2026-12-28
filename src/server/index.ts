@@ -16,7 +16,8 @@ const file = (path: string) => async () => {
 };
 
 export const server = Bun.serve({
-  hostname: "127.0.0.1",
+  // Containers set HOST=0.0.0.0 and publish the port on loopback only.
+  hostname: process.env.HOST ?? "127.0.0.1",
   port: Number(process.env.PORT ?? 3000),
   maxRequestBodySize: 15 * 1024 * 1024,
   // Bun's development error page shows source and local paths.
@@ -40,4 +41,5 @@ export const server = Bun.serve({
   },
 });
 
-console.log(`lockerd: ${server.url}`);
+// 0.0.0.0 is not an address to open: API calls are only answered on loopback names.
+console.log(`lockerd: ${server.url}`.replace("0.0.0.0", "127.0.0.1"));
