@@ -124,7 +124,7 @@ export function App() {
         </view>
       ) : null}
       <scroll-view key={tab} class="page" scroll-orientation="vertical">
-        <view class="column">
+        <view class={`column ${auth === "in" && tab === "chat" ? "fit" : ""}`}>
           {auth === "out" ? <Login run={run} onIn={() => setAuth("in")} /> : null}
           {auth === "in" && tab === "upload" ? <Upload run={run} /> : null}
           {auth === "in" && tab === "photos" ? <Photos run={run} /> : null}

@@ -318,3 +318,9 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .wide .people-side > .chips .btn .btn-text { white-space: nowrap; }
 .wide .people-side > .chips { gap: 4px; }
 .wide .people-side > .chips .btn { padding: 0 4px; }
+
+/* The chat fills what is left on screen. Viewport units include what phone toolbars and notches cover. */
+.column.fit { height: 100%; box-sizing: border-box; padding-bottom: 12px; }
+.fit .thread { flex: 1; height: auto; min-height: 0; }
+.wide .fit > .stack, .wide .fit .split { flex: 1; height: auto; min-height: 0; }
+.wide .fit .thread { height: 100%; }
