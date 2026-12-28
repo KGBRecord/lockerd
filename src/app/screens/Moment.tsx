@@ -39,6 +39,13 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
     "background only";
     props.run(() => api(`/api/moments/${path}`, { id, ...body }), done);
   };
+  const save = () => {
+    "background only";
+    props.run(async () => {
+      const result = await call("save", { url: m.video_url || picture(m) });
+      if (result.status >= 400 || !result.status) throw Object.assign(new Error(result.data?.error ?? "Không tải được tệp"), { status: result.status });
+    });
+  };
   const loadViews = () => {
     "background only";
     props.run(async () => setViews(await api(`/api/moments/views?id=${encodeURIComponent(id)}`)));
@@ -67,6 +74,7 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
       <view class="detail-body">
       <view class="detail-media">
       {m.video_url ? <lk-player class="frame" src={m.video_url} poster={picture(m)} /> : <image class="shot-image frame" mode="aspectFill" src={picture(m)} accessibility-label={m.caption || "Khoảnh khắc"} />}
+      <Button label="Tải về" onTap={save} />
       </view>
       <view class="detail-side">
       {m.caption ? <text class="h2">{m.caption}</text> : null}

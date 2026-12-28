@@ -147,6 +147,26 @@ const handlers = {
     return true;
   },
   confirm: ({ text }) => confirm(text),
+  // A phone saves into its photo library only through the share sheet.
+  save: async ({ url }) => {
+    const res = await fetch(`/api/media?url=${encodeURIComponent(url)}`).catch(() => null);
+    if (!res?.ok) return { status: res?.status ?? 0, data: (await res?.json().catch(() => null)) ?? { error: "Không tải được tệp" } };
+    const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "locket";
+    const file = new File([await res.blob()], name, { type: res.headers.get("content-type") ?? "" });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        return { status: 200 };
+      } catch (e) {
+        if (e.name === "AbortError") return { status: 200, cancelled: true };
+        // the tap is too old to share: download instead
+      }
+    }
+    const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: name });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    return { status: 200 };
+  },
   warm: (urls) => {
     for (const url of urls) if (url.startsWith("https://")) new Image().src = url;
     return true;
