@@ -1,6 +1,7 @@
 import { useEffect, useLynxGlobalEventListener, useState } from "@lynx-js/react";
 import { api, call } from "../api";
-import { Button, Field, Fold, Head, Section, type Person, type Run } from "../ui";
+import { Button, Field, Fold, fullName, Head, Section, type Person, type Run } from "../ui";
+import { Login } from "./Login";
 
 export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) {
   const [me, setMe] = useState<Person | null>(null);
@@ -40,8 +41,9 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
   const logout = () => {
     "background only";
     props.run(async () => {
-      await api("/api/logout", {});
-      props.onOut();
+      // Another account of this browser takes over if there is one.
+      if ((await api("/api/logout", {})).switched) await call("reload", {});
+      else props.onOut();
     });
   };
   return (
@@ -85,9 +87,65 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
           </Fold>
         </view>
       )}
+      <Display />
+      <Accounts run={props.run} />
       <Button label="Đăng xuất" kind="logout" onTap={logout} />
       <lk-repo class="settings-repo" />
     </view>
+  );
+}
+
+const ACCENTS = [["", "Vàng"], ["#9fd3ff", "Xanh"], ["#f4a7c3", "Hồng"], ["#a8e6b0", "Lá"]] as const;
+const COLUMNS = [["0", "Tự động"], ["2", "2"], ["3", "3"], ["4", "4"]] as const;
+function Display() {
+  const [look, setLook] = useState({ accent: "", columns: "0" });
+  useEffect(() => { call("load", { key: "look" }).then((saved) => saved && setLook(saved as typeof look)); }, []);
+  const pick = (next: typeof look) => {
+    "background only";
+    setLook(next);
+    call("look", next);
+  };
+  return (
+    <Section title="Hiển thị" note="Chỉ lưu trên trình duyệt này.">
+      <text class="mute">Số ảnh mỗi hàng</text>
+      <view class="chips">{COLUMNS.map(([id, label]) => <Button key={id} label={label} kind={look.columns === id ? "on small" : "small"} onTap={() => pick({ ...look, columns: id })} />)}</view>
+      <text class="mute">Màu nhấn</text>
+      <view class="chips">{ACCENTS.map(([id, label]) => <Button key={label} label={label} kind={look.accent === id ? "on small" : "small"} onTap={() => pick({ ...look, accent: id })} />)}</view>
+    </Section>
+  );
+}
+
+type Saved = Person & { email?: string; current: boolean };
+// Switching reloads the page, so nothing of the previous account stays on screen.
+function Accounts(props: { run: Run }) {
+  const [list, setList] = useState<Saved[]>([]);
+  const [adding, setAdding] = useState(false);
+  useEffect(() => { props.run(async () => setList(await api("/api/accounts"))); }, []);
+  const reload = () => {
+    "background only";
+    call("reload", {});
+  };
+  const use = (uid: string) => {
+    "background only";
+    props.run(async () => {
+      await api("/api/accounts", { uid });
+      reload();
+    });
+  };
+  return (
+    <Section title="Tài khoản" note="Tối đa 4 tài khoản trên trình duyệt này.">
+      {list.map((a) => (
+        <view key={a.uid} class="bar">
+          <view class="grow">
+            <text class="h2">{fullName(a)}</text>
+            <text class="mute small">{a.email ?? ""}</text>
+          </view>
+          {a.current ? <text class="mute small">Đang dùng</text> : <Button label="Chuyển" kind="small" onTap={() => use(a.uid)} />}
+        </view>
+      ))}
+      <Button label={adding ? "Thôi" : "Thêm tài khoản"} kind="small" onTap={() => setAdding(!adding)} />
+      {adding ? <Login run={props.run} add onIn={reload} /> : null}
+    </Section>
   );
 }
 

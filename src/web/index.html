@@ -45,8 +45,8 @@
 .ask div { display: flex; flex-direction: column; gap: 10px; padding: 24px 18px 18px; }
 .ask p { margin: 0 0 12px; text-align: center; font-size: 16px; font-weight: 600; line-height: 1.5; }
 .ask button { min-height: 48px; border-radius: 999px; border: 1px solid #2a2f45; background: transparent; color: #eef0f7; font: 600 15px "Be Vietnam Pro", system-ui; cursor: pointer; }
-.ask button[value="ok"] { border-color: transparent; background: #f3d98b; color: #221b05; }
-.ask button:focus-visible { outline: 2px solid #f3d98b; outline-offset: 2px; }
+.ask button[value="ok"] { border-color: transparent; background: var(--lk-accent,#f3d98b); color: #221b05; }
+.ask button:focus-visible { outline: 2px solid var(--lk-accent,#f3d98b); outline-offset: 2px; }
 .ask[open] { animation: ask-in .22s ease-out; }
 @keyframes ask-in { from { opacity: 0; translate: 0 24px; } }
 @media (max-width: 899px) { .ask { margin-bottom: calc(12px + env(safe-area-inset-bottom)); } }
@@ -59,7 +59,7 @@
     <h1>lockerd: dùng Locket trên web</h1>
     <p>Web client không chính thức, mã nguồn mở cho Locket. Không liên kết với Locket.</p>
     <ul><li>Đăng ảnh và video, chọn người xem</li><li>Xem lại khoảnh khắc và tải ảnh về</li><li>Nhắn tin, quản lý bạn bè</li></ul>
-    <p>Cần bật JavaScript để sử dụng. <a href="https://github.com/KGBRecord/lockerd" style="color:#f3d98b">Mã nguồn trên GitHub</a></p>
+    <p>Cần bật JavaScript để sử dụng. <a href="https://github.com/KGBRecord/lockerd" style="color:var(--lk-accent,#f3d98b)">Mã nguồn trên GitHub</a></p>
   </main>
 </noscript></body>
 </html>

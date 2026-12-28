@@ -1,5 +1,5 @@
 import { useEffect, useState, useLynxGlobalEventListener } from "@lynx-js/react";
-import { api, forgetAll, preload } from "./api";
+import { api, call, forgetAll, preload } from "./api";
 import { Chat } from "./screens/Chat";
 import { FriendList } from "./screens/Friends";
 import { Login } from "./screens/Login";
@@ -92,8 +92,8 @@ export function App() {
   const logout = () => {
     "background only";
     run(async () => {
-      await api("/api/logout", {});
-      out();
+      if ((await api("/api/logout", {})).switched) await call("reload", {});
+      else out();
     });
   };
 

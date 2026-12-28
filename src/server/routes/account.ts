@@ -2,7 +2,7 @@ import type { LocketClient, SetDeviceOptions } from "locket.js";
 import { version } from "../../../node_modules/locket.js/package.json";
 import { createClient } from "../locket";
 import { isUid, isUsername } from "./friends";
-import { end, expired, fail, foreign, guard, live, MAX_MS, publicHost, readJson, safeMessage, sessions, setting, sid, touch } from "../guard";
+import { end, expired, fail, foreign, guard, live, MAX_MS, publicHost, readJson, resume, safeMessage, sessions, setting, sid, touch } from "../guard";
 import { prune } from "../store";
 
 // ponytail: one counter for everyone, so someone who knows an allowed email can stall its login;
@@ -11,6 +11,17 @@ export const LOGIN_LIMIT = setting("LOGIN_LIMIT", 5); // per minute
 let attempts: number[] = [];
 
 const ok = () => Response.json({ ok: true });
+
+// Other signed-in accounts of this browser. The ids open the sealed sessions, so they stay in httpOnly cookies.
+const MAX_ACCOUNTS = 4;
+const others = (req: Bun.BunRequest) => (req.cookies.get("sids") ?? "").split(".").filter((id) => id && id !== sid(req));
+const keep = (req: Bun.BunRequest, current: string, rest: string[]) => {
+  const options = { httpOnly: true, sameSite: "strict" as const, path: "/", maxAge: Math.floor(MAX_MS / 1000), secure: new URL(req.url).hostname === publicHost() };
+  req.cookies.set("sid", current, options);
+  req.cookies.set("sids", rest.join("."), options);
+};
+const signedIn = async (ids: string[]) =>
+  (await Promise.all(ids.map(async (id) => ({ id, client: await resume(id) })))).flatMap(({ id, client }) => (client ? [{ id, client }] : []));
 
 // A real calendar day between 1900 and today.
 const isBirthdate = (v: string) => {
@@ -47,7 +58,7 @@ export const accountRoutes = {
       if (foreign(req)) return fail(403, "Sai nguồn gửi");
       // JSON only: a cross-site form cannot send it without a preflight.
       if (!req.headers.get("content-type")?.startsWith("application/json")) return fail(415, "Cần JSON");
-      const body = (await req.json().catch(() => null)) as { email?: unknown; password?: unknown } | null;
+      const body = (await req.json().catch(() => null)) as { email?: unknown; password?: unknown; add?: unknown } | null;
       if (typeof body?.email !== "string" || typeof body.password !== "string" || !body.email || !body.password)
         return fail(400, "Thiếu email hoặc mật khẩu");
       attempts = attempts.filter((at) => Date.now() - at < 60_000);
@@ -60,21 +71,53 @@ export const accountRoutes = {
         return fail(401, safeMessage(e));
       }
       attempts = [];
-      end(sid(req)); // the session this browser had before
+      // Adding keeps the accounts already here; a plain login replaces the current one.
+      const here = [...(body.add === true ? [sid(req)] : []), ...others(req)].filter(Boolean);
+      if (body.add !== true) end(sid(req));
+      // Signing in again to an account that is here replaces its old session.
+      for (const old of await signedIn(here)) if (old.client.session.uid === client.session.uid) end(old.id);
+      const kept = (await signedIn(here)).map((s) => s.id);
+      for (const id of kept.splice(MAX_ACCOUNTS - 1)) end(id);
       for (const old of sessions.keys()) live(old); // drops the expired ones
       prune(expired);
       const id = crypto.randomUUID();
       touch(client, id);
       sessions.set(id, client);
-      req.cookies.set("sid", id, { httpOnly: true, sameSite: "strict", path: "/", maxAge: Math.floor(MAX_MS / 1000), secure: new URL(req.url).hostname === publicHost() });
+      keep(req, id, kept);
       return Response.json({ ok: true });
     },
   },
   "/api/logout": {
     POST: guard(async (req) => {
       end(sid(req));
-      req.cookies.delete("sid");
-      return Response.json({ ok: true });
+      const [next, ...rest] = (await signedIn(others(req))).map((s) => s.id);
+      if (next) keep(req, next, rest);
+      else {
+        req.cookies.delete("sid");
+        req.cookies.delete("sids");
+      }
+      return Response.json({ ok: true, switched: Boolean(next) });
+    }),
+  },
+  "/api/accounts": {
+    GET: guard(async (req, client) => {
+      const list = [client, ...(await signedIn(others(req))).map((s) => s.client)];
+      return Response.json(
+        await Promise.all(
+          list.map(async (c) => {
+            const profile = await c.user.getProfile().catch(() => null);
+            return { uid: c.session.uid, email: c.session.email, first_name: profile?.first_name, last_name: profile?.last_name, current: c === client };
+          }),
+        ),
+      );
+    }),
+    POST: guard(async (req) => {
+      const uid = (await readJson(req))?.uid ?? "";
+      const open = await signedIn(others(req));
+      const target = open.find((s) => s.client.session.uid === uid);
+      if (!target) return fail(404, "Tài khoản này chưa đăng nhập trên trình duyệt");
+      keep(req, target.id, [sid(req), ...open.filter((s) => s !== target).map((s) => s.id)]);
+      return ok();
     }),
   },
   "/api/me": {
