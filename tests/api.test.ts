@@ -5,6 +5,25 @@ process.env.HOST = "127.0.0.1"; // containers set 0.0.0.0, which the Host check 
 const { server } = await import("../src/server/index");
 const { foreign } = await import("../src/server/guard");
 
+test("search and link previews only for a public deployment", async () => {
+  const get = async (path: string) => (await fetch(new URL(path, server.url))).text();
+  expect(await get("/")).toContain('content="noindex"');
+  expect(await get("/robots.txt")).toContain("Disallow: /\n");
+  expect((await fetch(new URL("/sitemap.xml", server.url))).status).toBe(404);
+  process.env.PUBLIC_HOST = "app.example";
+  try {
+    const html = await get("/");
+    expect(html).not.toMatch(/%(ORIGIN|ROBOTS)%/);
+    expect(html).toContain('property="og:image" content="https://app.example/og.png"');
+    expect(JSON.parse(/ld\+json">(.*?)<\/script>/.exec(html)![1]!).url).toBe("https://app.example/");
+    expect(await get("/robots.txt")).toContain("Sitemap: https://app.example/sitemap.xml");
+    expect(await get("/sitemap.xml")).toContain("<loc>https://app.example/</loc>");
+    expect((await fetch(new URL("/og.png", server.url))).status).toBe(200);
+  } finally {
+    delete process.env.PUBLIC_HOST;
+  }
+});
+
 test("serves what installing on a phone needs", async () => {
   for (const path of ["/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png"])
     expect((await fetch(new URL(path, server.url))).status).toBe(200);

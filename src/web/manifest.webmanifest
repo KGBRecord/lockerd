@@ -1,6 +1,8 @@
 {
   "name": "lockerd",
   "short_name": "lockerd",
+  "description": "Web client không chính thức, mã nguồn mở cho Locket.",
+  "lang": "vi",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0d0f17",
