@@ -13,7 +13,7 @@ make down           # add MODE=prod for the production stack
 make test
 ```
 
-Both listen on `127.0.0.1:3000` (override with `PORT` in `.env`). A server restart logs you out.
+Both listen on `127.0.0.1:3000` (settings and defaults: `.env.example`; restart after editing `.env`). A server restart logs you out.
 
 ### Deploy
 

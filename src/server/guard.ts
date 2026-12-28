@@ -15,8 +15,13 @@ export async function readJson(req: Request): Promise<Record<string, string | un
   return Object.fromEntries(Object.entries(body).filter(([, v]) => typeof v === "string"));
 }
 
-export const IDLE_MS = 12 * 60 * 60 * 1000;
-export const MAX_MS = 7 * 24 * 60 * 60 * 1000;
+// A missing or nonsense value keeps the default, never "no limit".
+export const setting = (name: string, fallback: number) => {
+  const value = Number(process.env[name]);
+  return value > 0 && Number.isFinite(value) ? value : fallback;
+};
+export const IDLE_MS = setting("SESSION_IDLE_HOURS", 12) * 60 * 60 * 1000;
+export const MAX_MS = setting("SESSION_MAX_DAYS", 7) * 24 * 60 * 60 * 1000;
 const born = new WeakMap<LocketClient, number>();
 const seen = new WeakMap<LocketClient, number>();
 export function live(id: string) {

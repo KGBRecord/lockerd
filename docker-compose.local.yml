@@ -17,8 +17,12 @@ services:
     <<: *dev
     # Restarting drops the in-memory sessions, so only server sources trigger it.
     command: watchexec --restart --watch src/server --exts ts -- bun src/server/index.ts
+    env_file:
+      - path: .env
+        required: false
     environment:
-      PUBLIC_HOST: ${PUBLIC_HOST:-}
-      ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
+      # Fixed inside the container; BIND and PORT from .env only choose the published address.
+      HOST: 0.0.0.0
+      PORT: 3000
     ports:
-      - "127.0.0.1:${PORT:-3000}:3000"
+      - "${BIND:-127.0.0.1}:${PORT:-3000}:3000"
