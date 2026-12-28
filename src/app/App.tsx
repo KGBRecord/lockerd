@@ -37,6 +37,8 @@ export function App() {
   }, [auth, tab]);
 
   useLynxGlobalEventListener("wide", (value: unknown) => setWide(Boolean(value)));
+  const [typing, setTyping] = useState(false);
+  useLynxGlobalEventListener("keyboard", (open: unknown) => setTyping(Boolean(open)));
 
   useEffect(() => {
     if (!status || status === "Đang xử lý…") return;
@@ -97,7 +99,7 @@ export function App() {
 
   return (
     <view class={`app ${wide ? "wide" : ""}`}>
-      {auth === "in" ? (
+      {auth === "in" && (wide || !typing) ? (
         <view class="nav">
           {wide ? <text class="brand">● lockerd</text> : null}
           {TABS.map(([id, label]) => (
