@@ -2,7 +2,7 @@ import { useState } from "@lynx-js/react";
 import { api } from "../api";
 import { Button, Field, type Run } from "../ui";
 
-export function Login(props: { run: Run; onIn: () => void }) {
+export function Login(props: { run: Run; onIn: () => void; add?: boolean }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const submit = () => {
@@ -11,18 +11,18 @@ export function Login(props: { run: Run; onIn: () => void }) {
       const address = email.trim();
       if (!address || !password) throw new Error("Thiếu email hoặc mật khẩu");
       if (!/^\S+@\S+\.\S+$/.test(address)) throw new Error("Email không hợp lệ");
-      await api("/api/login", { email: address, password });
+      await api("/api/login", { email: address, password, add: Boolean(props.add) });
       props.onIn();
     });
   };
   return (
-    <view class="card login">
-      <text class="brand">● lockerd</text>
-      <text class="mute">Đăng nhập bằng tài khoản Locket.</text>
+    <view class={`card ${props.add ? "" : "login"}`}>
+      {props.add ? null : <text class="brand">● lockerd</text>}
+      <text class="mute">{props.add ? "Đăng nhập thêm một tài khoản Locket." : "Đăng nhập bằng tài khoản Locket."}</text>
       <Field label="Email" type="email" placeholder="ban@example.com" onInput={setEmail} />
       <Field label="Mật khẩu" type="password" placeholder="Mật khẩu Locket" onInput={setPassword} />
-      <Button label="Đăng nhập" kind="primary" onTap={submit} />
-      <lk-repo />
+      <Button label={props.add ? "Thêm tài khoản" : "Đăng nhập"} kind="primary" onTap={submit} />
+      {props.add ? null : <lk-repo />}
     </view>
   );
 }

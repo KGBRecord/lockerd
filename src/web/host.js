@@ -10,7 +10,7 @@ customElements.define("lk-repo", class extends HTMLElement {
   connectedCallback() {
     if (this.shadowRoot) return;
     this.attachShadow({ mode: "open" }).innerHTML = `<style>
-      :host{display:block} a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;border:1px solid #2a2f45;border-radius:14px;background:#151826;color:#eef0f7;text-decoration:none;font:600 14px "Be Vietnam Pro",system-ui;transition:border-color .2s,color .2s} a:hover{border-color:#f3d98b;color:#f3d98b} a:focus-visible{outline:2px solid #f3d98b;outline-offset:2px}
+      :host{display:block} a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;border:1px solid #2a2f45;border-radius:14px;background:#151826;color:#eef0f7;text-decoration:none;font:600 14px "Be Vietnam Pro",system-ui;transition:border-color .2s,color .2s} a:hover{border-color:var(--lk-accent,#f3d98b);color:var(--lk-accent,#f3d98b)} a:focus-visible{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:2px}
     </style><a href="https://github.com/KGBRecord/lockerd" target="_blank" rel="noopener noreferrer" aria-label="Mã nguồn trên GitHub"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>`;
   }
 });
@@ -20,11 +20,11 @@ customElements.define("lk-photo", class extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>
       label{position:relative;display:grid;place-items:center;aspect-ratio:var(--lk-ratio,1);overflow:hidden;text-align:center;border:var(--lk-border,1.5px dashed #4a5170);border-radius:var(--lk-radius,44px);cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui;background:#141726;transition:border-color .2s}
-      label:hover,label.over{border-color:#f3d98b} span b{display:inline-block;margin-bottom:var(--lk-gap,10px);padding:var(--lk-btn,11px 22px);border-radius:999px;background:#f3d98b;color:#221b05} span{color:#98a0bb} label:focus-within{outline:2px solid #f3d98b;outline-offset:3px}
+      label:hover,label.over{border-color:var(--lk-accent,#f3d98b)} span b{display:inline-block;margin-bottom:var(--lk-gap,10px);padding:var(--lk-btn,11px 22px);border-radius:999px;background:var(--lk-accent,#f3d98b);color:#221b05} span{color:#98a0bb} label:focus-within{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:3px}
       input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer} [hidden]{display:none!important}
-      .edit{position:relative} canvas{display:block;width:100%;aspect-ratio:var(--lk-ratio,1);object-fit:cover;border-radius:var(--lk-radius,44px);cursor:grab;touch-action:none} canvas:active{cursor:grabbing} canvas:focus-visible{outline:2px solid #f3d98b;outline-offset:3px}
+      .edit{position:relative} canvas{display:block;width:100%;aspect-ratio:var(--lk-ratio,1);object-fit:cover;border-radius:var(--lk-radius,44px);cursor:grab;touch-action:none} canvas:active{cursor:grabbing} canvas:focus-visible{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:3px}
       .tools{position:absolute;inset:10px 10px auto;display:flex;gap:10px;align-items:center;justify-content:flex-end}
-      .tools input{flex:1;min-width:0;height:44px;margin:0;padding:0 12px;border-radius:999px;background:#05060acc;accent-color:#f3d98b} button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:#05060acc;color:#eef0f7;font:600 13px "Be Vietnam Pro",system-ui;cursor:pointer}
+      .tools input{flex:1;min-width:0;height:44px;margin:0;padding:0 12px;border-radius:999px;background:#05060acc;accent-color:var(--lk-accent,#f3d98b)} button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:#05060acc;color:#eef0f7;font:600 13px "Be Vietnam Pro",system-ui;cursor:pointer}
     </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><i style="display:var(--lk-hint,inline);font-style:normal"><br>hoặc kéo thả vào đây</i></span><input type="file" accept="image/*" aria-label="Chọn ảnh"></label>
     <div class="edit" hidden><canvas tabindex="0" role="img" aria-label="Khung cắt ảnh: kéo hoặc dùng phím mũi tên để chỉnh"></canvas><div class="tools"><input type="range" min="1" max="4" step="0.01" aria-label="Phóng to"><button type="button">Đổi ảnh</button></div></div>`;
     const input = this.shadowRoot.querySelector("input[type=file]");
@@ -102,7 +102,7 @@ customElements.define("lk-video", class extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>
       label{position:relative;display:block;padding:22px;text-align:center;border:1.5px dashed #4a5170;border-radius:22px;cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui}
-      label:focus-within{outline:2px solid #f3d98b;outline-offset:3px} input{position:absolute;inset:0;opacity:0;cursor:pointer} video{width:100%;border-radius:22px;margin-top:10px} [hidden]{display:none}
+      label:focus-within{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:3px} input{position:absolute;inset:0;opacity:0;cursor:pointer} video{width:100%;border-radius:22px;margin-top:10px} [hidden]{display:none}
     </style><label><span>Chọn video (MP4, MOV, WebM; tối đa 14 MB)</span><input type="file" accept="video/mp4,video/quicktime,video/webm" aria-label="Chọn video"></label><video controls playsinline hidden></video>`;
     const input = this.shadowRoot.querySelector("input");
     input.onchange = () => {
@@ -184,6 +184,12 @@ const handlers = {
     return true;
   },
   confirm: ({ text, ok }) => ask(text, ok),
+  look: (value) => {
+    localStorage.setItem("lk:look", JSON.stringify(value));
+    applyLook();
+    return true;
+  },
+  reload: () => (location.reload(), true),
   // ponytail: preferences live in this browser only; move them to the server if they must follow the account.
   load: ({ key }) => JSON.parse(localStorage.getItem(`lk:${key}`) ?? "null"),
   store: ({ key, value }) => {
@@ -244,6 +250,14 @@ function ask(text, ok = "Đồng ý") {
 }
 
 const view = document.createElement("lynx-view");
+
+// Custom properties cross the shadow root, so the app's CSS reads them directly.
+function applyLook() {
+  const { accent = "", columns = "0" } = JSON.parse(localStorage.getItem("lk:look") ?? "{}");
+  const vars = { "--lk-accent": accent, "--lk-cols": Number(columns) || "", "--lk-shot": { 2: "48.5%", 3: "31.5%", 4: "23%" }[columns] ?? "" };
+  for (const [name, value] of Object.entries(vars)) document.documentElement.style.setProperty(name, value);
+}
+applyLook();
 const wide = matchMedia("(min-width: 900px)");
 view.globalProps = { wide: wide.matches };
 view.nativeModulesMap = {
