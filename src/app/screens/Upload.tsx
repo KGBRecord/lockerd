@@ -1,4 +1,4 @@
-import { useEffect, useState } from "@lynx-js/react";
+import { useEffect, useRef, useState } from "@lynx-js/react";
 import { api, call } from "../api";
 import { Button, Field, Fold, fullName, Head, type Person, type Run } from "../ui";
 
@@ -56,7 +56,8 @@ export function Upload(props: { run: Run }) {
   const [audience, setAudience] = useState<Audience>("me");
   const [friends, setFriends] = useState<Person[]>([]);
   const [to, setTo] = useState<string[]>([]);
-  const [preview, setPreview] = useState("");
+  const [preview, setPreview] = useState<{ text: string; color: string; colors: string[] } | null>(null);
+  const busy = useRef(false);
   const [url, setUrl] = useState("");
   const [round, setRound] = useState(0);
 
@@ -75,19 +76,22 @@ export function Upload(props: { run: Run }) {
   };
   const post = () => {
     "background only";
+    if (busy.current) return; // a second tap would post twice
+    busy.current = true;
     props.run(async () => {
       await send("/api/moments", { caption, noteType, icon, colors, textColor, priority, autoCompress: compress, audience, to: audience === "some" ? to : [] }, kind === "video" ? ["video", "image"] : ["image"]);
       await call("resetPhoto", {});
       setCaption("");
       setIcon("");
       setRound(round + 1);
-    }, "Đã đăng.");
+      setPreview(null);
+    }, "Đã đăng.").finally(() => void (busy.current = false));
   };
   const showOverlay = () => {
     "background only";
     props.run(async () => {
       const overlay = await api("/api/moments/overlay", { caption, noteType, icon, colors, textColor });
-      setPreview(`${overlay.alt_text || "(trống)"} · ${overlay.overlay_id} · ${overlay.data.background.colors.join(" ") || "nền mờ"}`);
+      setPreview({ text: overlay.alt_text || "(trống)", color: overlay.data.text_color, colors: overlay.data.background.colors });
     });
   };
   const upload = (what: "image" | "video") => {
@@ -103,6 +107,14 @@ export function Upload(props: { run: Run }) {
     props.run(() => send("/api/moments/thumbnail", { at: second }, ["video"]), "Đã trích ảnh, đang tải về máy.");
   };
 
+  // A preview of older choices would mislead.
+  useEffect(() => setPreview(null), [caption, noteType, icon, colors, textColor]);
+  const switchKind = (next: string) => {
+    "background only";
+    setKind(next as "image" | "video");
+    setSecond("1"); // the field remounts empty
+  };
+
   const needle = search.trim().toLowerCase();
   const found = noteTypes.filter((t) => (needle ? `${t.name} ${t.value} ${noteLabel(t.name)}`.toLowerCase().includes(needle) : false)).slice(0, 24);
   const common = noteTypes.slice(0, 11);
@@ -112,7 +124,7 @@ export function Upload(props: { run: Run }) {
       <Head title="Đăng ảnh" sub="Chọn ảnh hoặc video, viết vài chữ, chọn người xem." />
       <view class="studio">
       <view class="stage">
-      <Choices options={[["image", "Ảnh"], ["video", "Video"]]} value={kind} onPick={(v) => setKind(v as "image" | "video")} />
+      <Choices options={[["image", "Ảnh"], ["video", "Video"]]} value={kind} onPick={switchKind} />
       {kind === "video" ? <lk-video key={`v${round}`} class="frame" /> : null}
       {kind === "video" ? <text class="mute small">Ảnh bìa (không bắt buộc). Bỏ trống thì máy chủ tự trích từ video.</text> : null}
       <view class="lens">
@@ -130,6 +142,7 @@ export function Upload(props: { run: Run }) {
             <Button key={t.name} label={noteLabel(t.name)} kind={noteType === t.value ? "on small" : "small"} onTap={() => setNoteType(t.value)} />
           ))}
         </view>
+        {needle && !found.length ? <text class="mute small">Không có kiểu nào khớp.</text> : null}
         <Field label="Tìm kiểu khác" placeholder="Ví dụ: COFFEE" onInput={setSearch} />
         <Fold label="Màu và biểu tượng">
         <Field key={`i${round}`} label="Biểu tượng (emoji)" placeholder="☕" onInput={setIcon} />
@@ -138,7 +151,11 @@ export function Upload(props: { run: Run }) {
         <text class="mute">Màu chữ</text>
         <Choices options={TEXT_COLORS} value={textColor} onPick={setTextColor} />
         <Button label="Xem thử ghi chú" onTap={showOverlay} />
-        {preview ? <text class="mute small">{preview}</text> : null}
+        {preview ? (
+          <view class="overlay-preview" style={preview.colors.length > 1 ? { backgroundImage: `linear-gradient(135deg, ${preview.colors.join(", ")})` } : { backgroundColor: preview.colors[0] ?? "#4a5170" }}>
+            <text style={{ color: preview.color }}>{preview.text}</text>
+          </view>
+        ) : null}
         </Fold>
       </view>
       {kind === "video" ? (
