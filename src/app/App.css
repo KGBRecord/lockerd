@@ -142,7 +142,7 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .app:not(.wide) .swipe .chips { flex-wrap: nowrap; width: max-content; }
 .app:not(.wide) .swipe .btn { flex-shrink: 0; }
 .wide .swipe { height: auto; }
-.app:not(.wide) .stage .frame { --lk-ratio: 4 / 3; --lk-radius: 28px; }
+.app:not(.wide) .stage .frame { --lk-radius: 28px; }
 .frame.round { --lk-ratio: 1; --lk-radius: 50%; width: 140px; margin: 0 auto; }
 
 /* caption on the photo, round audience choices, captioned mosaic */
