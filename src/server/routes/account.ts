@@ -2,7 +2,7 @@ import type { LocketClient, SetDeviceOptions } from "locket.js";
 import { version } from "../../../node_modules/locket.js/package.json";
 import { createClient } from "../locket";
 import { isUid, isUsername } from "./friends";
-import { fail, foreign, guard, live, publicHost, readJson, safeMessage, sessions, sid, touch } from "../guard";
+import { fail, foreign, guard, live, publicHost, readJson, safeMessage, sessions, setting, sid, touch } from "../guard";
 
 // A public server must not be a Locket gateway for strangers. Not tied to the request's Host,
 // which a proxy passes through from the caller.
@@ -13,7 +13,7 @@ function mayLogIn(email: string) {
 
 // ponytail: one counter for everyone, so someone who knows an allowed email can stall its login;
 // count per client address once the proxy's header can be trusted. Parallel attempts count before they finish.
-export const LOGIN_LIMIT = 5;
+export const LOGIN_LIMIT = setting("LOGIN_LIMIT", 5); // per minute
 let attempts: number[] = [];
 
 const ok = () => Response.json({ ok: true });
