@@ -260,3 +260,61 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .wide .nav-repo ~ .me { margin-top: 0; }
 .wide .settings-repo { display: none; } /* the sidebar already has it */
 .wide .nav-repo { margin-bottom: 12px; }
+
+/* match the approved mockup */
+.tab-mark, .count, .three { display: none; }
+.wide .nav .btn.tab { position: relative; overflow: visible; }
+.wide .tab-mark { display: flex; position: absolute; left: -16px; top: 12px; width: 3px; height: 22px; border-radius: 2px; background-color: #f3d98b; }
+.wide .count { display: flex; margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background-color: #f3d98b; color: #221b05; font-size: 12px; font-weight: 700; justify-content: center; }
+.wide .me { flex-wrap: nowrap; }
+.wide .me .btn.me-out { width: 36px; min-width: 36px; padding: 0; flex: none; background-color: transparent; border-color: transparent; border-radius: 10px; }
+
+.wide .upload > .head { display: none; }
+.wide .upload .studio { align-items: stretch; }
+.wide .stage > .chips { order: 3; }
+.wide .stage .lens, .wide .stage > .field, .wide .stage .frame { max-width: 100%; }
+.wide .stage .lens { width: 100%; max-width: calc(100vh - 150px); --lk-radius: 40px; }
+.wide .panel { border-radius: 40px; padding: 24px; gap: 24px; }
+.wide .panel .btn.primary { margin-top: auto; }
+.wide .note .chips, .wide .note .chips.found { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wide .note .chips .btn { padding: 0 4px; font-size: 11px; min-width: 0; }
+.wide .panel .tools { border-top: 1px solid #1c2030; padding-top: 14px; }
+.wide .panel .tools > .btn.fold-toggle { align-self: flex-start; background-color: transparent; border-color: transparent; padding: 0; color: #98a0bb; }
+.app:not(.wide) .stage .lens { --lk-pad: 0px; gap: 14px; }
+.app:not(.wide) .caption { position: static; }
+.app:not(.wide) .caption .field > text { display: flex; }
+.app:not(.wide) .caption .input { text-align: left; border-radius: 14px; background-color: #0d0f17; }
+
+.wide .people-main > .h2 { display: none; }
+.wide .people-side { border-radius: 32px; }
+.wide .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.wide .pc { flex-direction: column; flex-wrap: nowrap; gap: 12px; padding: 24px 16px 16px; border-radius: 28px; background-color: #11131d; }
+.wide .pc .avatar { width: 84px; height: 84px; border-radius: 42px; }
+.wide .pc .pc-name { flex: none; width: 100%; min-width: 0; align-items: center; }
+.wide .pc .pc-name .small { display: none; }
+.wide .pc > .btn { width: 100%; }
+.wide .pc .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.wide .pc .three .btn { padding: 0; min-width: 0; width: 100%; }
+.wide .pc .menu { display: none; }
+.people-side .more > .fold-body { gap: 14px; }
+
+.wide .avatar-edit { gap: 16px; }
+.avatar-row { width: 72px; height: 72px; border-radius: 36px; background-color: #1d2133; flex: none; }
+.wide .sec .avatar-edit .frame.compact { width: 168px; margin: 0; --lk-ratio: 4; --lk-radius: 999px; --lk-hint: none; --lk-gap: 0px; --lk-btn: 0 8px; }
+.wide .thread-head .menu .btn.fold-toggle { padding: 0 16px; }
+
+.wide .mosaic .shot > .mute { left: 0; right: 0; bottom: 0; max-width: 100%; padding: 28px 14px 12px; border-radius: 0 0 26px 26px; background-color: transparent; background-image: linear-gradient(to bottom, #00000000, #000000b0); font-weight: 600; }
+.wide .sec .avatar-edit .frame.compact { width: 132px; --lk-border: 0px; --lk-btn: 8px 16px; --lk-ratio: 3.4; }
+.wide .pc > .btn.small { width: 100%; align-self: stretch; }
+.wide .people-side > .chips { flex-wrap: nowrap; gap: 6px; }
+.wide .people-side > .chips .btn { padding: 0 8px; font-size: 12px; min-width: 0; }
+.wide .people-side > .h2 { font-size: 13px; color: #98a0bb; }
+.messages-body { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; }
+.wide .note .chips .btn .btn-text { white-space: nowrap; }
+/* buttons sit inside a lynx-wrapper, so "> .btn" never matches them */
+.wide .pc .btn.small { width: 100%; }
+.wide .pc .three .btn.small { padding: 0; }
+.wide .people-side > .chips .btn { flex: 1; }
+.wide .people-side > .chips .btn .btn-text { white-space: nowrap; }
+.wide .people-side > .chips { gap: 4px; }
+.wide .people-side > .chips .btn { padding: 0 4px; }

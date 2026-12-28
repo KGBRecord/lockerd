@@ -2,10 +2,13 @@ import { useEffect, useLynxGlobalEventListener, useState } from "@lynx-js/react"
 import { api, call } from "../api";
 import { Button, Field, Fold, Head, Section, type Person, type Run } from "../ui";
 
-export function Settings(props: { run: Run; onOut: () => void }) {
+export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) {
   const [me, setMe] = useState<Person | null>(null);
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
+  const [birthdate, setBirthdate] = useState("");
+  const [picked, setPicked] = useState(false);
+  useLynxGlobalEventListener("picked", (_what: unknown, on: unknown) => setPicked(Boolean(on)));
   useEffect(() => {
     props.run(async () => {
       const data: Person = await api("/api/me");
@@ -18,6 +21,22 @@ export function Settings(props: { run: Run; onOut: () => void }) {
     "background only";
     props.run(() => api("/api/me", { first, last }), "Đã lưu.");
   };
+  const saveProfile = () => {
+    "background only";
+    props.run(async () => {
+      await api("/api/me", { first, last });
+      if (birthdate.trim()) await api("/api/me/birthdate", { birthdate: birthdate.trim() });
+    }, "Đã lưu.");
+  };
+  const avatar = () => {
+    "background only";
+    props.run(async () => {
+      const result = await call("avatar", {});
+      if (result.status >= 400) throw Object.assign(new Error(result.data.error), { status: result.status });
+      await call("resetPhoto", {});
+      setPicked(false);
+    }, "Đã đổi ảnh đại diện.");
+  };
   const logout = () => {
     "background only";
     props.run(async () => {
@@ -28,7 +47,22 @@ export function Settings(props: { run: Run; onOut: () => void }) {
   return (
     <view class="stack">
       <Head title="Cài đặt" sub={me ? [me.username && `@${me.username}`, me.email].filter(Boolean).join(" · ") : ""} />
-      {me ? (
+      {me && props.wide ? (
+        <Section title="Hồ sơ" note="Tên và ảnh bạn bè nhìn thấy.">
+          <view class="avatar-edit">
+            <image class="avatar-row" mode="aspectFill" src={me.profile_picture_url ?? ""} />
+            <lk-photo class="frame compact" />
+            {picked ? <Button label="Đổi ảnh đại diện" kind="primary" onTap={avatar} /> : null}
+          </view>
+          <view class="fields">
+            <Field label="Họ" placeholder="Họ" value={me.last_name ?? ""} onInput={setLast} />
+            <Field label="Tên" placeholder="Tên" value={me.first_name ?? ""} onInput={setFirst} />
+            <Field label="Ngày sinh" placeholder={(me as { birthdate?: string }).birthdate || "YYYY-MM-DD"} onInput={setBirthdate} />
+          </view>
+          <Button label="Lưu" kind="primary" onTap={saveProfile} />
+        </Section>
+      ) : null}
+      {me && !props.wide ? (
         <Section title="Hồ sơ" note="Tên và ảnh bạn bè nhìn thấy.">
           <view class="fields">
             <Field label="Họ" placeholder="Họ" value={me.last_name ?? ""} onInput={setLast} />
@@ -37,11 +71,20 @@ export function Settings(props: { run: Run; onOut: () => void }) {
           <Button label="Lưu tên" kind="primary" onTap={save} />
         </Section>
       ) : null}
-      <Account run={props.run} birthdate={(me as { birthdate?: string } | null)?.birthdate} picture={me?.profile_picture_url ?? ""} />
-      <Fold label="Nâng cao: thông báo, thiết bị, App Check" kind="advanced">
-        <Push run={props.run} />
-        <Device run={props.run} />
-      </Fold>
+      {props.wide ? (
+        <view class="stack">
+          <Push run={props.run} />
+          <Device run={props.run} />
+        </view>
+      ) : (
+        <view class="stack">
+          <Account run={props.run} birthdate={(me as { birthdate?: string } | null)?.birthdate} picture={me?.profile_picture_url ?? ""} />
+          <Fold label="Nâng cao: thông báo, thiết bị, App Check" kind="advanced">
+            <Push run={props.run} />
+            <Device run={props.run} />
+          </Fold>
+        </view>
+      )}
       <Button label="Đăng xuất" kind="logout" onTap={logout} />
       <lk-repo class="settings-repo" />
     </view>
@@ -134,6 +177,17 @@ function Device(props: { run: Run }) {
   return (
     <view class="stack">
       {state ? (
+        <Section title="App Check" note={`Token: ${APPCHECK[state.appcheck.status] ?? state.appcheck.status}${state.appcheck.expiresAt ? `, hạn ${new Date(state.appcheck.expiresAt).toISOString()}` : ""}`}>
+          <Field label="App Check token" placeholder="Dán token" onInput={setToken} />
+          <view class="chips">
+            <Button label="Đặt token" onTap={() => { if (token.trim()) send("/api/appcheck", { token }); else props.run(async () => {}, "Dán App Check token trước."); }} />
+            <Button label="Xóa token" onTap={() => send("/api/appcheck", { token: "" }, "Đã xóa token.")} />
+          </view>
+          <Field label="DeviceCheck token" placeholder="Lấy từ máy iOS thật" onInput={setDeviceToken} />
+          <Button label="Đổi lấy App Check token" onTap={() => send("/api/appcheck/exchange", { deviceToken })} />
+        </Section>
+      ) : null}
+      {state ? (
         <Section title="Thiết bị giả lập" note={`${state.authenticated ? "Đã xác thực" : "Chưa xác thực"} · ${state.device.auto_emulate ? "tự động" : "tùy chỉnh"} · ${state.device.installation_id}`}>
           <text class="raw">{state.userAgent}</text>
           <view class="fields">
@@ -145,17 +199,6 @@ function Device(props: { run: Run }) {
             <Button label="Dùng thông số này" onTap={() => send("/api/device", { ...fields, mode: "custom" })} />
             <Button label="Tự động" onTap={() => send("/api/device", { mode: "auto" })} />
           </view>
-        </Section>
-      ) : null}
-      {state ? (
-        <Section title="App Check" note={`Token: ${APPCHECK[state.appcheck.status] ?? state.appcheck.status}${state.appcheck.expiresAt ? `, hạn ${new Date(state.appcheck.expiresAt).toISOString()}` : ""}`}>
-          <Field label="App Check token" placeholder="Dán token" onInput={setToken} />
-          <view class="chips">
-            <Button label="Đặt token" onTap={() => { if (token.trim()) send("/api/appcheck", { token }); else props.run(async () => {}, "Dán App Check token trước."); }} />
-            <Button label="Xóa token" onTap={() => send("/api/appcheck", { token: "" }, "Đã xóa token.")} />
-          </view>
-          <Field label="DeviceCheck token" placeholder="Lấy từ máy iOS thật" onInput={setDeviceToken} />
-          <Button label="Đổi lấy App Check token" onTap={() => send("/api/appcheck/exchange", { deviceToken })} />
         </Section>
       ) : null}
       <Button label="Kiểm tra bản cập nhật locket.js" onTap={check} />

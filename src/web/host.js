@@ -19,10 +19,10 @@ customElements.define("lk-photo", class extends HTMLElement {
   connectedCallback() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>
-      label{position:relative;display:grid;place-items:center;aspect-ratio:var(--lk-ratio,1);overflow:hidden;text-align:center;border:1.5px dashed #4a5170;border-radius:var(--lk-radius,44px);cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui;background:#141726;transition:border-color .2s}
-      label:hover,label.over{border-color:#f3d98b} span b{display:inline-block;margin-bottom:10px;padding:11px 22px;border-radius:999px;background:#f3d98b;color:#221b05} span{color:#98a0bb} label:focus-within{outline:2px solid #f3d98b;outline-offset:3px}
+      label{position:relative;display:grid;place-items:center;aspect-ratio:var(--lk-ratio,1);overflow:hidden;text-align:center;border:var(--lk-border,1.5px dashed #4a5170);border-radius:var(--lk-radius,44px);cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui;background:#141726;transition:border-color .2s}
+      label:hover,label.over{border-color:#f3d98b} span b{display:inline-block;margin-bottom:var(--lk-gap,10px);padding:var(--lk-btn,11px 22px);border-radius:999px;background:#f3d98b;color:#221b05} span{color:#98a0bb} label:focus-within{outline:2px solid #f3d98b;outline-offset:3px}
       input{position:absolute;inset:0;opacity:0;cursor:pointer} img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} [hidden]{display:none}
-    </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><br>hoặc kéo thả vào đây</span><img alt="Ảnh sẽ đăng" hidden><input type="file" accept="image/*" aria-label="Chọn ảnh"></label>`;
+    </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><i style="display:var(--lk-hint,inline);font-style:normal"><br>hoặc kéo thả vào đây</i></span><img alt="Ảnh sẽ đăng" hidden><input type="file" accept="image/*" aria-label="Chọn ảnh"></label>`;
     const input = this.shadowRoot.querySelector("input");
     input.onchange = () => input.files[0] && this.pick(input.files[0]);
     for (const type of ["dragenter", "dragleave", "drop"]) input.addEventListener(type, () => input.parentElement.classList.toggle("over", type === "dragenter"));

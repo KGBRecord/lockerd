@@ -39,7 +39,7 @@ export function Fold(props: { label: string; kind?: string; children: ReactNode 
   const [open, setOpen] = useState(false);
   return (
     <view class={`fold ${props.kind ?? ""}`}>
-      <Button label={props.label === "⋯" ? "⋯" : `${props.label} ${open ? "▴" : "▾"}`} kind="fold-toggle" onTap={() => setOpen(!open)} />
+      <Button label={props.kind === "menu" ? props.label : `${props.label} ${open ? "▴" : "▾"}`} kind="fold-toggle" onTap={() => setOpen(!open)} />
       <view class={`fold-body ${open ? "" : "gone"}`}>{props.children}</view>
     </view>
   );

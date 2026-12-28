@@ -119,10 +119,11 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const isBlocked = blocked.some((b) => b.uid === found?.uid);
   return (
     <view class="stack">
-      <Head title="Bạn bè" sub="" />
+      <Head title="Bạn bè" sub={`${data.friends.length} người trong danh sách`} />
       <view class="people">
       <view class="people-side">
-      <Field key={round} label="Thêm bạn" placeholder="Nhập username" onInput={setUsername} />
+      <text class="h2">Thêm bạn</text>
+      <Field key={round} label="Tên người dùng" placeholder="username" onInput={setUsername} />
       <view class="chips">
         <Button label="Tìm" kind="primary" onTap={search} />
         <Button label="Xem hồ sơ" onTap={() => { if (name()) view(`username=${encodeURIComponent(name())}`); else needName(); }} />
@@ -147,8 +148,7 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
       {data.incoming.map((p) => person(p, "Đồng ý", () => change("accept", p.uid, "Đã kết bạn.")))}
       {data.outgoing.length ? <text class="h2">Đã gửi</text> : null}
       {data.outgoing.map((p) => <Row key={p.uid} person={p} />)}
-      {blocked.length ? <text class="h2">Vừa chặn</text> : null}
-      {blocked.map((p) => <Row key={p.uid} person={p} action="Bỏ chặn" onAction={() => unblock(p)} />)}
+      <Fold label="Gợi ý, nhóm và người đã chặn" kind="more">
       <view class="chips">
         <Button label="Gợi ý kết bạn" onTap={() => get("/api/friends/suggestions", setSuggested)} />
         <Button label="Xem nhóm" onTap={() => get("/api/friends/groups", setGroups)} />
@@ -167,6 +167,9 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
         );
       })}
       {groups && !groupList?.length ? <text class="raw">{(groupList ? "" : readable(groups)) || "Chưa có nhóm."}</text> : null}
+      {blocked.length ? <text class="h2">Vừa chặn</text> : null}
+      {blocked.map((p) => <Row key={p.uid} person={p} action="Bỏ chặn" onAction={() => unblock(p)} />)}
+      </Fold>
       </view>
       <view class="people-main">
         <text class="h2">{`Danh sách (${data.friends.length})`}</text>
@@ -179,6 +182,11 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
                 {p.username ? <text class="mute small">{`@${p.username}`}</text> : null}
               </view>
               <Button label="Nhắn" kind="small" onTap={() => props.onChat(p.uid)} />
+              <view class="three">
+                <Button label="Xem" kind="small" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
+                <Button label="Xóa" kind="small" onTap={() => remove(p)} />
+                <Button label="Chặn" kind="small" onTap={() => block(p)} />
+              </view>
               <Fold label="⋯" kind="menu">
                 <view class="chips">
                   <Button label="Xem hồ sơ" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
