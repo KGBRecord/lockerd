@@ -61,7 +61,7 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
   };
   const remove = async () => {
     "background only";
-    if (!(await call("confirm", { text: "Xóa khoảnh khắc này? Không thể hoàn tác." }))) return;
+    if (!(await call("confirm", { text: "Xóa khoảnh khắc này? Không thể hoàn tác.", ok: "Xóa" }))) return;
     props.run(async () => {
       await api("/api/moments/delete", { id });
       props.onDeleted();
