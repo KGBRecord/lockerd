@@ -1,7 +1,7 @@
 import { useEffect, useLynxGlobalEventListener, useRef, useState } from "@lynx-js/react";
 import type { ChatConversationSummary as Conversation, ChatMessageEntry as Message, MomentEntry } from "locket.js";
 import { api, call } from "../api";
-import { Button, Field, Fold, fullName, Head, Row, type Person, type Run } from "../ui";
+import { ago, Button, Field, Fold, fullName, Head, type Person, type Run } from "../ui";
 
 type Target = { peer: string | null; conversation: string | null };
 
@@ -153,28 +153,37 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     props.run(async () => setMoments((await api("/api/moments")).moments));
   };
 
+  // Keep the newest message in view.
+  useEffect(() => {
+    "background only";
+    if (messages.length) lynx.createSelectorQuery().select("#msg-end").invoke({ method: "scrollIntoView", params: { scrollIntoViewOptions: { block: "end", inline: "nearest" } } }).exec();
+  }, [messages]);
+
   const avatarOf = (uid: string | null) => people.find((p) => p.uid === uid)?.profile_picture_url ?? "";
 
-  const list = (
-      <view class="stack chat-list">
-        <Button label="Tải lại" onTap={() => { "background only"; props.run(loadList); }} />
-        {conversations.map((c) => (
-          <view key={c.conversation_id} class={`row ${target?.conversation === c.conversation_id ? "current" : ""}`}>
-            <image class="avatar" mode="aspectFill" src={avatarOf(c.peer_uid)} />
-            <view class="grow chat-summary">
-              <text class="h2">{nameOf(c.peer_uid)}</text>
-              <text class="mute small">{c.latest_message.text?.replace(/\u200b/g, "") || "(không có chữ)"}</text>
-            </view>
-            {c.unread_count || !c.is_read ? <text class="chat-unread">{c.unread_count ? `${c.unread_count} mới` : "Mới"}</text> : null}
-            <Button label="Mở" onTap={() => open(c.peer_uid, c.conversation_id)} />
-          </view>
-        ))}
-        {conversations.length ? null : <text class="mute">Chưa có cuộc trò chuyện nào.</text>}
-        <text class="h2">Nhắn cho bạn bè</text>
-        {friends.map((p) => (
-          <Row key={p.uid} person={p} action="Nhắn" onAction={() => open(p.uid, conversations.find((c) => c.peer_uid === p.uid)?.conversation_id ?? null)} />
-        ))}
+  const contact = (key: string, uid: string | null, conversation: string | null, note: string, time: string, unread: string) => (
+    <view key={key} class={`row contact ${target && target.peer === uid ? "current" : ""}`} bindtap={() => open(uid, conversation)} {...{ tabindex: 0 }} accessibility-element accessibility-label={`Mở trò chuyện với ${nameOf(uid)}`} accessibility-trait="button" data-button="1">
+      <image class="avatar" mode="aspectFill" src={avatarOf(uid)} />
+      <view class="grow chat-summary">
+        <text class="h2">{nameOf(uid)}</text>
+        <text class={unread ? "small" : "mute small"}>{note}</text>
       </view>
+      <view class="contact-side">
+        {time ? <text class="mute small">{time}</text> : null}
+        {unread ? <text class="chat-unread">{unread}</text> : null}
+      </view>
+    </view>
+  );
+  const quiet = friends.filter((p) => !conversations.some((c) => c.peer_uid === p.uid));
+
+  const list = (
+    <view class="chat-list">
+      {conversations.map((c) =>
+        contact(c.conversation_id, c.peer_uid, c.conversation_id, c.latest_message.text?.replace(/\u200b/g, "") || "Khoảnh khắc", ago(c.latest_message.timestamp), c.unread_count || !c.is_read ? `${c.unread_count || ""} mới`.trim() : ""),
+      )}
+      {quiet.length ? <text class="mute small label">Chưa nhắn</text> : null}
+      {quiet.map((p) => contact(p.uid, p.uid, null, "Bắt đầu trò chuyện", "", ""))}
+    </view>
   );
 
   const tools = (
@@ -183,55 +192,70 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
         <Button label="Lịch sử phiên" onTap={() => reload("session")} />
         <Button label="Đánh dấu đã đọc" onTap={() => read("yes")} />
         <Button label="Đọc ẩn" onTap={() => read("no")} />
+        <Button label="Tải lại danh sách" onTap={() => { "background only"; setMenu((n) => n + 1); props.run(loadList); }} />
+        <Button label="Lưu nháp trong phiên" onTap={record} />
     </view>
   );
 
   const thread = target ? (
-    <view class="stack thread">
-      {props.wide ? null : <Button label="‹ Danh sách" onTap={back} />}
-      <Head title={nameOf(target.peer)} sub="Chạm vào tin nhắn để thả cảm xúc hoặc thu hồi." />
-      {props.wide ? <Fold key={menu} label="Tuỳ chọn" kind="menu">{tools}</Fold> : tools}
-      {messages.map((m, i) => {
-        const id = m.message_id ?? "";
-        const key = id || m.client_token || String(i);
-        const body = m.text.replace(/\u200b/g, "") || "Khoảnh khắc";
-        const shown = m.reactions?.map((r) => r.emoji).join(" ") || m.reaction;
-        return (
-          <view key={key} class={`chat-line ${m.is_me ? "mine" : ""}`}>
-            <view class="chat-bubble" bindtap={() => setSelected(selected === key ? "" : key)} {...{ tabindex: 0 }} accessibility-element accessibility-label={`${m.is_me ? "Bạn" : nameOf(m.sender_uid)}: ${body}`} accessibility-trait="button" data-button="1">
-              <text>{body}</text>
-              {shown ? <text class="small">{shown}</text> : null}
-            </view>
-            {selected === key && id ? (
-              <view class="chips chat-actions">
-                {m.is_me ? <Button label="Thu hồi" onTap={() => recall(m.conversation_id, id)} /> : null}
-                {m.is_me ? null : reactions.map((emoji) => (
-                  <Button key={emoji} label={emoji} onTap={() => act("/api/chat/react", { conversation: m.conversation_id, message: id, emoji })} />
-                ))}
-                {m.is_me ? null : <Button label="Bỏ cảm xúc" onTap={() => act("/api/chat/unreact", { conversation: m.conversation_id, message: id })} />}
+    <view class="thread">
+      <view class="thread-head">
+        {props.wide ? null : <Button label="‹" kind="round" onTap={back} />}
+        <image class="avatar" mode="aspectFill" src={avatarOf(target.peer)} />
+        <text class="h2 grow">{nameOf(target.peer)}</text>
+        <Fold key={menu} label="⋯" kind="menu">
+          {tools}
+        </Fold>
+      </view>
+      <scroll-view class="messages" scroll-orientation="vertical">
+        {messages.map((m, i) => {
+          const id = m.message_id ?? "";
+          const key = id || m.client_token || String(i);
+          const body = m.text.replace(/\u200b/g, "") || "Khoảnh khắc";
+          const shown = m.reactions?.map((r) => r.emoji).join(" ") || m.reaction;
+          const day = new Date(m.timestamp).toDateString();
+          return (
+            <view key={key} class={`chat-line ${m.is_me ? "mine" : ""}`}>
+              {i === 0 || day !== new Date(messages[i - 1].timestamp).toDateString() ? <text class="mute small day">{ago(m.timestamp)}</text> : null}
+              <view class="chat-bubble" bindtap={() => setSelected(selected === key ? "" : key)} {...{ tabindex: 0 }} accessibility-element accessibility-label={`${m.is_me ? "Bạn" : nameOf(m.sender_uid)}: ${body}`} accessibility-trait="button" data-button="1">
+                <text>{body}</text>
               </view>
-            ) : null}
-          </view>
-        );
-      })}
-      {messages.length ? null : <text class="mute">Chưa có tin nhắn.</text>}
-      {target.peer ? (
-        <view class="stack">
-          <Field key={round} label="Tin nhắn" placeholder="Nhập tin nhắn" onInput={setText} />
-          <Button label="Gửi" kind="primary" onTap={() => send()} />
-          <Button label={moments ? "Đóng ảnh" : "Gửi kèm khoảnh khắc"} onTap={pickMoment} />
-          {moments ? (
-            <view class="grid">
-              {moments.map((m) => (
-                <view key={m.moment_uid} class="shot" bindtap={() => send(m.moment_uid)} {...{ tabindex: 0 }} accessibility-element accessibility-label={`Gửi ${m.caption || "khoảnh khắc"}`} accessibility-trait="button" data-button="1">
-                  <image class="shot-image" mode="aspectFill" src={m.thumbnail_url ?? m.image_url ?? ""} />
-                  {m.caption ? <text class="mute small">{m.caption}</text> : null}
+              {shown ? <text class="small reaction">{shown}</text> : null}
+              {selected === key && id ? (
+                <view class="chips chat-actions">
+                  <text class="mute small">{ago(m.timestamp)}</text>
+                  {m.is_me ? <Button label="Thu hồi" onTap={() => recall(m.conversation_id, id)} /> : null}
+                  {m.is_me ? null : reactions.map((emoji) => (
+                    <Button key={emoji} label={emoji} onTap={() => act("/api/chat/react", { conversation: m.conversation_id, message: id, emoji })} />
+                  ))}
+                  {m.is_me ? null : <Button label="Bỏ cảm xúc" onTap={() => act("/api/chat/unreact", { conversation: m.conversation_id, message: id })} />}
                 </view>
-              ))}
+              ) : null}
             </view>
-          ) : null}
-          {moments && !moments.length ? <text class="mute">Chưa có khoảnh khắc nào.</text> : null}
-          <Button label="Lưu tạm trong phiên (không gửi)" onTap={record} />
+          );
+        })}
+        {messages.length ? null : <text class="mute empty">Chưa có tin nhắn. Gửi câu đầu tiên đi.</text>}
+        <view id="msg-end" />
+      </scroll-view>
+      {moments ? (
+        <scroll-view class="picker" scroll-orientation="horizontal">
+          <view class="picker-row">
+            {moments.map((m) => (
+              <view key={m.moment_uid} class="pick" bindtap={() => send(m.moment_uid)} {...{ tabindex: 0 }} accessibility-element accessibility-label={`Gửi ${m.caption || "khoảnh khắc"}`} accessibility-trait="button" data-button="1">
+                <image class="shot-image" mode="aspectFill" src={m.thumbnail_url ?? m.image_url ?? ""} />
+              </view>
+            ))}
+            {moments.length ? null : <text class="mute">Chưa có khoảnh khắc nào.</text>}
+          </view>
+        </scroll-view>
+      ) : null}
+      {target.peer ? (
+        <view class="composer">
+          <Button label={moments ? "✕" : "＋"} kind="round" onTap={pickMoment} />
+          <view class="grow">
+            <Field key={round} label="Tin nhắn" placeholder="Nhập tin nhắn" onInput={setText} />
+          </view>
+          <Button label="Gửi" kind="primary" onTap={() => send()} />
         </view>
       ) : null}
     </view>
@@ -243,7 +267,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
       <Head title="Tin nhắn" />
       <view class="split">
         {list}
-        {thread ?? <view class="stack thread"><text class="mute">Chọn một cuộc trò chuyện.</text></view>}
+        {thread ?? <view class="thread"><text class="mute empty">Chọn một người để nhắn.</text></view>}
       </view>
     </view>
   );

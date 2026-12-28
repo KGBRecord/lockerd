@@ -1,6 +1,6 @@
-import { useEffect, useState } from "@lynx-js/react";
+import { useEffect, useLynxGlobalEventListener, useState } from "@lynx-js/react";
 import { api, call } from "../api";
-import { Button, Field, Head, Section, type Person, type Run } from "../ui";
+import { Button, Field, Fold, Head, Section, type Person, type Run } from "../ui";
 
 export function Settings(props: { run: Run; onOut: () => void }) {
   const [me, setMe] = useState<Person | null>(null);
@@ -29,61 +29,77 @@ export function Settings(props: { run: Run; onOut: () => void }) {
     <view class="stack">
       <Head title="Cài đặt" sub={me ? [me.username && `@${me.username}`, me.email].filter(Boolean).join(" · ") : ""} />
       {me ? (
-        <Section title="Hồ sơ" note="Tên bạn bè nhìn thấy.">
-          <Field label="Tên" placeholder="Tên" value={me.first_name ?? ""} onInput={setFirst} />
-          <Field label="Họ" placeholder="Họ" value={me.last_name ?? ""} onInput={setLast} />
-          <Button label="Lưu" kind="primary" onTap={save} />
+        <Section title="Hồ sơ" note="Tên và ảnh bạn bè nhìn thấy.">
+          <view class="fields">
+            <Field label="Họ" placeholder="Họ" value={me.last_name ?? ""} onInput={setLast} />
+            <Field label="Tên" placeholder="Tên" value={me.first_name ?? ""} onInput={setFirst} />
+          </view>
+          <Button label="Lưu tên" kind="primary" onTap={save} />
         </Section>
       ) : null}
-      <Account run={props.run} birthdate={(me as { birthdate?: string } | null)?.birthdate} />
-      <Device run={props.run} />
+      <Account run={props.run} birthdate={(me as { birthdate?: string } | null)?.birthdate} picture={me?.profile_picture_url ?? ""} />
+      <Fold label="Nâng cao: thông báo, thiết bị, App Check" kind="advanced">
+        <Push run={props.run} />
+        <Device run={props.run} />
+      </Fold>
       <Button label="Đăng xuất" kind="logout" onTap={logout} />
     </view>
   );
 }
 
-function Account(props: { run: Run; birthdate?: string }) {
+function Account(props: { run: Run; birthdate?: string; picture: string }) {
   const [birthdate, setBirthdate] = useState("");
-  const [token, setToken] = useState("");
-  const post = (path: string, body: unknown, done = "Đã lưu.") => {
-    "background only";
-    props.run(() => api(path, body), done);
-  };
+  const [picked, setPicked] = useState(false);
+  useLynxGlobalEventListener("picked", (_what: unknown, on: unknown) => setPicked(Boolean(on)));
   const avatar = () => {
     "background only";
     props.run(async () => {
       const result = await call("avatar", {});
       if (result.status >= 400) throw Object.assign(new Error(result.data.error), { status: result.status });
       await call("resetPhoto", {});
+      setPicked(false);
     }, "Đã đổi ảnh đại diện.");
+  };
+  return (
+    <view class="stack">
+      <Section title="Ảnh đại diện">
+        <view class="avatar-edit">
+          <image class="avatar-big" mode="aspectFill" src={props.picture} />
+          <lk-photo class="frame round" />
+        </view>
+        <Button label="Đổi ảnh đại diện" kind={picked ? "primary" : "off"} onTap={avatar} />
+      </Section>
+      <Section title="Ngày sinh">
+        <Field label="Ngày sinh" placeholder={props.birthdate || "YYYY-MM-DD"} onInput={setBirthdate} />
+        <Button label="Lưu ngày sinh" onTap={() => { "background only"; props.run(() => api("/api/me/birthdate", { birthdate: birthdate.trim() }), "Đã lưu."); }} />
+      </Section>
+    </view>
+  );
+}
+
+function Push(props: { run: Run }) {
+  const [token, setToken] = useState("");
+  const post = (path: string, body: unknown, done = "Đã lưu.") => {
+    "background only";
+    props.run(() => api(path, body), done);
   };
   const pushToken = async (mode: "fake" | "clear", text: string) => {
     "background only";
     if (await call("confirm", { text })) post("/api/me/push-token", { mode });
   };
   return (
-    <view class="stack">
-      <Section title="Ảnh đại diện">
-        <lk-photo class="frame round" />
-        <Button label="Đổi ảnh đại diện" onTap={avatar} />
-      </Section>
-      <Section title="Ngày sinh">
-        <Field label="Ngày sinh" placeholder={props.birthdate || "YYYY-MM-DD"} onInput={setBirthdate} />
-        <Button label="Lưu ngày sinh" onTap={() => post("/api/me/birthdate", { birthdate: birthdate.trim() })} />
-      </Section>
-      <Section title="Thông báo" note="Đồng bộ và token đẩy.">
-        <view class="chips">
-          <Button label="Đồng bộ, bật thông báo" onTap={() => post("/api/me/sync", { push: "on" }, "Đã đồng bộ.")} />
-          <Button label="Đồng bộ, tắt thông báo" onTap={() => post("/api/me/sync", { push: "off" }, "Đã đồng bộ.")} />
-        </view>
-        <Field label="FCM token" placeholder="Dán token" onInput={setToken} />
-        <view class="chips">
-          <Button label="Gửi token" onTap={() => post("/api/me/push-token", { mode: "set", token: token.trim() })} />
-          <Button label="Tạo token giả" onTap={() => pushToken("fake", "Đăng ký một token thông báo giả cho tài khoản?")} />
-          <Button label="Gỡ token" onTap={() => pushToken("clear", "Gỡ token thông báo của phiên này?")} />
-        </view>
-      </Section>
-    </view>
+    <Section title="Thông báo" note="Đồng bộ và token đẩy.">
+      <view class="chips">
+        <Button label="Đồng bộ, bật thông báo" onTap={() => post("/api/me/sync", { push: "on" }, "Đã đồng bộ.")} />
+        <Button label="Đồng bộ, tắt thông báo" onTap={() => post("/api/me/sync", { push: "off" }, "Đã đồng bộ.")} />
+      </view>
+      <Field label="FCM token" placeholder="Dán token" onInput={setToken} />
+      <view class="chips">
+        <Button label="Gửi token" onTap={() => post("/api/me/push-token", { mode: "set", token: token.trim() })} />
+        <Button label="Tạo token giả" onTap={() => pushToken("fake", "Đăng ký một token thông báo giả cho tài khoản?")} />
+        <Button label="Gỡ token" onTap={() => pushToken("clear", "Gỡ token thông báo của phiên này?")} />
+      </view>
+    </Section>
   );
 }
 

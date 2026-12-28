@@ -184,3 +184,70 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .reactions .btn { flex: 1; min-width: 0; padding: 0; }
 .reactions .btn .btn-text { font-size: 18px; }
 .photos { display: flex; flex-direction: column; }
+
+/* redesign after testing with real data */
+.btn.off { opacity: .4; }
+.btn.danger { color: #ff8f8f; }
+.btn.round { width: 40px; min-width: 40px; padding: 0; flex: none; }
+.btn.back { align-self: flex-start; }
+.wide .stack > .btn, .wide .card > .btn, .wide .sec-body > .btn { align-self: flex-start; min-width: 140px; }
+.wide .panel .btn.primary, .wide .login .btn { align-self: stretch; }
+
+.thread, .chat-list { display: flex; flex-direction: column; min-width: 0; }
+.chat-list { gap: 2px; }
+.contact { flex-wrap: nowrap; background-color: transparent; border-color: transparent; }
+.contact.current { background-color: #1d2133; }
+.contact-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+.contact-side .small, .chat-summary .small { padding: 0; }
+.label { padding: 16px 12px 4px; }
+.thread { position: relative; height: calc(100vh - 130px); gap: 12px; }
+.thread-head { display: flex; flex-direction: row; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #2a2f45; z-index: 5; }
+.thread-head .menu { flex: none; align-items: flex-end; }
+.thread-head .menu .fold-body { position: absolute; right: 0; top: 52px; z-index: 6; }
+.thread-head .menu .fold-body.gone { display: none; }
+.thread .menu .fold-body .chips { flex-direction: column; width: 220px; padding: 12px; background-color: #1d2133; border-radius: 20px; }
+.messages { flex: 1; height: 0; min-height: 0; }
+.messages .chat-line { gap: 4px; padding: 3px 0; }
+.messages .day { align-self: center; padding: 14px 0 6px; }
+.messages .reaction { padding: 0 8px; }
+.chat-actions { align-items: center; }
+.empty { align-self: center; padding: 48px 16px; text-align: center; }
+.composer { display: flex; flex-direction: row; align-items: center; gap: 8px; flex: none; }
+.composer .field { width: 100%; }
+.composer .field > text { display: none; }
+.composer .input { width: 100%; border-radius: 999px; }
+.composer .btn.primary { flex: none; }
+.picker { flex: none; height: 84px; }
+.picker-row { display: flex; flex-direction: row; gap: 8px; width: max-content; }
+.pick { width: 80px; flex-shrink: 0; }
+.pick .shot-image { border-radius: 18px; }
+.wide .split { height: calc(100vh - 160px); align-items: stretch; }
+.wide .chat-list { height: 100%; overflow: hidden scroll; }
+.wide .thread { height: 100%; min-height: 0; padding: 16px 24px; }
+.wide .thread .menu { position: static; }
+.wide .thread-head .menu .fold-body { right: 24px; top: 68px; }
+
+.cards { gap: 8px; }
+.pc { position: relative; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; background-color: #151826; border-radius: 18px; }
+.pc-name { display: flex; flex-direction: column; min-width: 0; }
+.pc-name .h2, .pc-name .small { display: block; padding: 0; }
+.pc .menu, .pc .menu .btn.fold-toggle { flex: none; }
+.pc .menu .fold-body { width: 100%; }
+.pc .menu { display: contents; }
+.pc .menu .btn.fold-toggle { width: 40px; padding: 0; }
+.wide .cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
+.wide .pc .btn { flex: none; width: auto; padding: 6px 14px; }
+.wide .pc .avatar { width: 44px; height: 44px; border-radius: 22px; }
+
+.avatar-edit { display: flex; flex-direction: row; align-items: center; gap: 20px; }
+.avatar-big { width: 120px; height: 120px; border-radius: 60px; background-color: #1d2133; flex: none; }
+.avatar-edit .frame.round { width: 120px; margin: 0; }
+.wide .sec .avatar-edit .frame { width: 120px; }
+.advanced .fold-body { gap: 16px; }
+
+.detail-body, .detail-media, .detail-side { display: flex; flex-direction: column; gap: 14px; }
+.wide .detail { max-width: 960px; }
+.wide .detail-body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.frame.round { --lk-radius: 24px; }
+.avatar-edit .frame.round, .wide .sec .avatar-edit .frame { width: 180px; }
+.pc-name .h2, .pc-name .small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

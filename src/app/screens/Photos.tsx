@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "@lynx-js/react";
 import { api } from "../api";
-import { Button, Field, fullName, Head, type Person, type Run } from "../ui";
+import { ago, Button, Field, fullName, Head, type Person, type Run } from "../ui";
 import { MomentDetail, momentId, picture, when, type Raw } from "./Moment";
 
 const MODES = [["all", "Lịch sử"], ["latest", "Mới nhất"], ["mine", "Của tôi"], ["shared", "Từ bạn bè"], ["rollcall", "Rollcall"], ["filters", "Bộ lọc"]] as const;
@@ -164,7 +164,7 @@ export function Photos(props: { run: Run }) {
                 {m.video_url ? <text class="shot-badge">▶ Video</text> : null}
               </view>
             ) : null}
-            <text class="mute small" text-maxline="2">{viewable ? m.caption || when(m) : m.name || m.title || m.caption || m.id || ""}</text>
+            <text class="mute small" text-maxline="2">{viewable ? [friends.find((p) => p.uid === (m.user_uid ?? m.user))?.first_name, m.caption, ago(m.created_at || when(m))].filter(Boolean).join(" · ") : m.name || m.title || m.caption || m.id || ""}</text>
           </view>
         ))}
       </view>

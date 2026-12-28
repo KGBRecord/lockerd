@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "@lynx-js/react";
+import { useEffect, useLynxGlobalEventListener, useRef, useState } from "@lynx-js/react";
 import { api, call } from "../api";
 import { Button, Field, Fold, fullName, Head, type Person, type Run } from "../ui";
 
@@ -60,6 +60,8 @@ export function Upload(props: { run: Run }) {
   const busy = useRef(false);
   const [url, setUrl] = useState("");
   const [round, setRound] = useState(0);
+  const [picked, setPicked] = useState({ image: false, video: false });
+  useLynxGlobalEventListener("picked", (what: unknown, on: unknown) => setPicked((p) => ({ ...p, [what as string]: Boolean(on) })));
 
   useEffect(() => { props.run(async () => setNoteTypes(await api("/api/moments/note-types"))); }, []);
 
@@ -81,6 +83,7 @@ export function Upload(props: { run: Run }) {
     props.run(async () => {
       await send("/api/moments", { caption, noteType, icon, colors, textColor, priority, autoCompress: compress, audience, to: audience === "some" ? to : [] }, kind === "video" ? ["video", "image"] : ["image"]);
       await call("resetPhoto", {});
+      setPicked({ image: false, video: false });
       setCaption("");
       setIcon("");
       setRound(round + 1);
@@ -117,7 +120,7 @@ export function Upload(props: { run: Run }) {
 
   const needle = search.trim().toLowerCase();
   const found = noteTypes.filter((t) => (needle ? `${t.name} ${t.value} ${noteLabel(t.name)}`.toLowerCase().includes(needle) : false)).slice(0, 24);
-  const common = noteTypes.slice(0, 11);
+  const common = noteTypes.slice(0, 6);
 
   return (
     <view class="stack">
@@ -136,14 +139,21 @@ export function Upload(props: { run: Run }) {
       </view>
       <view class="panel">
       <view class="card note">
-        <text class="h2">{`Kiểu ghi chú: ${noteLabel(noteTypes.find((t) => t.value === noteType)?.name ?? "STANDARD")}`}</text>
+        <text class="h2">Kiểu ghi chú</text>
         <view class="chips">
-          {(needle ? found : common).map((t) => (
+          {common.map((t) => (
             <Button key={t.name} label={noteLabel(t.name)} kind={noteType === t.value ? "on small" : "small"} onTap={() => setNoteType(t.value)} />
           ))}
         </view>
-        {needle && !found.length ? <text class="mute small">Không có kiểu nào khớp.</text> : null}
-        <Field label="Tìm kiểu khác" placeholder="Ví dụ: COFFEE" onInput={setSearch} />
+        <Fold label={common.some((t) => t.value === noteType) ? "Thêm kiểu" : `Thêm kiểu: ${noteLabel(noteTypes.find((t) => t.value === noteType)?.name ?? "STANDARD")}`}>
+          <Field label="Tìm kiểu khác" placeholder="Ví dụ: cà phê, COFFEE" onInput={setSearch} />
+          <view class="chips">
+            {(needle ? found : noteTypes.slice(6, 11)).map((t) => (
+              <Button key={t.name} label={noteLabel(t.name)} kind={noteType === t.value ? "on small" : "small"} onTap={() => setNoteType(t.value)} />
+            ))}
+          </view>
+          {needle && !found.length ? <text class="mute small">Không có kiểu nào khớp.</text> : null}
+        </Fold>
         <Fold label="Màu và biểu tượng">
         <Field key={`i${round}`} label="Biểu tượng (emoji)" placeholder="☕" onInput={setIcon} />
         <text class="mute">Màu nền</text>
@@ -178,8 +188,8 @@ export function Upload(props: { run: Run }) {
           </view>
         ) : null}
       </view>
-      <Button label="Đăng" kind="primary" onTap={post} />
-      <Fold label="Công cụ (không đăng)" kind="tools">
+      <Button label="Đăng" kind={picked[kind] ? "primary" : "primary off"} onTap={post} />
+      <Fold label="Công cụ khác" kind="tools">
         <Button label="Chỉ tải ảnh lên" onTap={() => upload("image")} />
         {kind === "video" ? <Button label="Chỉ tải video lên" onTap={() => upload("video")} /> : null}
         {kind === "video" ? <Button label="Nén và tải về" onTap={optimize} /> : null}
