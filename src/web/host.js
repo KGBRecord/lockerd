@@ -345,13 +345,23 @@ const handlers = {
 
 // Our own confirmation: the browser's confirm() shows the site address and ignores the app's look.
 // <dialog> still gives focus trapping and Escape.
-function ask(text, ok = "Đồng ý") {
+function ask(text, ok = "Đồng ý", steps = []) {
   const box = document.createElement("dialog");
   box.className = "ask";
   box.setAttribute("aria-label", text);
   box.innerHTML = `<div><p></p><button type="button" value="ok"></button><button type="button" value="" autofocus>Để sau</button></div>`;
   box.querySelector("p").textContent = text;
-  if (text.includes("\n")) box.querySelector("p").style.textAlign = "left"; // numbered steps line up
+  if (steps.length) {
+    const list = document.createElement("ol");
+    list.tabIndex = 0; // keyboard scrolling
+    steps.forEach((step, i) => {
+      const item = document.createElement("li");
+      const shot = Object.assign(document.createElement("img"), { src: `/a2hs/${i + 1}.jpg`, alt: "" }); // the text above it says the same
+      item.append(step, shot);
+      list.append(item);
+    });
+    box.querySelector("p").after(list);
+  }
   box.querySelector("button").textContent = ok;
   // Lynx cancels the default of every click, so a <form method="dialog"> would never close.
   box.onclick = ({ target }) => (target === box ? box.close("") : target.matches("button") && box.close(target.value));
@@ -363,7 +373,7 @@ function ask(text, ok = "Đồng ý") {
 // iOS has no install prompt, so say where the button is. Only Safari that is not already the home screen app.
 // ponytail: iPhone wording only; iPad puts Share in the top bar, add its own text if anyone asks.
 if (/iPhone/.test(navigator.userAgent) && !navigator.standalone && !localStorage.getItem("lk:a2hs") && !sessionStorage.getItem("lk:a2hs"))
-  ask("Thêm lockerd vào Màn hình chính\n\n1. Trong Safari, bấm nút ••• rồi chọn Chia sẻ\n2. Chọn Thêm vào MH chính (chưa thấy thì bấm Xem thêm)\n3. Bấm Thêm", "Đã hiểu").then((ok) => (ok ? localStorage : sessionStorage).setItem("lk:a2hs", "1"));
+  ask("Thêm lockerd vào Màn hình chính", "Đã hiểu", ["Trong Safari, bấm nút •••", "Chọn Chia sẻ", "Bấm Xem thêm", "Chọn Thêm vào Màn hình chính", "Bấm Thêm"]).then((ok) => (ok ? localStorage : sessionStorage).setItem("lk:a2hs", "1"));
 
 const view = document.createElement("lynx-view");
 
