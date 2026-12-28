@@ -313,7 +313,7 @@ view.nativeModulesMap = {
 };
 view.onNativeModulesCall = (name, data) => handlers[name]?.(data);
 view.addEventListener("error", (event) => console.error("lynx", event.detail?.error));
-view.setAttribute("url", "/main.web.bundle");
+view.setAttribute("url", `/main.web.bundle${new URL(import.meta.url).search}`);
 document.body.append(view);
 wide.addEventListener("change", () => {
   view.updateGlobalProps({ wide: wide.matches });

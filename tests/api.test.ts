@@ -24,6 +24,13 @@ test("search and link previews only for a public deployment", async () => {
   }
 });
 
+test("scripts get a new address per build and are not held by caches", async () => {
+  const src = /src="(\/host\.js\?v=[a-z0-9]+)"/.exec(await (await fetch(server.url)).text())![1]!;
+  const host = await fetch(new URL(src, server.url));
+  expect(host.status).toBe(200);
+  expect(host.headers.get("cache-control")).toBe("no-cache");
+});
+
 test("serves what installing on a phone needs", async () => {
   for (const path of ["/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png"])
     expect((await fetch(new URL(path, server.url))).status).toBe(200);
