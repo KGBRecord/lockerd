@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "@lynx-js/react";
 import { api } from "../api";
+import { defaults } from "../dates";
 import { ago, Button, Field, fullName, Head, type Person, type Run } from "../ui";
 import { MomentDetail, momentId, picture, when, type Raw } from "./Moment";
 
@@ -26,10 +27,10 @@ export function Photos(props: { run: Run }) {
   const [me, setMe] = useState("");
   const [friends, setFriends] = useState<Person[]>([]);
   const [user, setUser] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
-  const [week, setWeek] = useState("");
-  const [year, setYear] = useState("");
+  const [start, setStart] = useState(() => defaults().start);
+  const [end, setEnd] = useState(() => defaults().end);
+  const [week, setWeek] = useState(() => defaults().week);
+  const [year, setYear] = useState(() => defaults().year);
   const [open, setOpen] = useState<Raw | null>(null);
   const latest = useRef(0);
   const seen = useRef("");
@@ -59,17 +60,19 @@ export function Photos(props: { run: Run }) {
     latest.current++;
     setMode(to);
     setUser("");
-    // The filter fields remount empty, so their values must not linger.
-    setStart("");
-    setEnd("");
-    setWeek("");
-    setYear("");
+    // The filter fields remount with their defaults, so typed values must not linger.
+    const initial = defaults();
+    setStart(initial.start);
+    setEnd(initial.end);
+    setWeek(initial.week);
+    setYear(initial.year);
     setMoments([]);
     setNext(null);
     if (to === "all") history("");
     // Every friend is a chip, so open on the first one instead of an empty screen.
     if (to === "shared" && friends[0]) shared({ user: friends[0].uid });
-    if (to === "latest" || to === "mine" || to === "filters" || to === "rollcall") load(`/api/moments/${to}`);
+    const params: Record<string, string> = to === "mine" ? { start: initial.start, end: initial.end } : to === "rollcall" ? { week: initial.week, year: initial.year } : {};
+    if (to === "latest" || to === "mine" || to === "filters" || to === "rollcall") load(`/api/moments/${to}?${query(params)}`);
   };
   useEffect(() => {
     history("");
@@ -130,15 +133,15 @@ export function Photos(props: { run: Run }) {
       ) : null}
       {mode === "mine" ? (
         <view class="card bar">
-          <Field label="Từ ngày" placeholder="YYYY-MM-DD" onInput={setStart} />
-          <Field label="Đến ngày" placeholder="YYYY-MM-DD" onInput={setEnd} />
+          <Field label="Từ ngày" type="date" value={start} placeholder="YYYY-MM-DD" onInput={setStart} />
+          <Field label="Đến ngày" type="date" value={end} placeholder="YYYY-MM-DD" onInput={setEnd} />
           <Button label="Lọc" onTap={() => load(`/api/moments/mine?${query({ start: start.trim(), end: end.trim() })}`)} />
         </view>
       ) : null}
       {mode === "rollcall" ? (
         <view class="card bar">
-          <Field label="Tuần (bỏ trống: tuần này)" placeholder="1-53" onInput={setWeek} />
-          <Field label="Năm" placeholder="2026" onInput={setYear} />
+          <Field label="Tuần (bỏ trống: tuần này)" value={week} placeholder="1-53" onInput={setWeek} />
+          <Field label="Năm" value={year} placeholder="2026" onInput={setYear} />
           <Button label="Xem" onTap={() => load(`/api/moments/rollcall?${query({ week: week.trim(), year: year.trim() })}`)} />
         </view>
       ) : null}
