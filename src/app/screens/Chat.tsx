@@ -187,7 +187,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   const list = (
     <view class="chat-list">
       {[...conversations].sort((a, b) => String(b.latest_message.timestamp ?? "").localeCompare(String(a.latest_message.timestamp ?? ""))).map((c) =>
-        contact(c.conversation_id, c.peer_uid, c.conversation_id, c.latest_message.text?.replace(/\u200b/g, "") || "Khoảnh khắc", ago(c.latest_message.timestamp), c.unread_count || !c.is_read ? `${c.unread_count || ""} mới`.trim() : ""),
+        contact(c.conversation_id, c.peer_uid, c.conversation_id, ((c.latest_message as { mine?: boolean }).mine ? "Bạn: " : "") + (c.latest_message.text?.replace(/\u200b/g, "") || "Khoảnh khắc"), ago(c.latest_message.timestamp), c.unread_count || !c.is_read ? `${c.unread_count || ""} mới`.trim() : ""),
       )}
       {quiet.length ? <text class="mute small label">Chưa nhắn</text> : null}
       {quiet.map((p) => contact(p.uid, p.uid, null, "Bắt đầu trò chuyện", "", ""))}

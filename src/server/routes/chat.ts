@@ -68,7 +68,9 @@ export const chatRoutes = {
   "/api/chat/conversations": {
     GET: guard(async (_req, client) => {
       const list = await chatOf(client).getConversations();
-      return Response.json(list.map((c) => (c.latest_message?.sender_uid === client.session.uid ? { ...c, unread_count: 0, is_read: true } : c)));
+      return Response.json(
+        list.map((c) => (c.latest_message?.sender_uid === client.session.uid ? { ...c, unread_count: 0, is_read: true, latest_message: { ...c.latest_message, mine: true } } : c)),
+      );
     }),
   },
   "/api/chat/messages": {
