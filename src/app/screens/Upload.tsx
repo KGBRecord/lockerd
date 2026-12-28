@@ -120,11 +120,11 @@ export function Upload(props: { run: Run }) {
 
   const needle = search.trim().toLowerCase();
   const found = noteTypes.filter((t) => (needle ? `${t.name} ${t.value} ${noteLabel(t.name)}`.toLowerCase().includes(needle) : false)).slice(0, 24);
-  const common = noteTypes.slice(0, 6);
+  const common = noteTypes.slice(0, 11);
 
   return (
-    <view class="stack">
-      <Head title="Đăng ảnh" sub="Chọn ảnh hoặc video, viết vài chữ, chọn người xem." />
+    <view class="stack upload">
+      <Head title="Gửi một khoảnh khắc" sub="Chọn ảnh hoặc video, viết vài chữ, chọn người xem." />
       <view class="studio">
       <view class="stage">
       <Choices options={[["image", "Ảnh"], ["video", "Video"]]} value={kind} onPick={switchKind} />
@@ -145,28 +145,15 @@ export function Upload(props: { run: Run }) {
             <Button key={t.name} label={noteLabel(t.name)} kind={noteType === t.value ? "on small" : "small"} onTap={() => setNoteType(t.value)} />
           ))}
         </view>
-        <Fold label={common.some((t) => t.value === noteType) ? "Thêm kiểu" : `Thêm kiểu: ${noteLabel(noteTypes.find((t) => t.value === noteType)?.name ?? "STANDARD")}`}>
-          <Field label="Tìm kiểu khác" placeholder="Ví dụ: cà phê, COFFEE" onInput={setSearch} />
-          <view class="chips">
-            {(needle ? found : noteTypes.slice(6, 11)).map((t) => (
+        <Field label="Tìm kiểu khác" placeholder="Ví dụ: cà phê, COFFEE" onInput={setSearch} />
+        {needle ? (
+          <view class="chips found">
+            {found.map((t) => (
               <Button key={t.name} label={noteLabel(t.name)} kind={noteType === t.value ? "on small" : "small"} onTap={() => setNoteType(t.value)} />
             ))}
           </view>
-          {needle && !found.length ? <text class="mute small">Không có kiểu nào khớp.</text> : null}
-        </Fold>
-        <Fold label="Màu và biểu tượng">
-        <Field key={`i${round}`} label="Biểu tượng (emoji)" placeholder="☕" onInput={setIcon} />
-        <text class="mute">Màu nền</text>
-        <Choices options={COLORS} value={colors} onPick={setColors} />
-        <text class="mute">Màu chữ</text>
-        <Choices options={TEXT_COLORS} value={textColor} onPick={setTextColor} />
-        <Button label="Xem thử ghi chú" onTap={showOverlay} />
-        {preview ? (
-          <view class="overlay-preview" style={preview.colors.length > 1 ? { backgroundImage: `linear-gradient(135deg, ${preview.colors.join(", ")})` } : { backgroundColor: preview.colors[0] ?? "#4a5170" }}>
-            <text style={{ color: preview.color }}>{preview.text}</text>
-          </view>
         ) : null}
-        </Fold>
+        {needle && !found.length ? <text class="mute small">Không có kiểu nào khớp.</text> : null}
       </view>
       {kind === "video" ? (
         <view class="card squeeze">
@@ -188,8 +175,19 @@ export function Upload(props: { run: Run }) {
           </view>
         ) : null}
       </view>
-      <Button label="Đăng" kind={picked[kind] ? "primary" : "primary off"} onTap={post} />
-      <Fold label="Công cụ khác" kind="tools">
+      <Button label="Gửi đi" kind={picked[kind] ? "primary" : "primary off"} onTap={post} />
+      <Fold label="Màu, biểu tượng và công cụ" kind="tools">
+        <Field key={`i${round}`} label="Biểu tượng (emoji)" placeholder="☕" onInput={setIcon} />
+        <text class="mute">Màu nền</text>
+        <Choices options={COLORS} value={colors} onPick={setColors} />
+        <text class="mute">Màu chữ</text>
+        <Choices options={TEXT_COLORS} value={textColor} onPick={setTextColor} />
+        <Button label="Xem thử ghi chú" onTap={showOverlay} />
+        {preview ? (
+          <view class="overlay-preview" style={preview.colors.length > 1 ? { backgroundImage: `linear-gradient(135deg, ${preview.colors.join(", ")})` } : { backgroundColor: preview.colors[0] ?? "#4a5170" }}>
+            <text style={{ color: preview.color }}>{preview.text}</text>
+          </view>
+        ) : null}
         <Button label="Chỉ tải ảnh lên" onTap={() => upload("image")} />
         {kind === "video" ? <Button label="Chỉ tải video lên" onTap={() => upload("video")} /> : null}
         {kind === "video" ? <Button label="Nén và tải về" onTap={optimize} /> : null}

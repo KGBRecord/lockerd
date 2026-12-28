@@ -54,7 +54,10 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
       setPeople([...people.friends, ...people.incoming, ...people.outgoing]); // names for every known uid
       const list = (await api("/api/chat/conversations")) as Conversation[];
       setConversations(list);
-      if (props.peer) open(props.peer, list.find((x) => x.peer_uid === props.peer)?.conversation_id ?? null);
+      if (props.peer) return open(props.peer, list.find((x) => x.peer_uid === props.peer)?.conversation_id ?? null);
+      // Two panes: show the newest chat instead of an empty one. Reading sends no receipt.
+      const newest = [...list].sort((a, b) => String(b.latest_message.timestamp ?? "").localeCompare(String(a.latest_message.timestamp ?? "")))[0];
+      if (props.wide && newest) open(newest.peer_uid, newest.conversation_id);
     });
     return () => {
       "background only";
@@ -208,11 +211,12 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
         {props.wide ? null : <Button label="‹" kind="round" onTap={back} />}
         <image class="avatar" mode="aspectFill" src={avatarOf(target.peer)} />
         <text class="h2 grow">{nameOf(target.peer)}</text>
-        <Fold key={menu} label="⋯" kind="menu">
+        <Fold key={menu} label={props.wide ? "Tuỳ chọn" : "⋯"} kind="menu">
           {tools}
         </Fold>
       </view>
       <scroll-view class="messages" scroll-orientation="vertical">
+        <view class="messages-body">
         {messages.map((m, i) => {
           const id = m.message_id ?? "";
           const key = id || m.client_token || String(i);
@@ -248,6 +252,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
         })}
         {messages.length ? null : <text class="mute empty">Chưa có tin nhắn. Gửi câu đầu tiên đi.</text>}
         <view id="msg-end" />
+        </view>
       </scroll-view>
       {moments ? (
         <scroll-view class="picker" scroll-orientation="horizontal">
@@ -263,10 +268,11 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
       ) : null}
       {target.peer ? (
         <view class="composer">
-          <Button label={moments ? "✕" : "＋"} kind="round" onTap={pickMoment} />
+          {props.wide ? null : <Button label={moments ? "✕" : "＋"} kind="round" onTap={pickMoment} />}
           <view class="grow">
-            <Field key={round} label="Tin nhắn" placeholder="Nhập tin nhắn" onInput={setText} />
+            <Field key={round} label="Tin nhắn" placeholder={`Nhắn cho ${nameOf(target.peer)}`} onInput={setText} />
           </view>
+          {props.wide ? <Button label={moments ? "Đóng ảnh" : "Gửi kèm khoảnh khắc"} onTap={pickMoment} /> : null}
           <Button label="Gửi" kind="primary" onTap={() => send()} />
         </view>
       ) : null}
