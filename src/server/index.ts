@@ -51,6 +51,7 @@ export const server = Bun.serve({
     "/icon-180.png": file("src/web/icon-180.png"),
     "/icon-192.png": file("src/web/icon-192.png"),
     "/icon-512.png": file("src/web/icon-512.png"),
+    ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`/a2hs/${n}.jpg`, file(`src/web/a2hs/${n}.jpg`)])),
     "/main.web.bundle": file("dist/main.web.bundle"),
     "/lynx-web/*": async (req) => {
       const url = new URL(new URL(req.url).pathname.slice("/lynx-web/".length), webCore);
