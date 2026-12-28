@@ -8,6 +8,29 @@ const COLORS = [["", "Mặc định"], ["#FF5F6D,#FFC371", "Hoàng hôn"], ["#36
 const TEXT_COLORS = [["", "Mặc định"], ["#FFFFFF", "Trắng"], ["#000000", "Đen"], ["#F3D98B", "Vàng"]] as const;
 const PRIORITIES = [["balanced", "Cân bằng"], ["audio", "Ưu tiên tiếng"], ["video", "Ưu tiên hình"]] as const;
 
+const NOTE_LABELS: Record<string, string> = {
+  STANDARD: "Thường", REVIEW: "Đánh giá", MUSIC: "Nhạc", LOCATION: "Địa điểm", WEATHER: "Thời tiết", TIME: "Giờ",
+  STREAK: "Chuỗi ngày", STAR_SIGN: "Cung hoàng đạo", POLL: "Bình chọn", LOCKET_COUNT: "Số Locket", COLORS: "Màu nền",
+  HALLOWEEN_2026: "Halloween 2026", CHRISTMAS_EVE_2026: "Đêm Giáng Sinh", CHRISTMAS_DAY_2026: "Giáng Sinh",
+  NEW_YEARS_EVE_2026: "Giao thừa", NEW_YEARS_DAY_2027: "Năm mới 2027", NEW_YEARS_DAY_2027_ALTERNATE: "Năm mới 2027 (kiểu 2)",
+  AUTUMN_2026: "Mùa thu", COLOR_PALETTE: "Bảng màu", PARTY_TIME: "Tiệc tùng", GOOD_MORNING: "Chào buổi sáng",
+  GOODNIGHT: "Chúc ngủ ngon", OOTD: "Đồ hôm nay", MISS_YOU: "Nhớ bạn",
+};
+// The rest are Vietnamese phrases spelled without diacritics; show them as words.
+const noteLabel = (name: string) => NOTE_LABELS[name] ?? name.toLowerCase().replace(/_/g, " ");
+const AUDIENCES = [["me", "Chỉ mình tôi", "◐"], ["all", "Tất cả bạn bè", "◎"], ["some", "Chọn người", "＋"]] as const;
+
+function Face(props: { label: string; on: boolean; glyph?: string; src?: string; onTap: () => void }) {
+  return (
+    <view class={`face ${props.on ? "on" : ""}`} bindtap={props.onTap} {...{ tabindex: 0 }} accessibility-element accessibility-label={`${props.label}${props.on ? ", đang chọn" : ""}`} accessibility-trait="button" data-button="1">
+      <view class="face-ring">
+        {props.glyph ? <text class="face-glyph">{props.glyph}</text> : <image class="face-image" mode="aspectFill" src={props.src ?? ""} />}
+      </view>
+      <text class="face-name">{props.label}</text>
+    </view>
+  );
+}
+
 function Choices(props: { options: readonly (readonly [string, string])[]; value: string; onPick: (v: string) => void }) {
   return (
     <view class="chips">
@@ -81,7 +104,7 @@ export function Upload(props: { run: Run }) {
   };
 
   const needle = search.trim().toLowerCase();
-  const found = noteTypes.filter((t) => (needle ? `${t.name} ${t.value}`.toLowerCase().includes(needle) : false)).slice(0, 24);
+  const found = noteTypes.filter((t) => (needle ? `${t.name} ${t.value} ${noteLabel(t.name)}`.toLowerCase().includes(needle) : false)).slice(0, 24);
   const common = noteTypes.slice(0, 11);
 
   return (
@@ -92,15 +115,19 @@ export function Upload(props: { run: Run }) {
       <Choices options={[["image", "Ảnh"], ["video", "Video"]]} value={kind} onPick={(v) => setKind(v as "image" | "video")} />
       {kind === "video" ? <lk-video key={`v${round}`} class="frame" /> : null}
       {kind === "video" ? <text class="mute small">Ảnh bìa (không bắt buộc). Bỏ trống thì máy chủ tự trích từ video.</text> : null}
-      <lk-photo key="photo" class="frame" />
-      <Field key={`c${round}`} label="Lời nhắn" placeholder="Viết gì đó" onInput={setCaption} />
+      <view class="lens">
+        <lk-photo key="photo" class="frame" />
+        <view class="caption">
+          <Field key={`c${round}`} label="Lời nhắn" placeholder="Viết lời nhắn lên ảnh" onInput={setCaption} />
+        </view>
+      </view>
       </view>
       <view class="panel">
       <view class="card note">
-        <text class="h2">{`Kiểu ghi chú: ${noteTypes.find((t) => t.value === noteType)?.name ?? noteType}`}</text>
+        <text class="h2">{`Kiểu ghi chú: ${noteLabel(noteTypes.find((t) => t.value === noteType)?.name ?? "STANDARD")}`}</text>
         <view class="chips">
           {(needle ? found : common).map((t) => (
-            <Button key={t.name} label={t.name} kind={noteType === t.value ? "on small" : "small"} onTap={() => setNoteType(t.value)} />
+            <Button key={t.name} label={noteLabel(t.name)} kind={noteType === t.value ? "on small" : "small"} onTap={() => setNoteType(t.value)} />
           ))}
         </view>
         <Field label="Tìm kiểu khác" placeholder="Ví dụ: COFFEE" onInput={setSearch} />
@@ -123,11 +150,13 @@ export function Upload(props: { run: Run }) {
       ) : null}
       <view class="card audience">
         <text class="h2">Ai được xem</text>
-        <Choices options={[["me", "Chỉ mình tôi"], ["all", "Tất cả bạn bè"], ["some", "Chọn người"]]} value={audience} onPick={choose} />
+        <view class="faces">
+          {AUDIENCES.map(([id, label, glyph]) => <Face key={id} label={label} glyph={glyph} on={audience === id} onTap={() => choose(id)} />)}
+        </view>
         {audience === "some" ? (
-          <view class="chips">
+          <view class="faces">
             {friends.map((p) => (
-              <Button key={p.uid} label={`${to.includes(p.uid) ? "✓ " : ""}${fullName(p)}`} kind={to.includes(p.uid) ? "on" : ""} onTap={() => setTo(to.includes(p.uid) ? to.filter((id) => id !== p.uid) : [...to, p.uid])} />
+              <Face key={p.uid} label={fullName(p)} src={p.profile_picture_url} on={to.includes(p.uid)} onTap={() => setTo(to.includes(p.uid) ? to.filter((id) => id !== p.uid) : [...to, p.uid])} />
             ))}
           </view>
         ) : null}

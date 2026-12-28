@@ -14,7 +14,7 @@ customElements.define("lk-photo", class extends HTMLElement {
       label:hover,label.over{transform:scale(1.02)} label:focus-within{outline:2px solid #f3d98b;outline-offset:3px}
       input{position:absolute;inset:0;opacity:0;cursor:pointer} img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} [hidden]{display:none}
       @keyframes breathe{50%{box-shadow:0 0 70px -8px #f3d98b55;border-color:#8a90b8}} @media(prefers-reduced-motion:reduce){label{animation:none;transition:none}}
-    </style><label><span><b>Chọn ảnh</b><br>hoặc kéo thả vào đây</span><img alt="Ảnh sẽ đăng" hidden><input type="file" accept="image/*" aria-label="Chọn ảnh"></label>`;
+    </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><br>hoặc kéo thả vào đây</span><img alt="Ảnh sẽ đăng" hidden><input type="file" accept="image/*" aria-label="Chọn ảnh"></label>`;
     const input = this.shadowRoot.querySelector("input");
     input.onchange = () => input.files[0] && this.pick(input.files[0]);
     for (const type of ["dragenter", "dragleave", "drop"]) input.addEventListener(type, () => input.parentElement.classList.toggle("over", type === "dragenter"));
