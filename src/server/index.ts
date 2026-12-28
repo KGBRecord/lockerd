@@ -12,16 +12,21 @@ const file = (path: string) => async () => {
   const found = Bun.file(new URL(path, root));
   // No framing: another local port counts as the same site.
   return (await found.exists())
-    ? new Response(found, { headers: { "x-frame-options": "DENY" } })
+    ? new Response(found, { headers: { "x-frame-options": "DENY", "cache-control": "no-cache" } })
     : new Response("Not found. Run: bun run build", { status: 404 });
 };
 
 // Link previews and search engines need absolute URLs. Only a public deployment asks to be indexed.
 const site = () => (publicHost() ? `https://${publicHost()}` : "");
 const text = (body: string, type: string) => new Response(body, { headers: { "content-type": `${type}; charset=utf-8`, "x-frame-options": "DENY" } });
+// A CDN may hold a file for hours whatever we say now, so every build gets its own address.
+const version = async () => Bun.hash((await Promise.all(["src/web/host.js", "dist/main.web.bundle"].map(async (p) => {
+  const found = Bun.file(new URL(p, root));
+  return (await found.exists()) ? found.text() : "";
+}))).join("")).toString(36);
 const page = async () => {
   const html = await Bun.file(new URL("src/web/index.html", root)).text();
-  return text(html.replaceAll("%ORIGIN%", site()).replaceAll("%ROBOTS%", site() ? "index, follow, max-image-preview:large" : "noindex"), "text/html");
+  return text(html.replace('src="/host.js"', `src="/host.js?v=${await version()}"`).replaceAll("%ORIGIN%", site()).replaceAll("%ROBOTS%", site() ? "index, follow, max-image-preview:large" : "noindex"), "text/html");
 };
 const robots = () => text(site() ? `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${site()}/sitemap.xml\n` : "User-agent: *\nDisallow: /\n", "text/plain");
 const sitemap = () =>
