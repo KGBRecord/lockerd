@@ -28,6 +28,38 @@ const write = (handler: (body: Body, chat: ChatModule, client: LocketClient) => 
   }),
 });
 
+// locket.js drops which photo a message answers, so read the same documents again and keep that part.
+type Reply = { thumbnail: string | null; deleted: boolean };
+export function repliesIn(data: unknown): Map<string, Reply> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const documents: any[] = (data as any)?.documents ?? [];
+  return new Map(
+    documents
+      .filter((d) => d.fields?.reply_moment?.stringValue)
+      .map((d) => {
+        const url: string = d.fields.thumbnail_url?.stringValue ?? "";
+        return [d.name.split("/").pop(), { thumbnail: url.startsWith("https://") ? url : null, deleted: d.fields.deleted_moment?.booleanValue === true }];
+      }),
+  );
+}
+
+async function withReplies(client: LocketClient, messages: { conversation_id: string; message_id: string | null }[]) {
+  const conversation = messages[0]?.conversation_id;
+  if (!isId(conversation)) return messages;
+  let replies: Map<string, Reply>;
+  try {
+    const token = await client.session.getValidToken();
+    const res = await fetch(`https://firestore.googleapis.com/v1/projects/locket-4252a/databases/(default)/documents/conversations/${conversation}/messages`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(15_000),
+    });
+    replies = repliesIn(await res.json());
+  } catch {
+    return messages; // the text is still worth showing
+  }
+  return messages.map((m) => ({ ...m, reply: replies.get(m.message_id ?? "") }));
+}
+
 const streams = new WeakMap<LocketClient, number>();
 
 export const chatRoutes = {
@@ -44,8 +76,9 @@ export const chatRoutes = {
       if (source !== null && source !== "server" && source !== "session") return bad();
       const chat = chatOf(client);
       const target = { conversationId, otherUserId };
-      if (source === "server") return Response.json(await chat.fetchMessagesFromServer(target));
-      return Response.json(await chat.getMessages({ ...target, fetchServer: source !== "session" }));
+      if (source === "server") return Response.json(await withReplies(client, await chat.fetchMessagesFromServer(target)));
+      const messages = await chat.getMessages({ ...target, fetchServer: source !== "session" });
+      return Response.json(source === "session" ? messages : await withReplies(client, messages));
     }),
   },
   "/api/chat/send": write(async ({ peer, text, moment }, chat) => {
