@@ -27,6 +27,10 @@ export const server = Bun.serve({
     "/": file("src/web/index.html"),
     "/host.js": file("src/web/host.js"),
     "/favicon.svg": file("src/web/favicon.svg"),
+    "/manifest.webmanifest": file("src/web/manifest.webmanifest"),
+    "/icon-180.png": file("src/web/icon-180.png"),
+    "/icon-192.png": file("src/web/icon-192.png"),
+    "/icon-512.png": file("src/web/icon-512.png"),
     "/main.web.bundle": file("dist/main.web.bundle"),
     "/lynx-web/*": async (req) => {
       const url = new URL(new URL(req.url).pathname.slice("/lynx-web/".length), webCore);
