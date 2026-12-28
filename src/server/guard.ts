@@ -1,7 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { LocketClient } from "locket.js";
+import { createClient } from "./locket";
+import { drop, load, save } from "./store";
 
-// ponytail: sessions live in memory, a restart means logging in again; persist them if that hurts.
+// Live clients; store.ts brings them back after a restart.
 export const sessions = new Map<string, LocketClient>();
 
 export const fail = (status: number, error: string) => Response.json({ error }, { status });
@@ -20,24 +22,79 @@ export const setting = (name: string, fallback: number) => {
   const value = Number(process.env[name]);
   return value > 0 && Number.isFinite(value) ? value : fallback;
 };
-export const IDLE_MS = setting("SESSION_IDLE_HOURS", 12) * 60 * 60 * 1000;
-export const MAX_MS = setting("SESSION_MAX_DAYS", 7) * 24 * 60 * 60 * 1000;
+export const IDLE_MS = setting("SESSION_IDLE_HOURS", 30 * 24) * 60 * 60 * 1000;
+export const MAX_MS = setting("SESSION_MAX_DAYS", 90) * 24 * 60 * 60 * 1000;
 const born = new WeakMap<LocketClient, number>();
 const seen = new WeakMap<LocketClient, number>();
+const written = new WeakMap<LocketClient, { at: number; token: string }>();
+export const expired = (start: number, last: number) => Date.now() - last > IDLE_MS || Date.now() - start > MAX_MS;
+
+export function end(id: string) {
+  sessions.delete(id);
+  drop(id);
+}
 export function live(id: string) {
   const client = sessions.get(id);
-  if (client && (Date.now() - (seen.get(client) ?? Date.now()) > IDLE_MS || Date.now() - (born.get(client) ?? Date.now()) > MAX_MS)) {
-    sessions.delete(id);
+  if (client && expired(born.get(client) ?? Date.now(), seen.get(client) ?? Date.now())) {
+    end(id);
     return;
   }
   return client;
 }
-export const touch = (client: LocketClient) => {
+export function touch(client: LocketClient, id = "") {
   if (!born.has(client)) born.set(client, Date.now());
   seen.set(client, Date.now());
-};
+  const token = client.session?.refreshToken;
+  const last = written.get(client);
+  // Once an hour is enough for the idle clock; a rotated token is written at once.
+  if (!id || !token || (last?.token === token && Date.now() - last.at < 3_600_000)) return;
+  try {
+    const { uid, email } = client.session;
+    save(id, { born: born.get(client)!, seen: Date.now(), data: { uid: uid!, email: email!, refreshToken: token, installationId: client.device.installationId } });
+    written.set(client, { at: Date.now(), token });
+  } catch (e) {
+    console.error(`session not saved: ${(e as Error).message}`); // still signed in until a restart
+  }
+}
 
-// The Host check stops DNS rebinding, where the attacker's page and its Host header agree with each other.
+// A public server must not be a Locket gateway for strangers. Not tied to the request's Host,
+// which a proxy passes through from the caller.
+export function mayLogIn(email: string) {
+  const allowed = (process.env.ALLOWED_EMAILS ?? "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
+  return allowed.length ? allowed.includes(email.trim().toLowerCase()) : !publicHost();
+}
+
+// One restore per session, however many requests arrive at once.
+const restoring = new Map<string, Promise<LocketClient | undefined>>();
+export async function resume(id: string) {
+  if (sessions.has(id)) return live(id);
+  let job = restoring.get(id);
+  if (!job) restoring.set(id, (job = revive(id).finally(() => restoring.delete(id))));
+  return job;
+}
+async function revive(id: string) {
+  const saved = load(id);
+  if (!saved) return;
+  if (expired(saved.born, saved.seen) || !mayLogIn(saved.data.email)) return void drop(id);
+  const client = createClient();
+  const { uid, email, refreshToken, installationId } = saved.data;
+  // Any non-empty idToken: refresh() replaces it.
+  Object.assign(client.session, { uid, email, refreshToken, idToken: "expired", expiresAt: 0 });
+  client.device.installationId = installationId;
+  try {
+    await client.session.refresh();
+  } catch (e) {
+    // A refused token is gone for good; an unreachable Google is not.
+    if (!/request failed/i.test((e as Error).message)) drop(id);
+    return;
+  }
+  if (!load(id)) return;
+  born.set(client, saved.born);
+  sessions.set(id, client);
+  touch(client, id);
+  return client;
+}
+
 // One public name, served over HTTPS by a proxy or tunnel that keeps the Host header.
 export const publicHost = () => process.env.PUBLIC_HOST?.trim().toLowerCase() ?? "";
 export function foreign(req: Request) {
@@ -80,9 +137,9 @@ globalThis.fetch = trackFetch(globalThis.fetch);
 export function guard(handler: (req: Bun.BunRequest, client: LocketClient) => Promise<Response>) {
   return async (req: Bun.BunRequest) => {
     if (foreign(req)) return fail(403, "Sai nguồn gửi");
-    const client = live(sid(req));
+    const client = await resume(sid(req));
     if (!client) return fail(401, "Chưa đăng nhập");
-    touch(client);
+    touch(client, sid(req));
     const failed = new Map<string, number | string>();
     try {
       const res = await failures.run(failed, () => handler(req, client));

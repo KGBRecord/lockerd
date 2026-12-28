@@ -13,7 +13,7 @@ make down           # add MODE=prod for the production stack
 make test
 ```
 
-Both listen on `127.0.0.1:3000` (settings and defaults: `.env.example`; restart after editing `.env`). A server restart logs you out.
+Both listen on `127.0.0.1:3000` (settings and defaults: `.env.example`; restart after editing `.env`). You stay signed in across restarts.
 
 ### Deploy without Docker (the production server)
 
@@ -31,7 +31,7 @@ Every push to `main` runs the checks and then deploys (`.github/workflows/deploy
 
 With `PUBLIC_HOST` set the page is indexable and serves link preview tags, `/robots.txt` and `/sitemap.xml`; otherwise it asks not to be indexed.
 
-Sessions live in memory: deploying again logs everyone out. They end after 12 idle hours or 7 days.
+You stay signed in across deploys. The server keeps a sealed refresh token (never the password) that only the browser cookie can open; sessions end after 30 idle days or 90 days, or on logout.
 
 Without Docker:
 
@@ -42,7 +42,7 @@ bun run typecheck
 bun test
 ```
 
-Log in on the page. Screens: post a photo or video with note styles (only-me by default, or all or selected friends), history (video playback, detail view, reactions, comments, delete), chat, friends (look up, block, suggestions, groups), account (name, birthdate, avatar, notifications, emulated device, App Check, update check). Tokens stay in server memory. A session ends after 12 idle hours or 7 days. Login allows 5 failed attempts a minute. The server answers API calls only on `127.0.0.1`, `localhost` and `PUBLIC_HOST`. `src/server/locket.ts` disables the library's default App Check proxy; keep it that way. Video processing needs ffmpeg (bundled `ffmpeg-static` or a system binary); uploads are capped at 14 MB.
+Log in on the page. Screens: post a photo or video with note styles (only-me by default, or all or selected friends), history (video playback, detail view, reactions, comments, delete), chat, friends (look up, block, suggestions, groups), account (name, birthdate, avatar, notifications, emulated device, App Check, update check). A session ends after 30 idle days or 90 days, or on logout. With `SESSION_DIR` set it survives restarts as a sealed refresh token; the password is never stored. Login allows 5 failed attempts a minute. The server answers API calls only on `127.0.0.1`, `localhost` and `PUBLIC_HOST`. `src/server/locket.ts` disables the library's default App Check proxy; keep it that way. Video processing needs ffmpeg (bundled `ffmpeg-static` or a system binary); uploads are capped at 14 MB.
 
 UI is ReactLynx (`src/app/`), built for the web target and mounted by `src/web/host.js`. No native iOS/Android host yet.
 
