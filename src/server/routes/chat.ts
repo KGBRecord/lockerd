@@ -64,7 +64,13 @@ const streams = new WeakMap<LocketClient, number>();
 
 export const chatRoutes = {
   "/api/chat/reactions": { GET: guard(async () => Response.json(ChatModule.getSupportedReactions())) },
-  "/api/chat/conversations": { GET: guard(async (_req, client) => Response.json(await chatOf(client).getConversations())) },
+  // Locket can leave a conversation unread after your own message; having written last means you saw it.
+  "/api/chat/conversations": {
+    GET: guard(async (_req, client) => {
+      const list = await chatOf(client).getConversations();
+      return Response.json(list.map((c) => (c.latest_message?.sender_uid === client.session.uid ? { ...c, unread_count: 0, is_read: true } : c)));
+    }),
+  },
   "/api/chat/messages": {
     GET: guard(async (req, client) => {
       const query = new URL(req.url).searchParams;
