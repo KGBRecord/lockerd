@@ -113,7 +113,7 @@ const handlers = {
   },
   // The library stores avatars as WebP. A browser that cannot encode it (Safari) falls back to PNG.
   avatar: async () => {
-    if (!photo) return { status: 400, data: { error: "Chưa có ảnh" } };
+    if (!photo) return { status: 400, data: { error: "Chọn ảnh trước khi đổi" } };
     const bitmap = await createImageBitmap(photo);
     const canvas = Object.assign(document.createElement("canvas"), { width: bitmap.width, height: bitmap.height });
     canvas.getContext("2d").drawImage(bitmap, 0, 0);

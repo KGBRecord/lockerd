@@ -8,8 +8,10 @@ export function Login(props: { run: Run; onIn: () => void }) {
   const submit = () => {
     "background only";
     props.run(async () => {
-      if (!email || !password) throw new Error("Thiếu email hoặc mật khẩu");
-      await api("/api/login", { email, password });
+      const address = email.trim();
+      if (!address || !password) throw new Error("Thiếu email hoặc mật khẩu");
+      if (!/^\S+@\S+\.\S+$/.test(address)) throw new Error("Email không hợp lệ");
+      await api("/api/login", { email: address, password });
       props.onIn();
     });
   };

@@ -163,3 +163,10 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .wide .mosaic .shot > .mute { position: absolute; left: 16px; bottom: 12px; color: #ffffff; text-shadow: 0 1px 8px #000000; pointer-events: none; }
 .wide .mosaic .shot-badge { top: 10px; bottom: auto; }
 .caption .field { width: 100%; align-items: stretch; }
+
+/* qa-social: chat, friends and settings fixes */
+.chat-summary .h2, .chat-summary .small, .wide .pc .row .grow { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chat-list .avatar, .row.current .avatar { border: 1px solid #4a5170; }
+.chat-actions { gap: 6px; }
+.chat-actions .btn { min-width: 44px; padding-left: 12px; padding-right: 12px; }
+.people-side .row:has(.btn ~ .btn) .grow { flex-basis: calc(100% - 52px); }

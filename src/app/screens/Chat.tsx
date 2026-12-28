@@ -11,6 +11,7 @@ const query = (t: Target, source: string) =>
 export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [friends, setFriends] = useState<Person[]>([]);
+  const [people, setPeople] = useState<Person[]>([]);
   const [reactions, setReactions] = useState<string[]>([]);
   const [target, setTarget] = useState<Target | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -18,11 +19,12 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   const [text, setText] = useState("");
   const [round, setRound] = useState(0);
   const [moments, setMoments] = useState<MomentEntry[] | null>(null);
+  const [menu, setMenu] = useState(0); // remounting the Fold closes it
   const current = useRef<Target | null>(null);
 
   const nameOf = (uid: string | null) => {
-    const person = friends.find((p) => p.uid === uid);
-    return person ? fullName(person) : (uid ?? "Không rõ");
+    const person = people.find((p) => p.uid === uid);
+    return person ? fullName(person) : uid ? `Người lạ (${uid.slice(0, 6)}…)` : "Không rõ";
   };
 
   const loadList = async () => {
@@ -44,6 +46,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
       const [supported, people] = await Promise.all([api("/api/chat/reactions"), api("/api/friends")]);
       setReactions(supported);
       setFriends(people.friends);
+      setPeople([...people.friends, ...people.incoming, ...people.outgoing]); // names for every known uid
       const list = (await api("/api/chat/conversations")) as Conversation[];
       setConversations(list);
       if (props.peer) open(props.peer, list.find((x) => x.peer_uid === props.peer)?.conversation_id ?? null);
@@ -69,6 +72,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     setMessages([]);
     setSelected("");
     setText("");
+    setRound((n) => n + 1); // a fresh input, so a draft never follows into another chat
     setMoments(null);
     call(peer ? "listen" : "unlisten", { peer });
     props.run(() => load(to));
@@ -85,6 +89,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   const reload = (source: string) => {
     "background only";
     const to = current.current!;
+    setMenu((n) => n + 1);
     props.run(() => load(to, source));
   };
 
@@ -95,18 +100,21 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
       await api(path, body);
       setSelected("");
       await load(to);
+      await loadList();
     }, done);
   };
 
   const send = (moment?: string) => {
     "background only";
     const to = current.current!;
+    if (!moment && !text.trim()) return props.run(async () => {}, "Nhập tin nhắn trước.");
     props.run(async () => {
       await api("/api/chat/send", { peer: to.peer, text, moment });
       setText("");
       setRound((n) => n + 1);
       setMoments(null);
       await load(to);
+      await loadList();
     });
   };
 
@@ -114,6 +122,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     "background only";
     const to = current.current!;
     if (!to.conversation) return props.run(async () => {}, "Cần có cuộc trò chuyện trước.");
+    if (!text.trim()) return props.run(async () => {}, "Nhập tin nhắn trước.");
     props.run(async () => {
       await api("/api/chat/record", { conversation: to.conversation, peer: to.peer, text });
       setText("");
@@ -131,7 +140,11 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     "background only";
     const to = current.current!;
     const body = { receipt, conversation: to.conversation ?? undefined, peer: to.peer ?? undefined };
-    props.run(() => api("/api/chat/read", body), "Đã đánh dấu đã đọc.");
+    setMenu((n) => n + 1);
+    props.run(async () => {
+      await api("/api/chat/read", body);
+      await loadList();
+    }, "Đã đánh dấu đã đọc.");
   };
 
   const pickMoment = () => {
@@ -140,7 +153,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     props.run(async () => setMoments((await api("/api/moments")).moments));
   };
 
-  const avatarOf = (uid: string | null) => friends.find((p) => p.uid === uid)?.profile_picture_url ?? "";
+  const avatarOf = (uid: string | null) => people.find((p) => p.uid === uid)?.profile_picture_url ?? "";
 
   const list = (
       <view class="stack chat-list">
@@ -177,7 +190,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     <view class="stack thread">
       {props.wide ? null : <Button label="‹ Danh sách" onTap={back} />}
       <Head title={nameOf(target.peer)} sub="Chạm vào tin nhắn để thả cảm xúc hoặc thu hồi." />
-      {props.wide ? <Fold label="Tuỳ chọn" kind="menu">{tools}</Fold> : tools}
+      {props.wide ? <Fold key={menu} label="Tuỳ chọn" kind="menu">{tools}</Fold> : tools}
       {messages.map((m, i) => {
         const id = m.message_id ?? "";
         const key = id || m.client_token || String(i);
@@ -190,7 +203,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
               {shown ? <text class="small">{shown}</text> : null}
             </view>
             {selected === key && id ? (
-              <view class="chips">
+              <view class="chips chat-actions">
                 {m.is_me ? <Button label="Thu hồi" onTap={() => recall(m.conversation_id, id)} /> : null}
                 {m.is_me ? null : reactions.map((emoji) => (
                   <Button key={emoji} label={emoji} onTap={() => act("/api/chat/react", { conversation: m.conversation_id, message: id, emoji })} />
@@ -217,6 +230,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
               ))}
             </view>
           ) : null}
+          {moments && !moments.length ? <text class="mute">Chưa có khoảnh khắc nào.</text> : null}
           <Button label="Lưu tạm trong phiên (không gửi)" onTap={record} />
         </view>
       ) : null}

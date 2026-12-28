@@ -8,7 +8,9 @@ export const friendsRoutes = {
   "/api/friends": {
     GET: guard(async (_req, client) => {
       const [friends, requests] = await Promise.all([client.friends.getAllFriends(), client.friends.getFriendRequests()]);
-      return Response.json({ friends, ...requests });
+      // Firestore can list a user under friends while the invite is still pending.
+      const pending = new Set([...requests.incoming, ...requests.outgoing].map((p) => p.uid));
+      return Response.json({ friends: friends.filter((f) => !pending.has(f.uid)), ...requests });
     }),
     POST: guard(async (req, client) => {
       const body = await readJson(req);
