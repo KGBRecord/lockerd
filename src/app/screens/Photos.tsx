@@ -103,7 +103,7 @@ export function Photos(props: { run: Run }) {
 
   // The list stays mounted behind the detail view, so typed filters survive going back.
   return (
-    <view>
+    <view class="photos">
       {open ? (
         <MomentDetail
           run={props.run}

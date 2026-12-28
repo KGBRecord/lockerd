@@ -75,7 +75,8 @@ export function guard(handler: (req: Bun.BunRequest, client: LocketClient) => Pr
     try {
       const res = await failures.run(failed, () => handler(req, client));
       const [reason] = failed.values();
-      return reason === undefined ? res : fail(502, `Không đọc được dữ liệu từ Locket (${reason})`);
+      // Only reads: failing a write that went through would invite a duplicate retry.
+      return reason === undefined || req.method !== "GET" ? res : fail(502, `Không đọc được dữ liệu từ Locket (${reason})`);
     } catch (e) {
       return fail(502, safeMessage(e));
     }
