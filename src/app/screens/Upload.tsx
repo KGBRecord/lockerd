@@ -2,7 +2,8 @@ import { useEffect, useLynxGlobalEventListener, useRef, useState } from "@lynx-j
 import { api, call } from "../api";
 import { Button, Field, Fold, fullName, Head, type Person, type Run } from "../ui";
 
-type Audience = "me" | "all" | "some";
+type Audience = "me" | "all" | "some" | "except";
+type Group = { name: string; ids: string[] };
 type NoteType = { name: string; value: string };
 const COLORS = [["", "Mặc định"], ["#FF5F6D,#FFC371", "Hoàng hôn"], ["#36D1DC,#5B86E5", "Biển"], ["#11998E,#38EF7D", "Lá"], ["#232526,#414345", "Đêm"]] as const;
 const TEXT_COLORS = [["", "Mặc định"], ["#FFFFFF", "Trắng"], ["#000000", "Đen"], ["#F3D98B", "Vàng"]] as const;
@@ -18,7 +19,7 @@ const NOTE_LABELS: Record<string, string> = {
 };
 // The rest are Vietnamese phrases spelled without diacritics; show them as words.
 const noteLabel = (name: string) => NOTE_LABELS[name] ?? name.toLowerCase().replace(/_/g, " ");
-const AUDIENCES = [["me", "Chỉ mình tôi", "◐"], ["all", "Tất cả bạn bè", "◎"], ["some", "Chọn người", "＋"]] as const;
+const AUDIENCES = [["me", "Chỉ mình tôi", "◐"], ["all", "Tất cả bạn bè", "◎"], ["some", "Chọn người", "＋"], ["except", "Trừ ra", "－"]] as const;
 
 function Face(props: { label: string; on: boolean; glyph?: string; src?: string; onTap: () => void }) {
   return (
@@ -56,6 +57,8 @@ export function Upload(props: { run: Run }) {
   const [audience, setAudience] = useState<Audience>("me");
   const [friends, setFriends] = useState<Person[]>([]);
   const [to, setTo] = useState<string[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [groupName, setGroupName] = useState("");
   const [preview, setPreview] = useState<{ text: string; color: string; colors: string[] } | null>(null);
   const busy = useRef(false);
   const [url, setUrl] = useState("");
@@ -64,11 +67,14 @@ export function Upload(props: { run: Run }) {
   useLynxGlobalEventListener("picked", (what: unknown, on: unknown) => setPicked((p) => ({ ...p, [what as string]: Boolean(on) })));
 
   useEffect(() => { props.run(async () => setNoteTypes(await api("/api/moments/note-types"))); }, []);
+  useEffect(() => { call("load", { key: "groups" }).then((saved) => setGroups((saved as Group[] | null) ?? [])); }, []);
 
   const choose = (next: string) => {
     "background only";
     setAudience(next as Audience);
-    if (next === "some" && !friends.length) props.run(async () => setFriends((await api("/api/friends")).friends));
+    // "some" picks who sees it, "except" who does not: the same ticks would mean the opposite.
+    if (next !== audience) setTo([]);
+    if ((next === "some" || next === "except") && !friends.length) props.run(async () => setFriends((await api("/api/friends")).friends));
   };
   const send = async (path: string, fields: Record<string, string | string[]>, files: string[]) => {
     "background only";
@@ -79,9 +85,11 @@ export function Upload(props: { run: Run }) {
   const post = () => {
     "background only";
     if (busy.current) return; // a second tap would post twice
+    const picking = audience === "some" || audience === "except";
+    const recipients = audience === "some" ? to : audience === "except" ? friends.filter((p) => !to.includes(p.uid)).map((p) => p.uid) : [];
     busy.current = true;
     props.run(async () => {
-      await send("/api/moments", { caption, noteType, icon, colors, textColor, priority, autoCompress: compress, audience, to: audience === "some" ? to : [] }, kind === "video" ? ["video", "image"] : ["image"]);
+      await send("/api/moments", { caption, noteType, icon, colors, textColor, priority, autoCompress: compress, audience: picking ? "some" : audience, to: recipients }, kind === "video" ? ["video", "image"] : ["image"]);
       await call("resetPhoto", {});
       setPicked({ image: false, video: false });
       setCaption("");
@@ -89,6 +97,21 @@ export function Upload(props: { run: Run }) {
       setRound(round + 1);
       setPreview(null);
     }, "Đã đăng.").finally(() => void (busy.current = false));
+  };
+  const keep = (next: Group[]) => {
+    "background only";
+    setGroups(next);
+    call("store", { key: "groups", value: next });
+  };
+  const chosen = groups.find((g) => g.name === groupName.trim());
+  const saveGroup = () => {
+    "background only";
+    const name = groupName.trim();
+    if (name && to.length) keep([...groups.filter((g) => g.name !== name), { name, ids: to }]);
+  };
+  const dropGroup = () => {
+    "background only";
+    call("confirm", { text: `Xóa nhóm ${groupName}?`, ok: "Xóa nhóm" }).then((yes) => yes && (keep(groups.filter((g) => g.name !== groupName.trim())), setGroupName("")));
   };
   const showOverlay = () => {
     "background only";
@@ -167,11 +190,26 @@ export function Upload(props: { run: Run }) {
         <view class="faces">
           {AUDIENCES.map(([id, label, glyph]) => <Face key={id} label={label} glyph={glyph} on={audience === id} onTap={() => choose(id)} />)}
         </view>
-        {audience === "some" ? (
+        {audience === "except" ? <text class="mute small">Chọn những người KHÔNG được xem.</text> : null}
+        {(audience === "some" || audience === "except") && groups.length ? (
+          <view class="chips">
+            {groups.map((g) => (
+              <Button key={g.name} label={g.name} kind={groupName === g.name ? "on small" : "small"} onTap={() => (setGroupName(g.name), setTo(g.ids.filter((id) => friends.some((p) => p.uid === id))))} />
+            ))}
+          </view>
+        ) : null}
+        {audience === "some" || audience === "except" ? (
           <view class="faces">
             {friends.map((p) => (
               <Face key={p.uid} label={fullName(p)} src={p.profile_picture_url} on={to.includes(p.uid)} onTap={() => setTo(to.includes(p.uid) ? to.filter((id) => id !== p.uid) : [...to, p.uid])} />
             ))}
+          </view>
+        ) : null}
+        {(audience === "some" || audience === "except") && to.length ? (
+          <view class="bar keep">
+            <Field label="Lưu lựa chọn thành nhóm" placeholder="Tên nhóm, ví dụ: Nhà mình" onInput={setGroupName} />
+            <Button label={chosen ? "Cập nhật" : "Lưu nhóm"} kind="small" onTap={saveGroup} />
+            {chosen ? <Button label="Xóa nhóm" kind="small" onTap={dropGroup} /> : null}
           </view>
         ) : null}
       </view>
