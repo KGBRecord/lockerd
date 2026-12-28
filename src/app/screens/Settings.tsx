@@ -91,11 +91,32 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
           </Fold>
         </view>
       )}
+      <Search run={props.run} />
       <Display />
       <Accounts run={props.run} />
       <Button label="Đăng xuất" kind="logout" onTap={logout} />
       <lk-repo class="settings-repo" />
     </view>
+  );
+}
+
+function Search(props: { run: Run }) {
+  const [allow, setAllow] = useState<boolean | null>(null);
+  useEffect(() => { api("/api/me/search").then((d) => setAllow(d.allow), () => {}); }, []);
+  const pick = (next: boolean) => {
+    "background only";
+    props.run(async () => {
+      await api("/api/me/search", { allow: next ? "on" : "off" });
+      setAllow((await api("/api/me/search")).allow);
+    }, "Đã lưu.");
+  };
+  return (
+    <Section title="Tìm kiếm" note="Người lạ có tìm được bạn bằng username không.">
+      <view class="chips">
+        <Button label="Cho tìm" kind={allow === true ? "on small" : "small"} onTap={() => pick(true)} />
+        <Button label="Không cho" kind={allow === false ? "on small" : "small"} onTap={() => pick(false)} />
+      </view>
+    </Section>
   );
 }
 

@@ -31,6 +31,15 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const [blocked, setBlocked] = useState<Person[]>([]);
   const [invited, setInvited] = useState<string[]>([]);
   const [lost, setLost] = useState<Lost[]>([]);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const hide = (p: Person) => {
+    "background only";
+    const was = hidden.includes(p.uid);
+    props.run(async () => {
+      await api("/api/friends/hidden", { uid: p.uid });
+      setHidden(await api("/api/friends/hidden"));
+    }, was ? "Đã bỏ ẩn." : "Đã ẩn.");
+  };
   // Compare with what this browser saw last time; people you removed yourself are taken out first.
   const track = async (friends: Person[], removed = "") => {
     "background only";
@@ -47,7 +56,10 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
     setData(next);
     await track(next.friends, removed);
   };
-  useEffect(() => { props.run(() => load()); }, []);
+  useEffect(() => {
+    props.run(() => load());
+    api("/api/friends/hidden").then(setHidden, () => {});
+  }, []);
   const change = (action: string, value: string, done = "") => {
     "background only";
     props.run(async () => {
@@ -206,16 +218,19 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
               <view class="grow pc-name">
                 <text class="h2">{fullName(p)}</text>
                 {p.username ? <text class="mute small">{`@${p.username}`}</text> : null}
+                {hidden.includes(p.uid) ? <text class="mute small">Đang ẩn</text> : null}
               </view>
               <Button label="Nhắn" kind="small" onTap={() => props.onChat(p.uid)} />
               <view class="three">
                 <Button label="Xem" kind="small" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
+                <Button label={hidden.includes(p.uid) ? "Hiện" : "Ẩn"} kind={hidden.includes(p.uid) ? "on small" : "small"} onTap={() => hide(p)} />
                 <Button label="Xóa" kind="small" onTap={() => remove(p)} />
                 <Button label="Chặn" kind="small" onTap={() => block(p)} />
               </view>
               <Fold label="⋯" kind="menu">
                 <view class="chips">
                   <Button label="Xem hồ sơ" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
+                  <Button label={hidden.includes(p.uid) ? "Bỏ ẩn" : "Ẩn bạn"} onTap={() => hide(p)} />
                   <Button label="Xóa bạn" kind="danger" onTap={() => remove(p)} />
                   <Button label="Chặn" kind="danger" onTap={() => block(p)} />
                 </view>

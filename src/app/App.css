@@ -293,7 +293,7 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .wide .pc .pc-name { flex: none; width: 100%; min-width: 0; align-items: center; }
 .wide .pc .pc-name .small { display: none; }
 .wide .pc > .btn { width: 100%; }
-.wide .pc .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.wide .pc .three { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .wide .pc .three .btn { padding: 0; min-width: 0; width: 100%; }
 .wide .pc .menu { display: none; }
 .people-side .more > .fold-body { gap: 14px; }

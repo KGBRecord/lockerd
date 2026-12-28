@@ -1,6 +1,7 @@
 import { NoteType, type LocketClient } from "locket.js";
 import { fail, guard, readJson } from "../guard";
 import { square } from "../square";
+import { heicToJpeg, isHeic } from "../heic";
 
 class Invalid extends Error {}
 const invalid = (message: string): never => {
@@ -137,6 +138,15 @@ export const momentsRoutes = {
         recipients: audience === "some" ? recipients : null,
       });
       return Response.json({ ok: true, result: result ?? null });
+    }),
+  },
+  "/api/moments/heic": {
+    POST: route(async (req) => {
+      const file = (await form(req)).get("image");
+      if (!(file instanceof File) || !file.size || file.size > 14 * 1024 * 1024) invalid("Ảnh không hợp lệ (tối đa 14 MB)");
+      const bytes = Buffer.from(await (file as File).arrayBuffer());
+      if (!isHeic(bytes)) invalid("Ảnh không đúng định dạng");
+      return new Response(await heicToJpeg(bytes), { headers: { "content-type": "image/jpeg" } });
     }),
   },
   "/api/moments/upload-image": {
