@@ -217,5 +217,8 @@ export const momentsRoutes = {
     const message = text(body.text, 1000).trim() || invalid("Chưa viết bình luận");
     return client.moments.comment(momentId, id(body.to), message, body.fromMemory === "true");
   }),
-  "/api/moments/delete": action((client, momentId) => client.moments.delete(momentId)),
+  // Not client.moments.delete(): locket.js 1.0.0 leaves out the owner and Locket answers "Malformed request".
+  "/api/moments/delete": action((client, momentId) =>
+    client.postApi("deleteMomentV2", { moment_uid: momentId, owner_uid: client.session.uid, delete_globally: true }),
+  ),
 };

@@ -37,9 +37,10 @@ sessions.set("fake", {
     react: spy("react"),
     getViews: spy("getViews", () => ({ count: 1 })),
     comment: spy("comment"),
-    delete: spy("delete"),
     getRollcallPosts: spy("getRollcallPosts", () => []),
   },
+  postApi: spy("postApi"),
+  session: { uid: "me" },
 } as never);
 
 const request = (path: string, init: RequestInit = {}) => fetch(new URL(`/api/moments${path}`, server.url), { ...init, headers: { cookie: "sid=fake", ...init.headers } });
@@ -123,7 +124,7 @@ test("writes are POST with validated JSON", async () => {
   await json("/react", { id: "m1", reaction: "🔥" });
   await json("/comment", { id: "m1", to: "u1", text: " hay " });
   await json("/delete", { id: "m1" });
-  expect(calls).toEqual([["markAsViewed", "m1"], ["react", "m1", "🔥", false], ["comment", "m1", "u1", "hay", false], ["delete", "m1"]]);
+  expect(calls).toEqual([["markAsViewed", "m1"], ["react", "m1", "🔥", false], ["comment", "m1", "u1", "hay", false], ["postApi", "deleteMomentV2", { moment_uid: "m1", owner_uid: expect.anything(), delete_globally: true }]]);
   calls = [];
   for (const [path, body] of [["/delete", { id: "a/b" }], ["/viewed", {}], ["/react", { id: "m1", reaction: "x".repeat(17) }], ["/comment", { id: "m1", to: "u1", text: "  " }], ["/comment", { id: "m1", text: "a" }]] as const)
     expect((await json(path, body)).status).toBe(400);
