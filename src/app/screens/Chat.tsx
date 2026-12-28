@@ -3,6 +3,7 @@ import type { ChatConversationSummary as Conversation, ChatMessageEntry as Messa
 import { api, call } from "../api";
 import { ago, Button, Field, Fold, fullName, Head, type Person, type Run } from "../ui";
 
+type Shown = Message & { reply?: { thumbnail: string | null; deleted: boolean } };
 type Target = { peer: string | null; conversation: string | null };
 
 const query = (t: Target, source: string) =>
@@ -14,7 +15,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   const [people, setPeople] = useState<Person[]>([]);
   const [reactions, setReactions] = useState<string[]>([]);
   const [target, setTarget] = useState<Target | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Shown[]>([]);
   const [selected, setSelected] = useState("");
   const [text, setText] = useState("");
   const [round, setRound] = useState(0);
@@ -34,7 +35,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
 
   const load = async (to: Target, source = "") => {
     "background only";
-    const list = (await api(`/api/chat/messages?${query(to, source)}`)) as Message[];
+    const list = (await api(`/api/chat/messages?${query(to, source)}`)) as Shown[];
     if (current.current !== to) return; // another chat was opened meanwhile
     // A chat opened from the friend list learns its conversation id from its first message.
     to.conversation ??= list[0]?.conversation_id ?? null;
@@ -211,14 +212,21 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
         {messages.map((m, i) => {
           const id = m.message_id ?? "";
           const key = id || m.client_token || String(i);
-          const body = m.text.replace(/\u200b/g, "") || "Khoảnh khắc";
+          const text = m.text.replace(/\u200b/g, "");
+          const body = text || "Khoảnh khắc";
           const shown = m.reactions?.map((r) => r.emoji).join(" ") || m.reaction;
           const day = new Date(m.timestamp).toDateString();
           return (
             <view key={key} class={`chat-line ${m.is_me ? "mine" : ""}`}>
               {i === 0 || day !== new Date(messages[i - 1].timestamp).toDateString() ? <text class="mute small day">{ago(m.timestamp)}</text> : null}
               <view class="chat-bubble" bindtap={() => setSelected(selected === key ? "" : key)} {...{ tabindex: 0 }} accessibility-element accessibility-label={`${m.is_me ? "Bạn" : nameOf(m.sender_uid)}: ${body}`} accessibility-trait="button" data-button="1">
-                <text>{body}</text>
+                {m.reply ? (
+                  <view class="reply">
+                    <text class="mute small">{m.reply.deleted ? "Trả lời một ảnh đã xóa" : "Trả lời ảnh"}</text>
+                    {m.reply.thumbnail && !m.reply.deleted ? <image class="reply-shot" mode="aspectFill" src={m.reply.thumbnail} accessibility-label="Ảnh được trả lời" /> : null}
+                  </view>
+                ) : null}
+                {text || !m.reply ? <text>{body}</text> : null}
               </view>
               {shown ? <text class="small reaction">{shown}</text> : null}
               {selected === key && id ? (

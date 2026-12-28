@@ -251,3 +251,6 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .frame.round { --lk-radius: 24px; }
 .avatar-edit .frame.round, .wide .sec .avatar-edit .frame { width: 180px; }
 .pc-name .h2, .pc-name .small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.reply { display: flex; flex-direction: column; gap: 6px; }
+.reply .small { padding: 0; }
+.reply-shot { width: 180px; height: 180px; border-radius: 14px; background-color: #1d2133; }
