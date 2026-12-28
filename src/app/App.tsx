@@ -1,5 +1,5 @@
 import { useEffect, useState, useLynxGlobalEventListener } from "@lynx-js/react";
-import { api, forget, forgetThreads, preload } from "./api";
+import { api, forgetAll, preload } from "./api";
 import { Chat } from "./screens/Chat";
 import { FriendList } from "./screens/Friends";
 import { Login } from "./screens/Login";
@@ -57,8 +57,7 @@ export function App() {
       preload();
       api("/api/me").then(setMe, () => {});
     } else if (auth === "out") {
-      forget(); // nothing of one account may show for the next
-      forgetThreads();
+      forgetAll(); // nothing of one account may show for the next
     }
   }, [auth]);
 

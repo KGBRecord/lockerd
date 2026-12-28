@@ -54,11 +54,6 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
       setPeople([...people.friends, ...people.incoming, ...people.outgoing]); // names for every known uid
       const list = (await api("/api/chat/conversations")) as Conversation[];
       setConversations(list);
-      // ponytail: the five newest threads only; each costs two Firestore reads.
-      for (const c of [...list].sort((a, b) => String(b.latest_message.timestamp ?? "").localeCompare(String(a.latest_message.timestamp ?? ""))).slice(0, 5)) {
-        const key = c.peer_uid ?? c.conversation_id;
-        if (!lastThread(key)) api(`/api/chat/messages?${query({ peer: c.peer_uid, conversation: c.conversation_id }, "")}`).then((messages) => saveThread(key, messages), () => {});
-      }
       if (props.peer) open(props.peer, list.find((x) => x.peer_uid === props.peer)?.conversation_id ?? null);
     });
     return () => {
