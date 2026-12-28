@@ -3,6 +3,9 @@ import { api, call } from "../api";
 import { Button, Field, Fold, fullName, Head, Section, type Person, type Run } from "../ui";
 import { Login } from "./Login";
 
+// ponytail: Locket's stored format is undocumented; anything but YYYY-MM-DD leaves the field empty.
+const savedDay = (me: Person | null) => /^\d{4}-\d{2}-\d{2}/.exec(String((me as { birthdate?: unknown } | null)?.birthdate ?? ""))?.[0] ?? "";
+
 export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) {
   const [me, setMe] = useState<Person | null>(null);
   const [first, setFirst] = useState("");
@@ -16,6 +19,7 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
       setMe(data);
       setFirst(data.first_name ?? "");
       setLast(data.last_name ?? "");
+      setBirthdate(savedDay(data));
     });
   }, []);
   const save = () => {
@@ -26,7 +30,7 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
     "background only";
     props.run(async () => {
       await api("/api/me", { first, last });
-      if (birthdate.trim()) await api("/api/me/birthdate", { birthdate: birthdate.trim() });
+      if (birthdate && birthdate !== savedDay(me)) await api("/api/me/birthdate", { birthdate: birthdate.trim() });
     }, "Đã lưu.");
   };
   const avatar = () => {
@@ -59,7 +63,7 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
           <view class="fields">
             <Field label="Họ" placeholder="Họ" value={me.last_name ?? ""} onInput={setLast} />
             <Field label="Tên" placeholder="Tên" value={me.first_name ?? ""} onInput={setFirst} />
-            <Field label="Ngày sinh" placeholder={(me as { birthdate?: string }).birthdate || "YYYY-MM-DD"} onInput={setBirthdate} />
+            <Field label="Ngày sinh" type="date" value={birthdate} placeholder="YYYY-MM-DD" onInput={setBirthdate} />
           </view>
           <Button label="Lưu" kind="primary" onTap={saveProfile} />
         </Section>
@@ -80,7 +84,7 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
         </view>
       ) : (
         <view class="stack">
-          <Account run={props.run} birthdate={(me as { birthdate?: string } | null)?.birthdate} picture={me?.profile_picture_url ?? ""} />
+          <Account run={props.run} birthdate={birthdate} onBirthdate={setBirthdate} picture={me?.profile_picture_url ?? ""} />
           <Fold label="Nâng cao: thông báo, thiết bị, App Check" kind="advanced">
             <Push run={props.run} />
             <Device run={props.run} />
@@ -149,8 +153,7 @@ function Accounts(props: { run: Run }) {
   );
 }
 
-function Account(props: { run: Run; birthdate?: string; picture: string }) {
-  const [birthdate, setBirthdate] = useState("");
+function Account(props: { run: Run; birthdate: string; onBirthdate: (v: string) => void; picture: string }) {
   const [picked, setPicked] = useState(false);
   useLynxGlobalEventListener("picked", (_what: unknown, on: unknown) => setPicked(Boolean(on)));
   const avatar = () => {
@@ -172,8 +175,8 @@ function Account(props: { run: Run; birthdate?: string; picture: string }) {
         <Button label="Đổi ảnh đại diện" kind={picked ? "primary" : "off"} onTap={avatar} />
       </Section>
       <Section title="Ngày sinh">
-        <Field label="Ngày sinh" placeholder={props.birthdate || "YYYY-MM-DD"} onInput={setBirthdate} />
-        <Button label="Lưu ngày sinh" onTap={() => { "background only"; props.run(() => api("/api/me/birthdate", { birthdate: birthdate.trim() }), "Đã lưu."); }} />
+        <Field label="Ngày sinh" type="date" value={props.birthdate} placeholder="YYYY-MM-DD" onInput={props.onBirthdate} />
+        <Button label="Lưu ngày sinh" onTap={() => { "background only"; props.run(() => api("/api/me/birthdate", { birthdate: props.birthdate }), "Đã lưu."); }} />
       </Section>
     </view>
   );
