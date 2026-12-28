@@ -17,5 +17,8 @@ services:
     <<: *dev
     # Restarting drops the in-memory sessions, so only server sources trigger it.
     command: watchexec --restart --watch src/server --exts ts -- bun src/server/index.ts
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
     ports:
       - "127.0.0.1:${PORT:-3000}:3000"
