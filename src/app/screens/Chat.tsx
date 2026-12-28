@@ -1,6 +1,6 @@
 import { useEffect, useLynxGlobalEventListener, useRef, useState } from "@lynx-js/react";
 import type { ChatConversationSummary as Conversation, ChatMessageEntry as Message, MomentEntry } from "locket.js";
-import { api, call } from "../api";
+import { api, call, forget, lastThread, saveThread } from "../api";
 import { ago, Button, Field, Fold, fullName, Head, type Person, type Run } from "../ui";
 
 type Shown = Message & { reply?: { thumbnail: string | null; deleted: boolean } };
@@ -35,7 +35,11 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
 
   const load = async (to: Target, source = "") => {
     "background only";
+    const key = to.peer ?? to.conversation ?? "";
+    const seen = source ? undefined : (lastThread(key) as Shown[] | undefined);
+    if (seen) setMessages(seen);
     const list = (await api(`/api/chat/messages?${query(to, source)}`)) as Shown[];
+    if (!source) saveThread(key, list);
     if (current.current !== to) return; // another chat was opened meanwhile
     // A chat opened from the friend list learns its conversation id from its first message.
     to.conversation ??= list[0]?.conversation_id ?? null;
@@ -50,6 +54,11 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
       setPeople([...people.friends, ...people.incoming, ...people.outgoing]); // names for every known uid
       const list = (await api("/api/chat/conversations")) as Conversation[];
       setConversations(list);
+      // ponytail: the five newest threads only; each costs two Firestore reads.
+      for (const c of [...list].sort((a, b) => String(b.latest_message.timestamp ?? "").localeCompare(String(a.latest_message.timestamp ?? ""))).slice(0, 5)) {
+        const key = c.peer_uid ?? c.conversation_id;
+        if (!lastThread(key)) api(`/api/chat/messages?${query({ peer: c.peer_uid, conversation: c.conversation_id }, "")}`).then((messages) => saveThread(key, messages), () => {});
+      }
       if (props.peer) open(props.peer, list.find((x) => x.peer_uid === props.peer)?.conversation_id ?? null);
     });
     return () => {
@@ -193,7 +202,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
         <Button label="Lịch sử phiên" onTap={() => reload("session")} />
         <Button label="Đánh dấu đã đọc" onTap={() => read("yes")} />
         <Button label="Đọc ẩn" onTap={() => read("no")} />
-        <Button label="Tải lại danh sách" onTap={() => { "background only"; setMenu((n) => n + 1); props.run(loadList); }} />
+        <Button label="Tải lại danh sách" onTap={() => { "background only"; setMenu((n) => n + 1); forget(); props.run(loadList); }} />
         <Button label="Lưu nháp trong phiên" onTap={record} />
     </view>
   );

@@ -138,6 +138,10 @@ const handlers = {
     return true;
   },
   confirm: ({ text }) => confirm(text),
+  warm: (urls) => {
+    for (const url of urls) if (url.startsWith("https://")) new Image().src = url;
+    return true;
+  },
   // Live chat: one EventSource at a time. "open" also fires after a reconnect, so missed messages get reloaded.
   listen: ({ peer }) => {
     live?.close();
