@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d0f17">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="lockerd">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icon-180.png">
@@ -40,6 +39,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/lynx-web/static/css/client.css">
   <style>html, body { margin: 0; height: 100%; background: #0d0f17; } body { position: fixed; top: 0; left: 0; right: 0; overflow: hidden; overscroll-behavior: none; box-sizing: border-box; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); --lk-safe: env(safe-area-inset-bottom); } lynx-view { display: block; width: 100%; height: 100%; overflow: hidden; }
+/* iOS 26+ blurs the top of a home screen app unless a solid fixed strip touches it. */
+.top-strip { position: fixed; top: 0; left: 0; right: 0; height: 11px; background: #0d0f17; }
 .ask { width: min(360px, calc(100% - 24px)); box-sizing: border-box; padding: 0; border: 1px solid #2a2f45; border-radius: 28px; background: #151826; color: #eef0f7; font: 15px "Be Vietnam Pro", system-ui; box-shadow: 0 24px 60px #000a; }
 .ask::backdrop { background: #05060acc; }
 .ask div { display: flex; flex-direction: column; gap: 10px; padding: 24px 18px 18px; }
@@ -57,7 +58,7 @@
   </style>
   <script type="module" src="/host.js"></script>
 </head>
-<body><noscript>
+<body><div class="top-strip" aria-hidden="true"></div><noscript>
   <main style="max-width:40rem;margin:0 auto;padding:2rem;color:#eef0f7;font-family:system-ui">
     <h1>lockerd: dùng Locket trên web</h1>
     <p>Web client không chính thức, mã nguồn mở cho Locket. Không liên kết với Locket.</p>
