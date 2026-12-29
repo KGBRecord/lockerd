@@ -44,6 +44,81 @@ customElements.define("lk-repo", class extends HTMLElement {
   }
 });
 
+// Our own date picker: the OS one ignores the app's look. Value is yyyy-mm-dd in local time, "" when empty.
+const day = (y, m, n) => new Date(y, m, n);
+const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+const fmt = (x, options) => x.toLocaleDateString(lang === "vi" ? "vi-VN" : "en-GB", options);
+function pickDate(label, value) {
+  const today = new Date();
+  let [y, m] = (value ? value.split("-").map(Number) : [today.getFullYear(), today.getMonth() + 1]);
+  m -= 1;
+  let mode = "days";
+  let chosen = value;
+  const box = document.createElement("dialog");
+  box.className = "cal";
+  box.setAttribute("aria-label", label);
+  const cell = (data, text, extra = "") => `<button type="button" ${data} ${extra}>${text}</button>`;
+  const draw = () => {
+    const first = y - (((y % 12) + 12) % 12);
+    const grid = mode === "days"
+      ? `<div class="week">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<span>${fmt(day(2024, 0, n), { weekday: "narrow" })}</span>`).join("")}</div><div class="days">${"<span></span>".repeat((day(y, m, 1).getDay() + 6) % 7)}${Array.from({ length: day(y, m + 1, 0).getDate() }, (_, i) => {
+          const v = iso(day(y, m, i + 1));
+          return cell(`data-pick="${v}"`, i + 1, `${v === value ? 'aria-pressed="true"' : ""} ${v === iso(today) ? 'aria-current="date"' : ""}`);
+        }).join("")}</div>`
+      : `<div class="big">${Array.from({ length: 12 }, (_, i) => mode === "months"
+          ? cell(`data-month="${i}"`, fmt(day(y, i, 1), { month: "short" }), i === m ? 'aria-pressed="true"' : "")
+          : cell(`data-year="${first + i}"`, first + i, first + i === y ? 'aria-pressed="true"' : "")).join("")}</div>`;
+    const title = mode === "days" ? fmt(day(y, m, 1), { month: "long", year: "numeric" }) : mode === "months" ? y : `${first} – ${first + 11}`;
+    box.innerHTML = `<header>${cell('data-step="-1"', "‹", `aria-label="${t("Trước")}"`)}${cell("data-up", title)}${cell('data-step="1"', "›", `aria-label="${t("Sau")}"`)}</header>${grid}<footer>${cell('data-pick=""', t("Xóa ngày"))}${cell(`data-pick="${iso(today)}"`, t("Hôm nay"))}</footer>`;
+  };
+  box.onclick = ({ target }) => {
+    if (target === box) return box.close();
+    const b = target.closest("button");
+    if (!b) return;
+    const { pick, step, month, year } = b.dataset;
+    if (pick !== undefined) return void ((chosen = pick), box.close());
+    if (step) [y, m] = mode === "days" ? [day(y, m + Number(step), 1).getFullYear(), day(y, m + Number(step), 1).getMonth()] : [y + Number(step) * (mode === "months" ? 1 : 12), m];
+    else if (month) [m, mode] = [Number(month), "days"];
+    else if (year) [y, mode] = [Number(year), "months"];
+    else mode = mode === "days" ? "years" : "days";
+    draw();
+    box.querySelector(step ? `[data-step="${step}"]` : "[data-up]").focus();
+  };
+  draw();
+  document.body.append(box);
+  // Only a pick changes it: browsers disagree on returnValue after Escape.
+  box.showModal();
+  return new Promise((done) => (box.onclose = () => (box.remove(), done(chosen))));
+}
+
+customElements.define("lk-date", class extends HTMLElement {
+  static observedAttributes = ["value", "label"];
+  connectedCallback() {
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: "open", delegatesFocus: true }).innerHTML = `<style>
+        :host{display:block} button{display:flex;width:100%;box-sizing:border-box;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 16px;border:1px solid #2a2f45;border-radius:14px;background:#10121c;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui;cursor:pointer} button.empty{color:#98a0bb} button:focus-visible{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:2px}
+      </style><button type="button"><span></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg></button>`;
+      this.shadowRoot.querySelector("button").addEventListener("click", async () => {
+        const before = this.getAttribute("value") ?? "";
+        const next = await pickDate(this.getAttribute("label"), before);
+        if (next === before) return;
+        this.setAttribute("value", next);
+        view.sendGlobalEvent("date", [this.getAttribute("label"), next]);
+      });
+    }
+    this.attributeChangedCallback();
+  }
+  attributeChangedCallback() {
+    const button = this.shadowRoot?.querySelector("button");
+    if (!button) return;
+    const value = this.getAttribute("value") ?? "";
+    const text = value ? fmt(day(...value.split("-").map((n, i) => Number(n) - (i === 1 ? 1 : 0))), { day: "2-digit", month: "2-digit", year: "numeric" }) : t("Chọn ngày");
+    button.querySelector("span").textContent = text;
+    button.classList.toggle("empty", !value);
+    button.setAttribute("aria-label", `${this.getAttribute("label")}: ${text}`);
+  }
+});
+
 async function readImage(file) {
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (bitmap || !/\.hei[cf]$|image\/hei[cf]/i.test(`${file.name} ${file.type}`)) return bitmap;

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "@lynx-js/react";
+import { useState, type ReactNode, useLynxGlobalEventListener } from "@lynx-js/react";
 import { call } from "./api";
 import { day, lang } from "./i18n";
 
@@ -27,10 +27,22 @@ export function Button(props: { label: string; onTap: () => void; kind?: string 
 }
 
 export function Field(props: { label: string; placeholder: string; value?: string; type?: "text" | "email" | "password" | "date"; onInput: (v: string) => void; id?: string; onConfirm?: (v: string) => void }) {
+  // Dates use our own calendar (lk-date in the web host), which answers by field label.
+  useLynxGlobalEventListener("date", (label: unknown, value: unknown) => {
+    "background only";
+    if (props.type === "date" && label === props.label) props.onInput(String(value));
+  });
+  if (props.type === "date")
+    return (
+      <view class="field">
+        <text>{props.label}</text>
+        <lk-date label={props.label} value={props.value ?? ""} />
+      </view>
+    );
   return (
     <view class="field">
       <text>{props.label}</text>
-      <input class="input" {...(props.id ? { id: props.id } : {})} {...(props.onConfirm ? { "confirm-type": "send" as const, bindconfirm: (e: { detail: { value: string } }) => props.onConfirm!(e.detail.value) } : {})} type={(props.type ?? "text") as "text"} /* Lynx types omit "date"; on web it reaches the native input */ placeholder={props.placeholder} {...(props.value === undefined ? {} : { value: props.value })} accessibility-label={props.label} bindinput={(e: { detail: { value: string } }) => props.onInput(e.detail.value)} />
+      <input class="input" {...(props.id ? { id: props.id } : {})} {...(props.onConfirm ? { "confirm-type": "send" as const, bindconfirm: (e: { detail: { value: string } }) => props.onConfirm!(e.detail.value) } : {})} type={props.type ?? "text"} placeholder={props.placeholder} {...(props.value === undefined ? {} : { value: props.value })} accessibility-label={props.label} bindinput={(e: { detail: { value: string } }) => props.onInput(e.detail.value)} />
     </view>
   );
 }
