@@ -413,7 +413,11 @@ let typing = false;
 function fit() {
   const open = innerHeight - visualViewport.height > 120;
   if (open !== typing) view.sendGlobalEvent("keyboard", [(typing = open)]);
-  document.body.style.height = open ? `${visualViewport.height}px` : "";
+  const height = open ? `${visualViewport.height}px` : "";
+  if (height !== document.body.style.height) {
+    document.body.style.height = height;
+    view.sendGlobalEvent("resized", []); // a shorter list keeps its old scroll position
+  }
   if (open || scrollY) scrollTo(0, 0);
 }
 // iOS reports the resize before the new height is readable, so look again a few times.

@@ -186,10 +186,19 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   };
 
   // Keep the newest message in view.
+  const toEnd = () => {
+    "background only";
+    lynx.createSelectorQuery().select("#msg-end").invoke({ method: "scrollIntoView", params: { scrollIntoViewOptions: { block: "end", inline: "nearest" } } }).exec();
+  };
   useEffect(() => {
     "background only";
-    if (messages.length || pending.length) lynx.createSelectorQuery().select("#msg-end").invoke({ method: "scrollIntoView", params: { scrollIntoViewOptions: { block: "end", inline: "nearest" } } }).exec();
+    if (messages.length || pending.length) toEnd();
   }, [messages, pending]);
+  // The keyboard shrinks the list. The wait lets the new height, and the hidden tab bar, lay out first.
+  useLynxGlobalEventListener("resized", () => {
+    "background only";
+    setTimeout(toEnd, 100);
+  });
 
   const avatarOf = (uid: string | null) => people.find((p) => p.uid === uid)?.profile_picture_url ?? "";
 
