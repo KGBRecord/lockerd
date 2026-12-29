@@ -12,6 +12,7 @@ const spy = (name: string, result: unknown = {}) => async (...args: unknown[]) =
   return result;
 };
 sessions.set("social", {
+  session: { uid: "social" },
   friends: {
     getAllFriends: spy("getAllFriends", []),
     getFriendRequests: spy("getFriendRequests", { incoming: [], outgoing: [] }),

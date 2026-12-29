@@ -3,7 +3,7 @@ import { version } from "../../../node_modules/locket.js/package.json";
 import { createClient } from "../locket";
 import { isUid, isUsername } from "./friends";
 import { end, expired, fail, foreign, guard, live, MAX_MS, publicHost, readJson, resume, safeMessage, sessions, setting, sid, touch } from "../guard";
-import { getLang, getSeen, setLang, setSeen } from "../lang";
+import { getBirthdate, setBirthdate, getLang, getSeen, setLang, setSeen } from "../lang";
 import { prune } from "../store";
 
 // ponytail: one counter for everyone, so someone who knows an allowed email can stall its login;
@@ -122,7 +122,15 @@ export const accountRoutes = {
     }),
   },
   "/api/me": {
-    GET: guard(async (_req, client) => Response.json(await client.user.getProfile())),
+    GET: guard(async (_req, client) => {
+      const profile = await client.user.getProfile();
+      const theirs: unknown = profile?.birthdate;
+      if (typeof theirs === "string" && /^\d{4}-\d{2}-\d{2}/.test(theirs)) return Response.json(profile);
+      // Field names and shape only, digits masked: enough to learn what Locket sends.
+      console.log("profile birth fields:", JSON.stringify(Object.entries(profile ?? {}).filter(([key]) => /birth/i.test(key))).replace(/\d/g, "9"));
+      const mine = getBirthdate(client.session.uid!);
+      return Response.json(mine ? { ...profile, birthdate: mine } : profile);
+    }),
     POST: guard(async (req, client) => {
       const body = await readJson(req);
       const first = body?.first?.trim() ?? "";
@@ -172,6 +180,7 @@ export const accountRoutes = {
       const birthdate = (await readJson(req))?.birthdate ?? "";
       if (!isBirthdate(birthdate)) return fail(400, "Ngày sinh phải có dạng YYYY-MM-DD");
       await client.user.updateBirthdate(birthdate);
+      setBirthdate(client.session.uid!, birthdate);
       return ok();
     }),
   },
