@@ -128,3 +128,30 @@ test("a conversation you wrote to last is never unread", async () => {
   const list = (await (await call("conversations")).json()) as { unread_count: number; is_read: boolean; latest_message: { mine?: boolean } }[];
   expect(list.map((c) => [c.unread_count, c.is_read, Boolean(c.latest_message.mine)])).toEqual([[0, true, true], [2, false, false]]);
 });
+
+test("the reply read does not wait for the message read", async () => {
+  const real = globalThis.fetch;
+  const asked: string[] = [];
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  chat.getMessages.mockImplementationOnce(async () => {
+    await held;
+    return [];
+  });
+  globalThis.fetch = Object.assign(async (...args: Parameters<typeof fetch>) => {
+    const url = String(args[0]);
+    if (!url.includes("firestore")) return real(...args);
+    asked.push(url);
+    return Response.json({});
+  }, real) as typeof fetch;
+  sessions.set("t", { chat, session: { uid: "me", getValidToken: async () => "x" } } as unknown as LocketClient);
+  try {
+    const answer = call("messages?conversation=c1");
+    await Bun.sleep(50);
+    expect(asked).toHaveLength(1);
+    release();
+    expect((await answer).status).toBe(200);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

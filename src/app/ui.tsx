@@ -25,11 +25,11 @@ export function Button(props: { label: string; onTap: () => void; kind?: string 
   );
 }
 
-export function Field(props: { label: string; placeholder: string; value?: string; type?: "text" | "email" | "password" | "date"; onInput: (v: string) => void }) {
+export function Field(props: { label: string; placeholder: string; value?: string; type?: "text" | "email" | "password" | "date"; onInput: (v: string) => void; id?: string; onConfirm?: (v: string) => void }) {
   return (
     <view class="field">
       <text>{props.label}</text>
-      <input class="input" type={(props.type ?? "text") as "text"} /* Lynx types omit "date"; on web it reaches the native input */ placeholder={props.placeholder} {...(props.value === undefined ? {} : { value: props.value })} accessibility-label={props.label} bindinput={(e: { detail: { value: string } }) => props.onInput(e.detail.value)} />
+      <input class="input" {...(props.id ? { id: props.id } : {})} {...(props.onConfirm ? { "confirm-type": "send" as const, bindconfirm: (e: { detail: { value: string } }) => props.onConfirm!(e.detail.value) } : {})} type={(props.type ?? "text") as "text"} /* Lynx types omit "date"; on web it reaches the native input */ placeholder={props.placeholder} {...(props.value === undefined ? {} : { value: props.value })} accessibility-label={props.label} bindinput={(e: { detail: { value: string } }) => props.onInput(e.detail.value)} />
     </view>
   );
 }
