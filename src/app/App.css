@@ -309,7 +309,7 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .wide .people-side > .chips { flex-wrap: nowrap; gap: 6px; }
 .wide .people-side > .chips .btn { padding: 0 8px; font-size: 12px; min-width: 0; }
 .wide .people-side > .h2 { font-size: 13px; color: #98a0bb; }
-.messages-body { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; }
+.messages-body { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; box-sizing: border-box; padding: 0 2px; }
 .wide .note .chips .btn .btn-text { white-space: nowrap; }
 /* buttons sit inside a lynx-wrapper, so "> .btn" never matches them */
 .wide .pc .btn.small { width: 100%; }
@@ -336,8 +336,8 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .app.wide.en .pc .three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Phone tab bar: a floating card, icon over label. */
-.app:not(.wide) .nav { margin: 0 10px max(8px, calc(var(--lk-safe, 0px) - 16px)); padding: 6px; border: 1px solid #262b40; border-radius: 24px; background-color: #151826; }
-.app:not(.wide) .nav .btn.tab { flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 0; border-width: 0; border-radius: 18px; background-color: transparent; font-size: 11px; position: relative; overflow: visible; }
+.app:not(.wide) .nav { margin: 0 20px max(10px, calc(var(--lk-safe, 0px) - 14px)); padding: 6px; border: 1px solid #262b40; border-radius: 36px; background-color: #151826; }
+.app:not(.wide) .nav .btn.tab { flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 0; border-width: 0; border-radius: 29px; background-color: transparent; font-size: 11px; position: relative; overflow: visible; }
 .app:not(.wide) .nav .btn.tab.on { background-color: #262a3c; }
 .app:not(.wide) .tab-icon { width: 22px; height: 22px; }
 .app:not(.wide) .count { display: flex; position: absolute; top: 4px; left: 58%; min-width: 17px; padding: 0 5px; border-radius: 999px; background-color: var(--lk-accent, #f3d98b); color: #221b05; font-size: 10px; font-weight: 700; line-height: 17px; justify-content: center; }
