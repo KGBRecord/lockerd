@@ -55,6 +55,11 @@ export async function api(path: string, body?: unknown): Promise<Json> {
   "background only";
   if (body !== undefined) {
     const result = await request(path, body);
+    // A chat write changes only the chat list. Refetching every tab here made sending slow.
+    if (path.startsWith("/api/chat/")) {
+      cache.delete("/api/chat/conversations");
+      return result;
+    }
     if (path === "/api/moments/overlay" || path === "/api/update-check") return result; // changes nothing
     forget();
     if (path !== "/api/logout" && path !== "/api/login") preload();

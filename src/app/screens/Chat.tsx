@@ -17,8 +17,10 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   const [target, setTarget] = useState<Target | null>(null);
   const [messages, setMessages] = useState<Shown[]>([]);
   const [selected, setSelected] = useState("");
-  const [text, setText] = useState("");
   const [round, setRound] = useState(0);
+  const [pending, setPending] = useState<{ key: number; to: Target; text: string }[]>([]);
+  const sent = useRef(0);
+  const typed = useRef("");
   const [moments, setMoments] = useState<MomentEntry[] | null>(null);
   const [menu, setMenu] = useState(0); // remounting the Fold closes it
   const current = useRef<Target | null>(null);
@@ -79,7 +81,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     setTarget(to);
     setMessages([]);
     setSelected("");
-    setText("");
+    write("");
     setRound((n) => n + 1); // a fresh input, so a draft never follows into another chat
     setMoments(null);
     call(peer ? "listen" : "unlisten", { peer });
@@ -112,16 +114,38 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     }, done);
   };
 
-  const send = (moment?: string) => {
+  const write = (value: string) => {
+    "background only";
+    typed.current = value;
+  };
+
+  // Changes the input in place: remounting it would drop the focus between two messages.
+  const fill = (value: string) => {
+    "background only";
+    write(value);
+    lynx.createSelectorQuery().select("#composer").invoke({ method: "setValue", params: { value } }).exec();
+  };
+
+  // The message shows at once; a failed one goes back into the input.
+  const send = (moment?: string, draft = typed.current) => {
     "background only";
     const to = current.current!;
-    if (!moment && !text.trim()) return props.run(async () => {}, "Nhập tin nhắn trước.");
+    const body = moment && !draft.trim() ? "" : draft.trim();
+    if (!moment && !body) return props.run(async () => {}, "Nhập tin nhắn trước.");
+    const key = ++sent.current;
+    setPending((list) => [...list, { key, to, text: body }]);
+    fill("");
+    setMoments(null);
     props.run(async () => {
-      await api("/api/chat/send", { peer: to.peer, text, moment });
-      setText("");
-      setRound((n) => n + 1);
-      setMoments(null);
-      await load(to);
+      try {
+        await api("/api/chat/send", { peer: to.peer, text: draft, moment }).catch((e) => {
+          if (current.current === to && !typed.current) fill(draft);
+          throw e;
+        });
+        await load(to);
+      } finally {
+        setPending((list) => list.filter((p) => p.key !== key));
+      }
       await loadList();
     });
   };
@@ -130,11 +154,11 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     "background only";
     const to = current.current!;
     if (!to.conversation) return props.run(async () => {}, "Cần có cuộc trò chuyện trước.");
+    const text = typed.current;
     if (!text.trim()) return props.run(async () => {}, "Nhập tin nhắn trước.");
     props.run(async () => {
       await api("/api/chat/record", { conversation: to.conversation, peer: to.peer, text });
-      setText("");
-      setRound((n) => n + 1);
+      fill("");
       await load(to, "session");
     }, "Đã lưu tạm, chưa gửi.");
   };
@@ -164,8 +188,8 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   // Keep the newest message in view.
   useEffect(() => {
     "background only";
-    if (messages.length) lynx.createSelectorQuery().select("#msg-end").invoke({ method: "scrollIntoView", params: { scrollIntoViewOptions: { block: "end", inline: "nearest" } } }).exec();
-  }, [messages]);
+    if (messages.length || pending.length) lynx.createSelectorQuery().select("#msg-end").invoke({ method: "scrollIntoView", params: { scrollIntoViewOptions: { block: "end", inline: "nearest" } } }).exec();
+  }, [messages, pending]);
 
   const avatarOf = (uid: string | null) => people.find((p) => p.uid === uid)?.profile_picture_url ?? "";
 
@@ -250,7 +274,13 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
             </view>
           );
         })}
-        {messages.length ? null : <text class="mute empty">Chưa có tin nhắn. Gửi câu đầu tiên đi.</text>}
+        {pending.filter((p) => p.to === target).map((p) => (
+          <view key={`pending-${p.key}`} class="chat-line mine">
+            <view class="chat-bubble"><text>{p.text || "Khoảnh khắc"}</text></view>
+            <text class="mute small">Đang gửi…</text>
+          </view>
+        ))}
+        {messages.length || pending.length ? null : <text class="mute empty">Chưa có tin nhắn. Gửi câu đầu tiên đi.</text>}
         <view id="msg-end" />
         </view>
       </scroll-view>
@@ -270,7 +300,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
         <view class="composer">
           {props.wide ? null : <Button label={moments ? "✕" : "＋"} kind="round" onTap={pickMoment} />}
           <view class="grow">
-            <Field key={round} label="Tin nhắn" placeholder={`Nhắn cho ${nameOf(target.peer)}`} onInput={setText} />
+            <Field key={round} label="Tin nhắn" placeholder={`Nhắn cho ${nameOf(target.peer)}`} id="composer" onInput={write} onConfirm={(value) => send(undefined, value)} />
           </view>
           {props.wide ? <Button label={moments ? "Đóng ảnh" : "Gửi kèm khoảnh khắc"} onTap={pickMoment} /> : null}
           <Button label="Gửi" kind="primary" onTap={() => send()} />
