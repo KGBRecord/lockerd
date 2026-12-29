@@ -24,13 +24,13 @@ const version = async () => Bun.hash((await Promise.all(["src/web/host.js", "dis
   const found = Bun.file(new URL(p, root));
   return (await found.exists()) ? found.text() : "";
 }))).join("")).toString(36);
-const page = async () => {
-  const html = await Bun.file(new URL("src/web/index.html", root)).text();
+const page = (path: string) => async () => {
+  const html = await Bun.file(new URL(path, root)).text();
   return text(html.replace('src="/host.js"', `src="/host.js?v=${await version()}"`).replaceAll("%ORIGIN%", site()).replaceAll("%ROBOTS%", site() ? "index, follow, max-image-preview:large" : "noindex"), "text/html");
 };
 const robots = () => text(site() ? `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${site()}/sitemap.xml\n` : "User-agent: *\nDisallow: /\n", "text/plain");
 const sitemap = () =>
-  site() ? text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site()}/</loc></url></urlset>\n`, "application/xml") : fail(404, "Not found");
+  site() ? text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site()}/</loc></url><url><loc>${site()}/huong-dan</loc></url></urlset>\n`, "application/xml") : fail(404, "Not found");
 
 export const server = Bun.serve({
   // Containers set HOST=0.0.0.0 and publish the port on loopback only.
@@ -41,7 +41,8 @@ export const server = Bun.serve({
   development: false,
   error: () => fail(500, "Lỗi máy chủ"),
   routes: {
-    "/": page,
+    "/": page("src/web/index.html"),
+    "/huong-dan": page("src/web/guide.html"),
     "/robots.txt": robots,
     "/sitemap.xml": sitemap,
     "/og.png": file("src/web/og.png"),
