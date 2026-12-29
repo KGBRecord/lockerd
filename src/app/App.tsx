@@ -1,5 +1,6 @@
 import { useEffect, useState, useLynxGlobalEventListener } from "@lynx-js/react";
 import { api, call, forgetAll, preload } from "./api";
+import { lang, msg, t } from "./i18n";
 import { Chat } from "./screens/Chat";
 import { FriendList } from "./screens/Friends";
 import { Login } from "./screens/Login";
@@ -8,7 +9,7 @@ import { Settings } from "./screens/Settings";
 import { Upload } from "./screens/Upload";
 import { fullName, type Person, type Run } from "./ui";
 
-const TABS = [["upload", "Đăng ảnh"], ["photos", "Ảnh"], ["chat", "Tin nhắn"], ["friends", "Bạn bè"], ["settings", "Cài đặt"]] as const;
+const TABS = [["upload", "Đăng ảnh"], ["photos", "Ảnh|tab"], ["chat", "Tin nhắn"], ["friends", "Bạn bè"], ["settings", "Cài đặt"]] as const;
 type Tab = (typeof TABS)[number][0];
 const icon = (paths: string, color: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 const ICONS = {
@@ -65,6 +66,7 @@ export function App() {
 
   useEffect(() => {
     if (auth === "in") {
+      call("account", {}); // the account's saved language
       preload();
       api("/api/me").then(setMe, () => {});
     } else if (auth === "out") {
@@ -98,15 +100,15 @@ export function App() {
   };
 
   return (
-    <view class={`app ${wide ? "wide" : ""}`}>
+    <view class={`app ${lang()} ${wide ? "wide" : ""}`}>
       {auth === "in" && (wide || !typing) ? (
         <view class="nav">
           {wide ? <text class="brand">● lockerd</text> : null}
           {TABS.map(([id, label]) => (
-            <view key={id} class={`btn tab ${tab === id ? "on" : ""}`} bindtap={() => go(id)} {...{ tabindex: 0 }} accessibility-element accessibility-label={label} accessibility-trait="button" data-button="1">
+            <view key={id} class={`btn tab ${tab === id ? "on" : ""}`} bindtap={() => go(id)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t(label)} accessibility-trait="button" data-button="1">
               {wide && tab === id ? <view class="tab-mark" /> : null}
               {wide ? <svg class="tab-icon" content={icon(ICONS[id], tab === id ? "#f3d98b" : "#98a0bb")} /> : null}
-              <text class="btn-text">{label}</text>
+              <text class="btn-text">{t(label)}</text>
               {wide && id === "chat" && unread ? <text class="count">{unread}</text> : null}
             </view>
           ))}
@@ -118,7 +120,7 @@ export function App() {
                 <text class="h2">{fullName(me)}</text>
                 {me.username ? <text class="mute small">{`@${me.username}`}</text> : null}
               </view>
-              <view class="btn me-out" bindtap={logout} {...{ tabindex: 0 }} accessibility-element accessibility-label="Đăng xuất" accessibility-trait="button" data-button="1">
+              <view class="btn me-out" bindtap={logout} {...{ tabindex: 0 }} accessibility-element accessibility-label={t("Đăng xuất")} accessibility-trait="button" data-button="1">
                 <svg class="tab-icon" content={icon('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>', "#98a0bb")} />
               </view>
             </view>
@@ -135,7 +137,7 @@ export function App() {
           {auth === "in" && tab === "settings" ? <Settings run={run} wide={wide} onOut={out} /> : null}
         </view>
       </scroll-view>
-      {status ? <view class="status"><text>{status}</text></view> : null}
+      {status ? <view class="status"><text>{msg(status)}</text></view> : null}
     </view>
   );
 }

@@ -20,17 +20,18 @@ const file = (path: string) => async () => {
 const site = () => (publicHost() ? `https://${publicHost()}` : "");
 const text = (body: string, type: string) => new Response(body, { headers: { "content-type": `${type}; charset=utf-8`, "x-frame-options": "DENY" } });
 // A CDN may hold a file for hours whatever we say now, so every build gets its own address.
-const version = async () => Bun.hash((await Promise.all(["src/web/host.js", "dist/main.web.bundle"].map(async (p) => {
+const version = async () => Bun.hash((await Promise.all(["src/web/host.js", "src/web/i18n.js", "dist/main.web.bundle"].map(async (p) => {
   const found = Bun.file(new URL(p, root));
   return (await found.exists()) ? found.text() : "";
 }))).join("")).toString(36);
 const page = (path: string) => async () => {
   const html = await Bun.file(new URL(path, root)).text();
-  return text(html.replace('src="/host.js"', `src="/host.js?v=${await version()}"`).replaceAll("%ORIGIN%", site()).replaceAll("%ROBOTS%", site() ? "index, follow, max-image-preview:large" : "noindex"), "text/html");
+  const v = await version();
+  return text(html.replace('src="/host.js"', `src="/host.js?v=${v}"`).replace('from "/i18n.js"', `from "/i18n.js?v=${v}"`).replaceAll("%ORIGIN%", site()).replaceAll("%ROBOTS%", site() ? "index, follow, max-image-preview:large" : "noindex"), "text/html");
 };
 const robots = () => text(site() ? `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${site()}/sitemap.xml\n` : "User-agent: *\nDisallow: /\n", "text/plain");
 const sitemap = () =>
-  site() ? text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site()}/</loc></url><url><loc>${site()}/huong-dan</loc></url></urlset>\n`, "application/xml") : fail(404, "Not found");
+  site() ? text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site()}/</loc></url><url><loc>${site()}/guide</loc></url></urlset>\n`, "application/xml") : fail(404, "Not found");
 
 export const server = Bun.serve({
   // Containers set HOST=0.0.0.0 and publish the port on loopback only.
@@ -42,11 +43,14 @@ export const server = Bun.serve({
   error: () => fail(500, "Lỗi máy chủ"),
   routes: {
     "/": page("src/web/index.html"),
-    "/huong-dan": page("src/web/guide.html"),
+    "/guide": page("src/web/guide.html"),
+    // The guide's first address, already known to search engines.
+    "/huong-dan": () => new Response(null, { status: 301, headers: { location: "/guide" } }),
     "/robots.txt": robots,
     "/sitemap.xml": sitemap,
     "/og.png": file("src/web/og.png"),
     "/host.js": file("src/web/host.js"),
+    "/i18n.js": file("src/web/i18n.js"),
     "/favicon.svg": file("src/web/favicon.svg"),
     "/manifest.webmanifest": file("src/web/manifest.webmanifest"),
     "/icon-180.png": file("src/web/icon-180.png"),

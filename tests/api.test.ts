@@ -18,8 +18,13 @@ test("search and link previews only for a public deployment", async () => {
     expect(JSON.parse(/ld\+json">(.*?)<\/script>/.exec(html)![1]!).url).toBe("https://app.example/");
     expect(await get("/robots.txt")).toContain("Sitemap: https://app.example/sitemap.xml");
     expect(await get("/sitemap.xml")).toContain("<loc>https://app.example/</loc>");
-    expect(await get("/huong-dan")).toContain('rel="canonical" href="https://app.example/huong-dan"');
-    expect(await get("/sitemap.xml")).toContain("/huong-dan</loc>");
+    expect(await get("/guide")).toContain('rel="canonical" href="https://app.example/guide"');
+    expect(await get("/guide")).toContain('<html lang="vi">');
+    expect(await get("/guide")).toMatch(/from "\/i18n\.js\?v=[a-z0-9]+"/);
+    expect(await get("/sitemap.xml")).toContain("/guide</loc>");
+    expect(await get("/sitemap.xml")).not.toContain("huong-dan");
+    const old = await fetch(new URL("/huong-dan", server.url), { redirect: "manual" });
+    expect([old.status, old.headers.get("location")]).toEqual([301, "/guide"]);
     expect((await fetch(new URL("/og.png", server.url))).status).toBe(200);
   } finally {
     delete process.env.PUBLIC_HOST;

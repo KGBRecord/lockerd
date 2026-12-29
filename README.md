@@ -29,7 +29,7 @@ Every push to `main` runs the checks and then deploys (`.github/workflows/deploy
 2. `make up MODE=prod`. The app listens on `127.0.0.1:${PORT}` of that server.
 3. Point a tunnel or TLS proxy on the same server at it. It must keep the `Host` header (nginx: `proxy_set_header Host $host;`) and must not buffer `/api/chat/stream`.
 
-With `PUBLIC_HOST` set the page is indexable and serves link preview tags, the `/huong-dan` guide, `/robots.txt` and `/sitemap.xml`; otherwise it asks not to be indexed.
+With `PUBLIC_HOST` set the page is indexable and serves link preview tags, the `/guide` page (the old `/huong-dan` address redirects there), `/robots.txt` and `/sitemap.xml`; otherwise it asks not to be indexed.
 
 You stay signed in across deploys. The server keeps a sealed refresh token (never the password) that only the browser cookie can open; sessions end after 30 idle days or 90 days, or on logout.
 
@@ -43,6 +43,8 @@ bun test
 ```
 
 Log in on the page. Screens: post a photo or video with note styles (only-me by default, or all or selected friends), history (video playback, detail view, reactions, comments, delete), chat, friends (look up, block, suggestions, groups), account (name, birthdate, avatar, notifications, emulated device, App Check, update check). A session ends after 30 idle days or 90 days, or on logout. With `SESSION_DIR` set it survives restarts as a sealed refresh token; the password is never stored. Login allows 5 failed attempts a minute. The server answers API calls only on `127.0.0.1`, `localhost` and `PUBLIC_HOST`. `src/server/locket.ts` disables the library's default App Check proxy; keep it that way. Video processing needs ffmpeg (bundled `ffmpeg-static` or a system binary); uploads are capped at 14 MB.
+
+The interface is Vietnamese or English. A first visit follows the browser language; the VI/EN switch (login screen and Settings) is remembered in the browser and, once signed in, per account in `lang.db` (SQLite) beside the sessions, in memory only without `SESSION_DIR`. Texts live in `src/web/i18n.js`, keyed by the Vietnamese wording; `bun test` fails when one has no English.
 
 UI is ReactLynx (`src/app/`), built for the web target and mounted by `src/web/host.js`. No native iOS/Android host yet.
 

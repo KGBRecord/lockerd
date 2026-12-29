@@ -1,5 +1,6 @@
 import { useEffect, useState } from "@lynx-js/react";
 import { api, call } from "../api";
+import { day, t } from "../i18n";
 import { diffFriends, type Known, type Lost } from "../lost";
 import { Button, Field, Fold, fullName, Head, Row, type Friends, type Person, type Run } from "../ui";
 
@@ -18,6 +19,12 @@ const readable = (value: Loose, indent = ""): string =>
         })
         .join("\n")
     : `${indent}${value ?? ""}`;
+
+// Stored as d/m/yyyy since before there were two languages; shown in the current one.
+const since = (at: string) => {
+  const [d, m, y] = at.split("/").map(Number);
+  return d && m && y ? day(new Date(y, m - 1, d), true) : at;
+};
 
 export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const [data, setData] = useState<Friends>({ friends: [], incoming: [], outgoing: [] });
@@ -108,11 +115,11 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   };
   const remove = async (p: Person) => {
     "background only";
-    if (await call("confirm", { text: `Xóa ${fullName(p)} khỏi danh sách bạn?`, ok: "Xóa bạn" })) change("remove", p.uid, "Đã xóa bạn.");
+    if (await call("confirm", { text: t("Xóa {0} khỏi danh sách bạn?", fullName(p)), ok: t("Xóa bạn") })) change("remove", p.uid, "Đã xóa bạn.");
   };
   const block = async (p: Person) => {
     "background only";
-    if (!(await call("confirm", { text: `Chặn ${fullName(p)}?`, ok: "Chặn" }))) return;
+    if (!(await call("confirm", { text: t("Chặn {0}?", fullName(p)), ok: t("Chặn") }))) return;
     props.run(async () => {
       await api("/api/friends", { action: "block", value: p.uid });
       setBlocked((list) => [...list.filter((b) => b.uid !== p.uid), p]);
@@ -122,7 +129,7 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const acceptAll = async () => {
     "background only";
     const all = data.incoming;
-    if (!(await call("confirm", { text: `Đồng ý cả ${all.length} lời mời?`, ok: "Đồng ý tất cả" }))) return;
+    if (!(await call("confirm", { text: t("Đồng ý cả {0} lời mời?", all.length), ok: t("Đồng ý tất cả") }))) return;
     props.run(async () => {
       for (const p of all) await api("/api/friends", { action: "accept", value: p.uid });
       await load();
@@ -138,8 +145,8 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   };
   const person = (p: Person, action?: string, onAction?: () => void) => (
     <Row key={p.uid} person={p} action={action} onAction={onAction}>
-      <Button label="Xem" kind="small" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
-      <Button label="Chặn" kind="small" onTap={() => block(p)} />
+      <Button label={t("Xem")} kind="small" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
+      <Button label={t("Chặn")} kind="small" onTap={() => block(p)} />
     </Row>
   );
   const groupList = listIn(groups, "groups");
@@ -148,69 +155,69 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const member = (m: Loose) => {
     const uid: string = typeof m === "string" ? m : (m?.uid ?? m?.user_uid ?? "");
     const p = known.find((k) => k.uid === uid) ?? (m?.first_name || m?.username ? (m as Person) : null);
-    return p ? fullName(p) : `Người lạ (${uid.slice(0, 6)}…)`;
+    return p ? fullName(p) : t("Người lạ ({0}…)", uid.slice(0, 6));
   };
   const fresh = suggestions?.filter((p) => !invited.includes(p.uid) && !blocked.some((b) => b.uid === p.uid));
   const isBlocked = blocked.some((b) => b.uid === found?.uid);
   return (
     <view class="stack">
-      <Head title="Bạn bè" sub={`${data.friends.length} người trong danh sách`} />
+      <Head title={t("Bạn bè")} sub={t("{0} người trong danh sách", data.friends.length)} />
       <view class="people">
       <view class="people-side">
-      <text class="h2">Thêm bạn</text>
-      <Field key={round} label="Tên người dùng" placeholder="username" onInput={setUsername} />
+      <text class="h2">{t("Thêm bạn")}</text>
+      <Field key={round} label={t("Tên người dùng")} placeholder="username" onInput={setUsername} />
       <view class="chips">
-        <Button label="Tìm" kind="primary" onTap={search} />
-        <Button label="Xem hồ sơ" onTap={() => { if (name()) view(`username=${encodeURIComponent(name())}`); else needName(); }} />
-        <Button label="Kết bạn ngay" onTap={add} />
+        <Button label={t("Tìm")} kind="primary" onTap={search} />
+        <Button label={t("Xem hồ sơ")} onTap={() => { if (name()) view(`username=${encodeURIComponent(name())}`); else needName(); }} />
+        <Button label={t("Kết bạn ngay")} onTap={add} />
       </view>
       {found ? (
         <view class="card">
-          <Row person={found} action={isBlocked || invited.includes(found.uid) ? undefined : "Kết bạn"} onAction={() => invite(found)} />
+          <Row person={found} action={isBlocked || invited.includes(found.uid) ? undefined : t("Kết bạn")} onAction={() => invite(found)} />
           <view class="chips">
-            {isBlocked ? null : <Button label="Chặn" onTap={() => block(found)} />}
-            <Button label="Bỏ chặn" onTap={() => unblock(found)} />
+            {isBlocked ? null : <Button label={t("Chặn")} onTap={() => block(found)} />}
+            <Button label={t("Bỏ chặn")} onTap={() => unblock(found)} />
           </view>
         </view>
       ) : null}
       {profile ? (
         <view class="card">
-          <Row person={profile} action="Đóng" onAction={() => setProfile(null)} />
+          <Row person={profile} action={t("Đóng")} onAction={() => setProfile(null)} />
           <text class="mute">{[profile.username && `@${profile.username}`, profile.uid].filter(Boolean).join(" · ")}</text>
         </view>
       ) : null}
-      {data.incoming.length ? <text class="h2">Lời mời</text> : null}
-      {data.incoming.length > 1 ? <Button label="Đồng ý tất cả" kind="small" onTap={acceptAll} /> : null}
-      {data.incoming.map((p) => person(p, "Đồng ý", () => change("accept", p.uid, "Đã kết bạn.")))}
-      {data.outgoing.length ? <text class="h2">Đã gửi</text> : null}
+      {data.incoming.length ? <text class="h2">{t("Lời mời")}</text> : null}
+      {data.incoming.length > 1 ? <Button label={t("Đồng ý tất cả")} kind="small" onTap={acceptAll} /> : null}
+      {data.incoming.map((p) => person(p, t("Đồng ý"), () => change("accept", p.uid, "Đã kết bạn.")))}
+      {data.outgoing.length ? <text class="h2">{t("Đã gửi")}</text> : null}
       {data.outgoing.map((p) => <Row key={p.uid} person={p} />)}
-      <Fold label="Gợi ý, nhóm, người đã vắng và đã chặn" kind="more">
+      <Fold label={t("Gợi ý, nhóm, người đã vắng và đã chặn")} kind="more">
       <view class="chips">
-        <Button label="Gợi ý kết bạn" onTap={() => get("/api/friends/suggestions", setSuggested)} />
-        <Button label="Xem nhóm" onTap={() => get("/api/friends/groups", setGroups)} />
+        <Button label={t("Gợi ý kết bạn")} onTap={() => get("/api/friends/suggestions", setSuggested)} />
+        <Button label={t("Xem nhóm")} onTap={() => get("/api/friends/groups", setGroups)} />
       </view>
-      {suggested ? <text class="h2">Gợi ý</text> : null}
-      {fresh?.map((p) => <Row key={p.uid} person={p} action="Kết bạn" onAction={() => invite(p)} />)}
-      {suggested && !fresh?.length ? <text class="raw">{(suggestions?.length ? "" : readable(suggested.suggestions ?? suggested)) || "Chưa có gợi ý."}</text> : null}
-      {groups ? <text class="h2">Nhóm</text> : null}
+      {suggested ? <text class="h2">{t("Gợi ý")}</text> : null}
+      {fresh?.map((p) => <Row key={p.uid} person={p} action={t("Kết bạn")} onAction={() => invite(p)} />)}
+      {suggested && !fresh?.length ? <text class="raw">{(suggestions?.length ? "" : readable(suggested.suggestions ?? suggested)) || t("Chưa có gợi ý.")}</text> : null}
+      {groups ? <text class="h2">{t("Nhóm")}</text> : null}
       {groupList?.map((g, i) => {
         const members = listIn(g, "members", "member_uids", "users", "friends");
         return (
           <view key={g?.uid ?? g?.id ?? String(i)} class="card">
-            <text class="h2">{g?.name ?? g?.title ?? `Nhóm ${i + 1}`}</text>
-            <text class="mute">{members ? `${members.length} thành viên: ${members.map(member).join(", ")}` : readable(g)}</text>
+            <text class="h2">{g?.name ?? g?.title ?? t("Nhóm {0}", i + 1)}</text>
+            <text class="mute">{members ? t("{0} thành viên: {1}", members.length, members.map(member).join(", ")) : readable(g)}</text>
           </view>
         );
       })}
-      {groups && !groupList?.length ? <text class="raw">{(groupList ? "" : readable(groups)) || "Chưa có nhóm."}</text> : null}
-      {lost.length ? <text class="h2">Không còn trong danh sách</text> : null}
-      {lost.map((p) => <text key={p.uid} class="mute">{`${p.name || "Người lạ"} · thấy vắng ngày ${p.at}`}</text>)}
-      {blocked.length ? <text class="h2">Vừa chặn</text> : null}
-      {blocked.map((p) => <Row key={p.uid} person={p} action="Bỏ chặn" onAction={() => unblock(p)} />)}
+      {groups && !groupList?.length ? <text class="raw">{(groupList ? "" : readable(groups)) || t("Chưa có nhóm.")}</text> : null}
+      {lost.length ? <text class="h2">{t("Không còn trong danh sách")}</text> : null}
+      {lost.map((p) => <text key={p.uid} class="mute">{t("{0} · thấy vắng ngày {1}", p.name || t("Người lạ"), since(p.at))}</text>)}
+      {blocked.length ? <text class="h2">{t("Vừa chặn")}</text> : null}
+      {blocked.map((p) => <Row key={p.uid} person={p} action={t("Bỏ chặn")} onAction={() => unblock(p)} />)}
       </Fold>
       </view>
       <view class="people-main">
-        <text class="h2">{`Danh sách (${data.friends.length})`}</text>
+        <text class="h2">{t("Danh sách ({0})", data.friends.length)}</text>
         <view class="cards">
           {data.friends.map((p) => (
             <view key={p.uid} class="pc">
@@ -218,21 +225,21 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
               <view class="grow pc-name">
                 <text class="h2">{fullName(p)}</text>
                 {p.username ? <text class="mute small">{`@${p.username}`}</text> : null}
-                {hidden.includes(p.uid) ? <text class="mute small">Đang ẩn</text> : null}
+                {hidden.includes(p.uid) ? <text class="mute small">{t("Đang ẩn")}</text> : null}
               </view>
-              <Button label="Nhắn" kind="small" onTap={() => props.onChat(p.uid)} />
+              <Button label={t("Nhắn")} kind="small" onTap={() => props.onChat(p.uid)} />
               <view class="three">
-                <Button label="Xem" kind="small" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
-                <Button label={hidden.includes(p.uid) ? "Hiện" : "Ẩn"} kind={hidden.includes(p.uid) ? "on small" : "small"} onTap={() => hide(p)} />
-                <Button label="Xóa" kind="small" onTap={() => remove(p)} />
-                <Button label="Chặn" kind="small" onTap={() => block(p)} />
+                <Button label={t("Xem")} kind="small" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
+                <Button label={t(hidden.includes(p.uid) ? "Hiện" : "Ẩn")} kind={hidden.includes(p.uid) ? "on small" : "small"} onTap={() => hide(p)} />
+                <Button label={t("Xóa|bạn")} kind="small" onTap={() => remove(p)} />
+                <Button label={t("Chặn")} kind="small" onTap={() => block(p)} />
               </view>
               <Fold label="⋯" kind="menu">
                 <view class="chips">
-                  <Button label="Xem hồ sơ" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
-                  <Button label={hidden.includes(p.uid) ? "Bỏ ẩn" : "Ẩn bạn"} onTap={() => hide(p)} />
-                  <Button label="Xóa bạn" kind="danger" onTap={() => remove(p)} />
-                  <Button label="Chặn" kind="danger" onTap={() => block(p)} />
+                  <Button label={t("Xem hồ sơ")} onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
+                  <Button label={t(hidden.includes(p.uid) ? "Bỏ ẩn" : "Ẩn bạn")} onTap={() => hide(p)} />
+                  <Button label={t("Xóa bạn")} kind="danger" onTap={() => remove(p)} />
+                  <Button label={t("Chặn")} kind="danger" onTap={() => block(p)} />
                 </view>
               </Fold>
             </view>

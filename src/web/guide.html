@@ -6,10 +6,10 @@
   <title>Locket web: dùng Locket trên máy tính, không cần giả lập · lockerd</title>
   <meta name="description" content="Hướng dẫn dùng Locket trên web và máy tính (Windows, macOS): đăng nhập, đăng ảnh và video, xem lại khoảnh khắc, tải ảnh về, nhắn tin.">
   <meta name="robots" content="%ROBOTS%">
-  <link rel="canonical" href="%ORIGIN%/huong-dan">
+  <link rel="canonical" href="%ORIGIN%/guide">
   <meta property="og:type" content="article">
   <meta property="og:locale" content="vi_VN">
-  <meta property="og:url" content="%ORIGIN%/huong-dan">
+  <meta property="og:url" content="%ORIGIN%/guide">
   <meta property="og:title" content="Locket web: dùng Locket trên máy tính, không cần giả lập · lockerd">
   <meta property="og:description" content="Hướng dẫn dùng Locket trên web và máy tính (Windows, macOS): đăng nhập, đăng ảnh và video, xem lại khoảnh khắc, tải ảnh về, nhắn tin.">
   <meta property="og:image" content="%ORIGIN%/og.png">
@@ -45,5 +45,44 @@
   <p>lockerd không liên kết với Locket. Dùng client không chính thức có thể khiến tài khoản bị hạn chế hoặc khóa.</p>
   <p><a href="/">Đăng nhập lockerd</a> · <a href="https://github.com/KGBRecord/lockerd">Mã nguồn trên GitHub</a></p>
 </main>
+<template id="en">
+<main>
+  <h1>Use Locket on the web and on a computer</h1>
+  <p><a href="/">lockerd</a> is an unofficial, open-source web client for Locket. Open it in a browser on Windows, macOS, Linux, Android or iPhone.</p>
+  <h2>How to log in to Locket on a computer</h2>
+  <ol><li>Open the <a href="/">lockerd login page</a>.</li><li>Enter the email and password of your Locket account.</li><li>Press “Log in”.</li></ol>
+  <h2 id="them-vao-man-hinh">Add lockerd to the Home Screen</h2>
+  <p><strong>Go back to the lockerd tab, then follow the steps below</strong>, so the icon opens the app and not this guide.</p>
+  <h3>iPhone (Safari)</h3>
+  <p>The screenshots come from an iPhone set to Vietnamese; the buttons are in the same places.</p>
+  <ol><li>In Safari, press one of the 2 circled buttons (whichever has Share)<img src="/a2hs/1.jpg?v=2" alt="In Safari, press one of the 2 circled buttons (whichever has Share)" loading="lazy"></li><li>Choose Share<img src="/a2hs/2.jpg?v=2" alt="Choose Share" loading="lazy"></li><li>Press View More<img src="/a2hs/3.jpg?v=2" alt="Press View More" loading="lazy"></li><li>Choose Add to Home Screen<img src="/a2hs/4.jpg?v=2" alt="Choose Add to Home Screen" loading="lazy"></li><li>Press Add<img src="/a2hs/5.jpg?v=2" alt="Press Add" loading="lazy"></li></ol>
+  <h3>Android (Chrome)</h3>
+  <ol><li>Open lockerd in Chrome.</li><li>Press the ⋮ button at the top right.</li><li>Choose “Add to Home screen” and confirm.</li></ol>
+  <h2>What you can do</h2>
+  <ul><li>Post photos and videos, visible only to you by default, or choose friends</li><li>Look back at moments, react, comment</li><li>Download photos and videos</li><li>Chat, manage friends and accounts</li></ul>
+  <h2>Frequently asked questions</h2>
+  <h3>Does Locket have a web version?</h3>
+  <p>Locket does not publish an official web version. lockerd is an unofficial, open-source web client that runs in the browser.</p>
+  <h3>Do I need an emulator to use Locket on a computer?</h3>
+  <p>No. Open lockerd in a browser and log in with your Locket account. There is no need to install BlueStacks or LDPlayer.</p>
+  <h3>What do I log in with?</h3>
+  <p>The email and password of your Locket account. The password is not stored.</p>
+  <h3>Can I post a photo or video to Locket from a computer?</h3>
+  <p>Yes. Choose a file, add a note, choose who sees it and post. Each upload is at most 14 MB.</p>
+  <h3>What are the risks of using lockerd?</h3>
+  <p>lockerd is not affiliated with Locket. Using an unofficial client may get the account restricted or banned.</p>
+  <p><a href="/">Log in to lockerd</a> · <a href="https://github.com/KGBRecord/lockerd">Source code on GitHub</a></p>
+</main>
+</template>
+<script type="module">
+  import { pickLang } from "/i18n.js";
+  // Served in Vietnamese; swapped to the language chosen in the app, else the browser's.
+  if (pickLang(localStorage.getItem("lk:lang"), navigator) === "en") {
+    document.documentElement.lang = "en";
+    document.title = "Locket web: use Locket on a computer, no emulator · lockerd";
+    document.querySelector("main").replaceWith(document.getElementById("en").content);
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+</script>
 </body>
 </html>

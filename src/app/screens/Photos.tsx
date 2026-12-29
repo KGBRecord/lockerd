@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "@lynx-js/react";
 import { api } from "../api";
+import { t } from "../i18n";
 import { defaults, isoDay } from "../dates";
 import { ago, Button, Field, fullName, Head, type Person, type Run } from "../ui";
 import { MomentDetail, momentId, picture, when, type Raw } from "./Moment";
@@ -149,17 +150,17 @@ export function Photos(props: { run: Run }) {
         />
       ) : null}
     <view class={open ? "gone" : "stack"}>
-      <Head title="Khoảnh khắc" />
+      <Head title={t("Khoảnh khắc")} />
       <scroll-view class="swipe" scroll-orientation="horizontal">
       <view class="chips seg">
-        {MODES.map(([id, label]) => <Button key={id} label={label} kind={mode === id ? "on" : ""} onTap={() => switchTo(id)} />)}
+        {MODES.map(([id, label]) => <Button key={id} label={t(label)} kind={mode === id ? "on" : ""} onTap={() => switchTo(id)} />)}
       </view>
       </scroll-view>
       {mode === "all" || mode === "shared" ? (
         <scroll-view class="swipe" scroll-orientation="horizontal">
         <view class="chips">
-          {mode === "all" ? <Button label="Mọi người" kind={user ? "small" : "on small"} onTap={() => history("")} /> : null}
-          {mode === "all" && me ? <Button label="Của tôi" kind={user === me ? "on small" : "small"} onTap={() => (setStart(""), setEnd(""), history(me))} /> : null}
+          {mode === "all" ? <Button label={t("Mọi người")} kind={user ? "small" : "on small"} onTap={() => history("")} /> : null}
+          {mode === "all" && me ? <Button label={t("Của tôi")} kind={user === me ? "on small" : "small"} onTap={() => (setStart(""), setEnd(""), history(me))} /> : null}
           {friends.map((p) => (
             <Button key={p.uid} label={fullName(p)} kind={user === p.uid ? "on small" : "small"} onTap={() => (mode === "all" ? history(p.uid) : shared({ user: p.uid }))} />
           ))}
@@ -168,23 +169,23 @@ export function Photos(props: { run: Run }) {
       ) : null}
       {mode === "all" && me && user === me ? (
         <view class="card bar">
-          <Field label="Từ ngày" type="date" value={start} placeholder="YYYY-MM-DD" onInput={setStart} />
-          <Field label="Đến ngày" type="date" value={end} placeholder="YYYY-MM-DD" onInput={setEnd} />
-          <Button label="Lọc" onTap={() => between(me, start, end)} />
+          <Field label={t("Từ ngày")} type="date" value={start} placeholder="YYYY-MM-DD" onInput={setStart} />
+          <Field label={t("Đến ngày")} type="date" value={end} placeholder="YYYY-MM-DD" onInput={setEnd} />
+          <Button label={t("Lọc")} onTap={() => between(me, start, end)} />
         </view>
       ) : null}
       {mode === "rollcall" ? (
         <view class="card bar">
-          <Field label="Tuần (bỏ trống: tuần này)" value={week} placeholder="1-53" onInput={setWeek} />
-          <Field label="Năm" value={year} placeholder="2026" onInput={setYear} />
-          <Button label="Xem" onTap={() => load(`/api/moments/rollcall?${query({ week: week.trim(), year: year.trim() })}`)} />
+          <Field label={t("Tuần (bỏ trống: tuần này)")} value={week} placeholder="1-53" onInput={setWeek} />
+          <Field label={t("Năm")} value={year} placeholder="2026" onInput={setYear} />
+          <Button label={t("Xem")} onTap={() => load(`/api/moments/rollcall?${query({ week: week.trim(), year: year.trim() })}`)} />
         </view>
       ) : null}
       <view class="grid mosaic">
         {moments.map((m, i) => (
           <view key={momentId(m) || String(i)} id={`shot-${momentId(m)}`} class={`shot ${!viewable && !picture(m) ? "bare" : i % 7 === 0 ? "big" : ""}`}>
             {viewable || picture(m) ? (
-              <view class="shot-open" bindtap={() => viewable && setOpen(m)} {...{ tabindex: 0 }} accessibility-element accessibility-label={`Xem ${m.caption || "khoảnh khắc"}`} accessibility-trait="button" data-button="1">
+              <view class="shot-open" bindtap={() => viewable && setOpen(m)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t("Xem {0}", m.caption || t("khoảnh khắc"))} accessibility-trait="button" data-button="1">
                 <image class="shot-image" mode="aspectFill" src={picture(m)} />
                 {m.video_url ? <text class="shot-badge">▶ Video</text> : null}
               </view>
@@ -193,11 +194,11 @@ export function Photos(props: { run: Run }) {
           </view>
         ))}
       </view>
-      {!moments.length ? <text class="mute">Chưa có gì ở đây.</text> : null}
+      {!moments.length ? <text class="mute">{t("Chưa có gì ở đây.")}</text> : null}
       {/* A new key per page, so a button still on screen reports appearing again. */}
       {next ? (
         <view key={next} binduiappear={more}>
-          <Button label="Xem thêm" onTap={more} />
+          <Button label={t("Xem thêm")} onTap={more} />
         </view>
       ) : null}
     </view>

@@ -1,6 +1,7 @@
 import { useState } from "@lynx-js/react";
 import { api } from "../api";
-import { Button, Field, type Run } from "../ui";
+import { t } from "../i18n";
+import { Button, Field, LangPicker, type Run } from "../ui";
 
 export function Login(props: { run: Run; onIn: () => void; add?: boolean }) {
   const [email, setEmail] = useState("");
@@ -18,10 +19,11 @@ export function Login(props: { run: Run; onIn: () => void; add?: boolean }) {
   return (
     <view class={`card ${props.add ? "" : "login"}`}>
       {props.add ? null : <text class="brand">● lockerd</text>}
-      <text class="mute">{props.add ? "Đăng nhập thêm một tài khoản Locket." : "Đăng nhập bằng tài khoản Locket."}</text>
-      <Field label="Email" type="email" placeholder="ban@example.com" onInput={setEmail} />
-      <Field label="Mật khẩu" type="password" placeholder="Mật khẩu Locket" onInput={setPassword} />
-      <Button label={props.add ? "Thêm tài khoản" : "Đăng nhập"} kind="primary" onTap={submit} />
+      <text class="mute">{t(props.add ? "Đăng nhập thêm một tài khoản Locket." : "Đăng nhập bằng tài khoản Locket.")}</text>
+      <Field label="Email" type="email" placeholder={t("ban@example.com")} onInput={setEmail} />
+      <Field label={t("Mật khẩu")} type="password" placeholder={t("Mật khẩu Locket")} onInput={setPassword} />
+      <Button label={t(props.add ? "Thêm tài khoản" : "Đăng nhập")} kind="primary" onTap={submit} />
+      {props.add ? null : <LangPicker />}
       {props.add ? null : <lk-repo />}
     </view>
   );
