@@ -56,12 +56,18 @@ customElements.define("lk-photo", class extends HTMLElement {
       .adjust{display:grid;gap:4px;margin-top:10px;font:13px "Be Vietnam Pro",system-ui;color:#98a0bb} .adjust div{display:flex;gap:8px} .adjust div button{flex:1;border:1px solid #2a2f45;background:#151826}
       .adjust label{display:grid;grid-template-columns:90px 1fr;place-items:center stretch;min-height:44px;aspect-ratio:auto;overflow:visible;border:0;border-radius:0;background:none;text-align:left;color:inherit;font:inherit} .adjust input{width:100%;min-height:44px;margin:0;accent-color:var(--lk-accent,#f3d98b)}
       :host(.compact) .adjust,:host(.round) .adjust{display:none}
+      .shoot{display:none;width:100%;margin-top:10px;border:1px solid #2a2f45;background:#151826} @media (pointer:coarse){.shoot{display:block}} :host(.compact) .shoot,:host(.round) .shoot{display:none}
     </style><label><span style="padding-bottom:var(--lk-pad,0px)"><b>Chọn ảnh</b><i style="display:var(--lk-hint,inline);font-style:normal"><br>hoặc kéo thả vào đây</i></span><input type="file" accept="image/*,.heic,.heif" aria-label="Chọn ảnh"></label>
     <div class="edit" hidden><canvas tabindex="0" role="img" aria-label="Khung cắt ảnh: kéo hoặc dùng phím mũi tên để chỉnh"></canvas><div class="tools"><input type="range" min="1" max="4" step="0.01" aria-label="Phóng to"><button type="button">Đổi ảnh</button><button type="button" class="drop">Bỏ ảnh</button></div>
     <div class="adjust"><div><button type="button" data-turn="rotate">Xoay</button><button type="button" data-turn="flip">Lật</button><button type="button" data-turn="reset">Đặt lại</button></div>
-    ${[["light", "Sáng"], ["contrast", "Tương phản"], ["color", "Màu"]].map(([name, text]) => `<label>${text}<input type="range" data-tone="${name}" min="0.5" max="1.5" step="0.05" value="1"></label>`).join("")}</div></div>`;
+    ${[["light", "Sáng"], ["contrast", "Tương phản"], ["color", "Màu"]].map(([name, text]) => `<label>${text}<input type="range" data-tone="${name}" min="0.5" max="1.5" step="0.05" value="1"></label>`).join("")}</div></div>
+    <button type="button" class="shoot">Chụp ảnh</button><input type="file" class="camera" accept="image/*" capture="environment" hidden>`;
     const input = this.shadowRoot.querySelector("input[type=file]");
     input.onchange = () => input.files[0] && this.pick(input.files[0]);
+    // capture opens the phone's own camera, so the photo keeps its full quality.
+    const camera = this.shadowRoot.querySelector(".camera");
+    camera.onchange = () => camera.files[0] && this.pick(camera.files[0]);
+    this.shadowRoot.querySelector(".shoot").onclick = () => ((camera.value = ""), camera.click());
     for (const type of ["dragenter", "dragleave", "drop"]) input.addEventListener(type, () => input.parentElement.classList.toggle("over", type === "dragenter"));
     this.shadowRoot.querySelector("button").onclick = () => ((input.value = ""), input.click());
     this.shadowRoot.querySelector(".drop").onclick = () => {
