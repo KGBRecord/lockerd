@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from "@lynx-js/react";
+import { call } from "./api";
+import { day, lang } from "./i18n";
 
 export type Person = { uid: string; first_name?: string; last_name?: string; username?: string; email?: string; profile_picture_url?: string };
 export type Moment = { id?: string; image_url: string; video_url?: string; caption?: string };
@@ -13,8 +15,7 @@ export function ago(value: string | number | Date | null | undefined) {
   if (Number.isNaN(date.getTime())) return "";
   const time = `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
   if (date.toDateString() === new Date().toDateString()) return time;
-  const day = `${date.getDate()}/${date.getMonth() + 1}`;
-  return date.getFullYear() === new Date().getFullYear() ? `${day} ${time}` : `${day}/${date.getFullYear()}`;
+  return date.getFullYear() === new Date().getFullYear() ? `${day(date)} ${time}` : day(date, true);
 }
 
 export function Button(props: { label: string; onTap: () => void; kind?: string }) {
@@ -73,6 +74,17 @@ export function Row(props: { person: Person; action?: string; onAction?: () => v
       <text class="grow">{fullName(props.person)}</text>
       {props.action && props.onAction ? <Button label={props.action} onTap={props.onAction} /> : null}
       {props.children}
+    </view>
+  );
+}
+
+// Each name is in its own language, so it is never translated.
+export function LangPicker() {
+  return (
+    <view class="chips">
+      {[["vi", "VI"], ["en", "EN"]].map(([id, label]) => (
+        <Button key={id} label={label!} kind={lang() === id ? "on small" : "small"} onTap={() => { "background only"; call("lang", { lang: id }); }} />
+      ))}
     </view>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "@lynx-js/react";
 import { api, call } from "../api";
+import { day, t } from "../i18n";
 import { Button, Field, fullName, type Person, type Run } from "../ui";
 
 // Raw moments differ by source: history and feed use user_uid, getLatest returns canonical_uid and user.
@@ -12,7 +13,7 @@ export function when(m: Raw) {
   const value = m.created_at || m.date?._seconds || m.date;
   if (!value || typeof value === "object") return "";
   const date = new Date(/^\d+$/.test(String(value)) ? Number(value) * 1000 : value);
-  return Number.isNaN(date.getTime()) ? "" : `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
+  return Number.isNaN(date.getTime()) ? "" : `${day(date, true)} ${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
 const REACTIONS = ["❤️", "💛", "🔥", "😍", "😂", "😘"];
@@ -61,7 +62,7 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
   };
   const remove = async () => {
     "background only";
-    if (!(await call("confirm", { text: "Xóa khoảnh khắc này? Không thể hoàn tác.", ok: "Xóa" }))) return;
+    if (!(await call("confirm", { text: t("Xóa khoảnh khắc này? Không thể hoàn tác."), ok: t("Xóa") }))) return;
     props.run(async () => {
       await api("/api/moments/delete", { id });
       props.onDeleted();
@@ -70,31 +71,31 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
 
   return (
     <view class="stack detail">
-      <Button label="‹ Quay lại" kind="back" onTap={props.onClose} />
+      <Button label={t("‹ Quay lại")} kind="back" onTap={props.onClose} />
       <view class="detail-body">
       <view class="detail-media">
-      {m.video_url ? <lk-player class="frame" src={m.video_url} poster={picture(m)} /> : <image class="shot-image frame" mode="aspectFill" src={picture(m)} accessibility-label={m.caption || "Khoảnh khắc"} />}
-      <Button label="Tải về" onTap={save} />
+      {m.video_url ? <lk-player class="frame" src={m.video_url} poster={picture(m)} /> : <image class="shot-image frame" mode="aspectFill" src={picture(m)} accessibility-label={m.caption || t("Khoảnh khắc")} />}
+      <Button label={t("Tải về")} onTap={save} />
       </view>
       <view class="detail-side">
       {m.caption ? <text class="h2">{m.caption}</text> : null}
-      <text class="mute">{[props.mine ? "Của bạn" : name(owner), when(m)].filter(Boolean).join(" · ")}</text>
+      <text class="mute">{[props.mine ? t("Của bạn") : name(owner), when(m)].filter(Boolean).join(" · ")}</text>
       {props.mine ? (
         <view class="card">
-          <Button label="Ai đã xem" onTap={loadViews} />
-          {views ? <text class="h2">{`${views.count ?? views.moment_views?.length ?? 0} lượt xem`}</text> : null}
+          <Button label={t("Ai đã xem")} onTap={loadViews} />
+          {views ? <text class="h2">{t("{0} lượt xem", views.count ?? views.moment_views?.length ?? 0)}</text> : null}
           {(views?.moment_views ?? []).map((v: Raw, i: number) => <text key={i} class="mute">{name(v.user ?? v.user_uid ?? v.uid ?? "")}</text>)}
           {(views?.reactions ?? []).map((r: Raw, i: number) => <text key={`r${i}`}>{`${r.emoji} ${name(r.sender)}`}</text>)}
-          <Button label="Xóa khoảnh khắc" onTap={remove} />
+          <Button label={t("Xóa khoảnh khắc")} onTap={remove} />
         </view>
       ) : (
         <view class="card">
           <view class="chips reactions">
             {REACTIONS.map((emoji) => <Button key={emoji} label={emoji} onTap={() => act("react", { reaction: emoji }, "Đã thả cảm xúc.")} />)}
           </view>
-          <Field key={round} label="Trả lời riêng người đăng" placeholder="Viết gì đó" onInput={setComment} />
-          <Button label="Gửi bình luận" kind="primary" onTap={send} />
-          <Button label="Đánh dấu đã xem" onTap={() => act("viewed", {}, "Đã đánh dấu.")} />
+          <Field key={round} label={t("Trả lời riêng người đăng")} placeholder={t("Viết gì đó")} onInput={setComment} />
+          <Button label={t("Gửi bình luận")} kind="primary" onTap={send} />
+          <Button label={t("Đánh dấu đã xem")} onTap={() => act("viewed", {}, "Đã đánh dấu.")} />
         </view>
       )}
       </view>
