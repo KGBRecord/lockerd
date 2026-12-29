@@ -33,17 +33,22 @@ export function Photos(props: { run: Run }) {
   const [year, setYear] = useState(() => defaults().year);
   const [open, setOpen] = useState<Raw | null>(null);
   const latest = useRef(0);
+  const asked = useRef("");
   const seen = useRef("");
 
   const load = (path: string, more = false) => {
     "background only";
     if (!more) {
+      asked.current = "";
       setMoments([]);
       setNext(null);
     }
     const request = ++latest.current;
     props.run(async () => {
-      const data = await api(path);
+      const data = await api(path).catch((e) => {
+        asked.current = ""; // the button can ask again
+        throw e;
+      });
       if (request !== latest.current) return; // a slow reply for a tab already left
       const list: Raw[] = data.moments ?? listIn(data.data);
       setMoments((old) => (more ? [...old, ...list] : list));
@@ -54,6 +59,13 @@ export function Photos(props: { run: Run }) {
     "background only";
     setUser(uid);
     load(`/api/moments?${query({ user: uid, page })}`, Boolean(page));
+  };
+  // Scrolling to the button and tapping it may both ask; each page is read once.
+  const more = () => {
+    "background only";
+    if (!next || asked.current === next) return;
+    asked.current = next;
+    history(user, next);
   };
   // The history feed has no date filter, so read back until the start date and filter here.
   // ponytail: stops after 2000 photos; move to a Firestore date query if anyone has more.
@@ -182,7 +194,12 @@ export function Photos(props: { run: Run }) {
         ))}
       </view>
       {!moments.length ? <text class="mute">Chưa có gì ở đây.</text> : null}
-      {next ? <Button label="Xem thêm" onTap={() => history(user, next)} /> : null}
+      {/* A new key per page, so a button still on screen reports appearing again. */}
+      {next ? (
+        <view key={next} binduiappear={more}>
+          <Button label="Xem thêm" onTap={more} />
+        </view>
+      ) : null}
     </view>
     </view>
   );
