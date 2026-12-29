@@ -12,8 +12,15 @@ customElements.define("lk-repo", class extends HTMLElement {
   connectedCallback() {
     if (this.shadowRoot) return;
     this.attachShadow({ mode: "open" }).innerHTML = `<style>
-      :host{display:flex;flex-direction:column;gap:8px} a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;border:1px solid #2a2f45;border-radius:14px;background:#151826;color:#eef0f7;text-decoration:none;font:600 14px "Be Vietnam Pro",system-ui;transition:border-color .2s,color .2s} a:hover{border-color:var(--lk-accent,#f3d98b);color:var(--lk-accent,#f3d98b)} a:focus-visible{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:2px}
+      :host{display:flex;gap:8px} a{flex:1;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 10px;border:1px solid #2a2f45;border-radius:14px;background:#151826;color:#eef0f7;text-decoration:none;font:600 14px "Be Vietnam Pro",system-ui;transition:border-color .2s,color .2s} a:hover{border-color:var(--lk-accent,#f3d98b);color:var(--lk-accent,#f3d98b)} a:focus-visible{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:2px} :host{flex-wrap:wrap} small{width:100%;text-align:right;color:var(--lk-accent,#f3d98b);font:600 13px/1.4 "Be Vietnam Pro",system-ui} small b{display:block;padding-right:22%;font-size:22px;animation:point 1s ease-in-out infinite alternate} :host([class]) small{display:none} @keyframes point{to{translate:0 5px}} @media (prefers-reduced-motion:reduce){small b{animation:none}}
     </style><a href="https://github.com/KGBRecord/lockerd" target="_blank" rel="noopener noreferrer" aria-label="Mã nguồn trên GitHub"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a><a href="/huong-dan" target="_blank">Hướng dẫn</a>`;
+    // iOS has no install prompt: point at the guide until it has been opened once.
+    if (!/iPhone/.test(navigator.userAgent) || navigator.standalone || localStorage.getItem("lk:a2hs")) return;
+    const guide = this.shadowRoot.querySelector('a[href="/huong-dan"]');
+    const hint = document.createElement("small");
+    hint.innerHTML = `Thêm vào màn hình chính? Xem ở đây<b aria-hidden="true">↓</b>`;
+    this.shadowRoot.querySelector("a").before(hint);
+    guide.addEventListener("click", () => (localStorage.setItem("lk:a2hs", "1"), hint.remove()));
   }
 });
 
@@ -356,23 +363,12 @@ const handlers = {
 
 // Our own confirmation: the browser's confirm() shows the site address and ignores the app's look.
 // <dialog> still gives focus trapping and Escape.
-function ask(text, ok = "Đồng ý", steps = []) {
+function ask(text, ok = "Đồng ý") {
   const box = document.createElement("dialog");
   box.className = "ask";
   box.setAttribute("aria-label", text);
   box.innerHTML = `<div><p></p><button type="button" value="ok"></button><button type="button" value="" autofocus>Để sau</button></div>`;
   box.querySelector("p").textContent = text;
-  if (steps.length) {
-    const list = document.createElement("ol");
-    list.tabIndex = 0; // keyboard scrolling
-    steps.forEach((step, i) => {
-      const item = document.createElement("li");
-      const shot = Object.assign(document.createElement("img"), { src: `/a2hs/${i + 1}.jpg?v=2`, alt: "" }); // the text above it says the same
-      item.append(step, shot);
-      list.append(item);
-    });
-    box.querySelector("p").after(list);
-  }
   box.querySelector("button").textContent = ok;
   // Lynx cancels the default of every click, so a <form method="dialog"> would never close.
   box.onclick = ({ target }) => (target === box ? box.close("") : target.matches("button") && box.close(target.value));
@@ -380,11 +376,6 @@ function ask(text, ok = "Đồng ý", steps = []) {
   box.showModal();
   return new Promise((done) => (box.onclose = () => (box.remove(), done(box.returnValue === "ok"))));
 }
-
-// iOS has no install prompt, so say where the button is. Only Safari that is not already the home screen app.
-// ponytail: iPhone wording only; iPad puts Share in the top bar, add its own text if anyone asks.
-if (/iPhone/.test(navigator.userAgent) && !navigator.standalone && !localStorage.getItem("lk:a2hs") && !sessionStorage.getItem("lk:a2hs"))
-  ask("Thêm lockerd vào Màn hình chính", "Đã hiểu", ["Trong Safari, bấm 1 trong 2 nút khoanh đỏ (nút nào có Chia sẻ)", "Chọn Chia sẻ", "Bấm Xem thêm", "Chọn Thêm vào Màn hình chính", "Bấm Thêm"]).then((ok) => (ok ? localStorage : sessionStorage).setItem("lk:a2hs", "1"));
 
 const view = document.createElement("lynx-view");
 
