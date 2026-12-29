@@ -27,11 +27,13 @@ const version = async () => Bun.hash((await Promise.all(["src/web/host.js", "src
 const page = (path: string) => async () => {
   const html = await Bun.file(new URL(path, root)).text();
   const v = await version();
-  return text(html.replace('src="/host.js"', `src="/host.js?v=${v}"`).replace('from "/i18n.js"', `from "/i18n.js?v=${v}"`).replaceAll("%ORIGIN%", site()).replaceAll("%ROBOTS%", site() ? "index, follow, max-image-preview:large" : "noindex"), "text/html");
+  return text(html.replace('src="/host.js"', `src="/host.js?v=${v}"`).replaceAll("%ORIGIN%", site()).replaceAll("%ROBOTS%", site() ? "index, follow, max-image-preview:large" : "noindex"), "text/html");
 };
 const robots = () => text(site() ? `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${site()}/sitemap.xml\n` : "User-agent: *\nDisallow: /\n", "text/plain");
 const sitemap = () =>
-  site() ? text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site()}/</loc></url><url><loc>${site()}/guide</loc></url></urlset>\n`, "application/xml") : fail(404, "Not found");
+  site() ? text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site()}/</loc></url></urlset>\n`, "application/xml") : fail(404, "Not found");
+
+const home = () => new Response(null, { status: 301, headers: { location: "/" } });
 
 export const server = Bun.serve({
   // Containers set HOST=0.0.0.0 and publish the port on loopback only.
@@ -43,9 +45,9 @@ export const server = Bun.serve({
   error: () => fail(500, "Lỗi máy chủ"),
   routes: {
     "/": page("src/web/index.html"),
-    "/guide": page("src/web/guide.html"),
-    // The guide's first address, already known to search engines.
-    "/huong-dan": () => new Response(null, { status: 301, headers: { location: "/guide" } }),
+    // The guide is a popup on the home page now; search engines still know its old addresses.
+    "/guide": home,
+    "/huong-dan": home,
     "/robots.txt": robots,
     "/sitemap.xml": sitemap,
     "/og.png": file("src/web/og.png"),
