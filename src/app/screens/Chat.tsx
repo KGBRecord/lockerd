@@ -21,6 +21,9 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   const [pending, setPending] = useState<{ key: number; to: Target; text: string }[]>([]);
   const sent = useRef(0);
   const typed = useRef("");
+  const loads = useRef(0);
+  const shown = useRef(0);
+  const polling = useRef(false);
   const [moments, setMoments] = useState<MomentEntry[] | null>(null);
   const [menu, setMenu] = useState(0); // remounting the Fold closes it
   const current = useRef<Target | null>(null);
@@ -40,12 +43,15 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     const key = to.peer ?? to.conversation ?? "";
     const seen = source ? undefined : (lastThread(key) as Shown[] | undefined);
     if (seen) setMessages(seen);
+    const turn = ++loads.current;
     const list = (await api(`/api/chat/messages?${query(to, source)}`)) as Shown[];
     if (!source) saveThread(key, list);
-    if (current.current !== to) return; // another chat was opened meanwhile
+    if (current.current !== to || turn < shown.current) return; // another chat, or a later read won
+    shown.current = turn;
     // A chat opened from the friend list learns its conversation id from its first message.
     to.conversation ??= list[0]?.conversation_id ?? null;
-    setMessages(list);
+    // Unchanged means no re-render, so polling does not pull a reader down to the newest message.
+    setMessages((old) => (JSON.stringify(old) === JSON.stringify(list) ? old : list));
   };
 
   useEffect(() => {
@@ -71,7 +77,9 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   // The socket payload is undocumented, so any event just means "reload this chat".
   useLynxGlobalEventListener("chat", () => {
     "background only";
-    if (current.current) load(current.current).catch(() => {});
+    if (!current.current || polling.current) return; // slow reads must not pile up
+    polling.current = true;
+    load(current.current).catch(() => {}).then(() => (polling.current = false));
   });
 
   const open = (peer: string | null, conversation: string | null) => {

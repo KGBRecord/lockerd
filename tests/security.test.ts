@@ -1,7 +1,7 @@
 import { afterAll, expect, spyOn, test } from "bun:test";
 import { LocketClient } from "locket.js";
 import { createClient } from "../src/server/locket";
-import { IDLE_MS, safeMessage, sessions, trackFetch } from "../src/server/guard";
+import { allPages, IDLE_MS, safeMessage, sessions, trackFetch } from "../src/server/guard";
 import { accountRoutes, LOGIN_LIMIT } from "../src/server/routes/account";
 import { friendsRoutes } from "../src/server/routes/friends";
 import { chatRoutes } from "../src/server/routes/chat";
@@ -68,4 +68,15 @@ test("repeated failed logins are throttled and do not echo secrets", async () =>
   expect((await attempt()).status).toBe(429);
   expect(login).toHaveBeenCalledTimes(LOGIN_LIMIT);
   expect(safeMessage(new Error("bad eyJa.eyJb.c"))).toBe("bad ***");
+});
+
+test("a chat list longer than one page is read to the end", async () => {
+  const asked: string[] = [];
+  const read = allPages((async (url: string) => {
+    asked.push(url);
+    return Response.json(url.includes("pageToken=t2") ? { documents: [2] } : { documents: [1], nextPageToken: "t2" });
+  }) as typeof fetch);
+  const res = await read("https://firestore.googleapis.com/v1/projects/p/databases/(default)/documents/conversations/c1/messages");
+  expect(await res.json()).toEqual({ documents: [1, 2] });
+  expect(asked).toHaveLength(2);
 });

@@ -125,7 +125,27 @@ export const trackFetch = (base: typeof fetch) =>
       throw e;
     }
   }, base) as typeof fetch;
-globalThis.fetch = trackFetch(globalThis.fetch);
+// locket.js reads one page of a chat. Firestore orders pages by document id, not by time, so new
+// messages can sit on a later page.
+// ponytail: reads the whole thread each time, at most 40 pages; keep a cursor if threads get huge.
+const chatList = /^https:\/\/firestore\.googleapis\.com\/.*\/documents\/(users\/[^/?]+\/conversations|conversations\/[^/?]+\/messages)$/;
+export const allPages = (base: typeof fetch) =>
+  Object.assign(async (...args: Parameters<typeof fetch>) => {
+    const url = String(args[0] instanceof Request ? args[0].url : args[0]);
+    if (!chatList.test(url) || (args[1]?.method ?? "GET") !== "GET") return base(...args);
+    const documents: unknown[] = [];
+    let token = "";
+    for (let page = 0; page < 40; page++) {
+      const res = await base(`${url}?pageSize=300${token && `&pageToken=${encodeURIComponent(token)}`}`, args[1]);
+      if (!res.ok) return res;
+      const data = (await res.json()) as { documents?: unknown[]; nextPageToken?: string };
+      documents.push(...(data.documents ?? []));
+      token = data.nextPageToken ?? "";
+      if (!token) break;
+    }
+    return Response.json({ documents });
+  }, base) as typeof fetch;
+globalThis.fetch = trackFetch(allPages(globalThis.fetch));
 
 export function guard(handler: (req: Bun.BunRequest, client: LocketClient) => Promise<Response>) {
   return async (req: Bun.BunRequest) => {
