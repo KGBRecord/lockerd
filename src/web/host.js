@@ -380,7 +380,7 @@ const handlers = {
   listen: ({ peer }) => {
     live?.close();
     live = new EventSource(`/api/chat/stream?peer=${encodeURIComponent(peer)}`);
-    live.onopen = live.onmessage = () => view.sendGlobalEvent("chat", []);
+    live.onopen = live.onmessage = () => document.hidden || view.sendGlobalEvent("chat", []); // a hidden page reads nothing, so it sends no receipt
     // Locket's socket can stay silent, so also look every few seconds while the page is on screen.
     clearInterval(poll);
     poll = setInterval(() => document.hidden || view.sendGlobalEvent("chat", []), 4000);

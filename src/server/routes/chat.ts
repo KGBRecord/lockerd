@@ -1,3 +1,4 @@
+import { getSeen } from "../lang";
 import { ChatModule, type LocketClient } from "locket.js";
 import { fail, guard, live, readJson, sid } from "../guard";
 
@@ -116,11 +117,13 @@ export const chatRoutes = {
     if (!isId(conversation) || !isId(message)) return bad();
     return ok(await chat.removeReaction(conversation, message));
   }),
-  "/api/chat/read": write(async ({ conversation, peer, receipt }, chat) => {
+  "/api/chat/read": write(async ({ conversation, peer, receipt }, chat, client) => {
     if (!conversation && !peer) return bad();
     if ((conversation !== undefined && !isId(conversation)) || (peer !== undefined && !isId(peer))) return bad();
-    if (receipt !== "yes" && receipt !== "no") return bad();
-    return ok(await chat.markAsRead({ conversationUid: conversation ?? null, otherUserId: peer ?? null, sendReadReceipt: receipt === "yes" }));
+    if (receipt !== "yes" && receipt !== "no" && receipt !== "auto") return bad();
+    // "auto" is a chat being opened: the account's switch decides, so turning it off reaches every device.
+    if (receipt === "auto" && !getSeen(client.session.uid!)) return ok(null);
+    return ok(await chat.markAsRead({ conversationUid: conversation ?? null, otherUserId: peer ?? null, sendReadReceipt: receipt !== "no" }));
   }),
   // Session memory only, nothing is sent. The sender is always the logged-in user.
   "/api/chat/record": write(async ({ conversation, peer, text }, chat, client) => {

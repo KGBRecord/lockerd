@@ -12,6 +12,7 @@ function db() {
   if (folder) mkdirSync(folder, { recursive: true, mode: 0o700 });
   const next = new Database(path, { create: true });
   next.run("CREATE TABLE IF NOT EXISTS account_lang (uid TEXT PRIMARY KEY, lang TEXT NOT NULL CHECK (lang IN ('vi', 'en')))");
+  next.run("CREATE TABLE IF NOT EXISTS account_seen (uid TEXT PRIMARY KEY, seen INTEGER NOT NULL CHECK (seen IN (0, 1)))");
   opened?.db.close();
   opened = { path, db: next };
   return next;
@@ -19,3 +20,7 @@ function db() {
 
 export const getLang = (uid: string) => db().query<{ lang: Lang }, [string]>("SELECT lang FROM account_lang WHERE uid = ?").get(uid)?.lang ?? null;
 export const setLang = (uid: string, lang: Lang) => void db().run("INSERT INTO account_lang (uid, lang) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET lang = excluded.lang", [uid, lang]);
+
+// Whether opening a chat tells the other side it was read. Off until the account turns it on.
+export const getSeen = (uid: string) => db().query<{ seen: number }, [string]>("SELECT seen FROM account_seen WHERE uid = ?").get(uid)?.seen === 1;
+export const setSeen = (uid: string, on: boolean) => void db().run("INSERT INTO account_seen (uid, seen) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET seen = excluded.seen", [uid, Number(on)]);

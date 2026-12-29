@@ -94,6 +94,7 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
       )}
       <Search run={props.run} />
       <Display />
+      <Receipts run={props.run} />
       <Section title={t("Ngôn ngữ")}>
         <LangPicker />
       </Section>
@@ -140,6 +141,27 @@ function Display() {
       <view class="chips">{COLUMNS.map(([id, label]) => <Button key={id} label={t(label)} kind={look.columns === id ? "on small" : "small"} onTap={() => pick({ ...look, columns: id })} />)}</view>
       <text class="mute">{t("Màu nhấn")}</text>
       <view class="chips">{ACCENTS.map(([id, label]) => <Button key={label} label={t(label)} kind={look.accent === id ? "on small" : "small"} onTap={() => pick({ ...look, accent: id })} />)}</view>
+    </Section>
+  );
+}
+
+// One switch for every chat: whether opening it tells the sender. Off by default, a receipt cannot be taken back.
+function Receipts(props: { run: Run }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => { props.run(async () => setOn((await api("/api/me/seen")).on)); }, []);
+  const toggle = () => {
+    "background only";
+    props.run(async () => {
+      await api("/api/me/seen", { on: on ? "no" : "yes" });
+      setOn(!on);
+    });
+  };
+  return (
+    <Section title={t("Đã xem")}>
+      <view class={`seen ${on ? "on" : ""}`} bindtap={toggle} {...{ tabindex: 0 }} accessibility-element accessibility-label={`${t("Gửi “đã xem”")}: ${t(on ? "Bật" : "Tắt")}`} accessibility-trait="button" data-button="1">
+        <text class="grow">{t("Gửi “đã xem”")}</text>
+        <view class="track"><view class="knob" /></view>
+      </view>
     </Section>
   );
 }
