@@ -3,7 +3,7 @@ import { version } from "../../../node_modules/locket.js/package.json";
 import { createClient } from "../locket";
 import { isUid, isUsername } from "./friends";
 import { end, expired, fail, foreign, guard, live, MAX_MS, publicHost, readJson, resume, safeMessage, sessions, setting, sid, touch } from "../guard";
-import { getLang, setLang } from "../lang";
+import { getLang, getSeen, setLang, setSeen } from "../lang";
 import { prune } from "../store";
 
 // ponytail: one counter for everyone, so someone who knows an allowed email can stall its login;
@@ -140,6 +140,15 @@ export const accountRoutes = {
       const lang = (await readJson(req))?.lang;
       if (lang !== "vi" && lang !== "en") return fail(400, "Yêu cầu không hợp lệ");
       setLang(client.session.uid!, lang);
+      return ok();
+    }),
+  },
+  "/api/me/seen": {
+    GET: guard(async (_req, client) => Response.json({ on: getSeen(client.session.uid!) })),
+    POST: guard(async (req, client) => {
+      const on = (await readJson(req))?.on as unknown;
+      if (on !== "yes" && on !== "no") return fail(400, "Yêu cầu không hợp lệ");
+      setSeen(client.session.uid!, on === "yes");
       return ok();
     }),
   },

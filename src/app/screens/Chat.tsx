@@ -5,7 +5,7 @@ import { t } from "../i18n";
 import { ago, Button, Field, Fold, fullName, Head, type Person, type Run } from "../ui";
 
 type Shown = Message & { reply?: { thumbnail: string | null; deleted: boolean } };
-type Target = { peer: string | null; conversation: string | null };
+type Target = { peer: string | null; conversation: string | null; quiet?: boolean };
 
 const query = (t: Target, source: string) =>
   [t.conversation && `conversation=${encodeURIComponent(t.conversation)}`, t.peer && `peer=${encodeURIComponent(t.peer)}`, source && `source=${source}`].filter(Boolean).join("&");
@@ -28,6 +28,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   const [moments, setMoments] = useState<MomentEntry[] | null>(null);
   const [menu, setMenu] = useState(0); // remounting the Fold closes it
   const current = useRef<Target | null>(null);
+  const acked = useRef("");
 
   const nameOf = (uid: string | null) => {
     const person = people.find((p) => p.uid === uid);
@@ -37,6 +38,18 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
   const loadList = async () => {
     "background only";
     setConversations(await api("/api/chat/conversations"));
+  };
+
+  // Tells the server a chat was looked at; the account's switch in Settings decides about the receipt.
+  const ack = (to: Target, list: Shown[]) => {
+    "background only";
+    const last = [...list].reverse().find((m) => !m.is_me)?.message_id;
+    // A chat that opened by itself was not looked at yet.
+    if (to.quiet || !last || last === acked.current) return;
+    acked.current = last;
+    api("/api/chat/read", { receipt: "auto", conversation: to.conversation ?? undefined, peer: to.peer ?? undefined })
+      .then(loadList)
+      .catch(() => (acked.current = ""));
   };
 
   const load = async (to: Target, source = "") => {
@@ -53,6 +66,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     to.conversation ??= list[0]?.conversation_id ?? null;
     // Unchanged means no re-render, so polling does not pull a reader down to the newest message.
     setMessages((old) => (JSON.stringify(old) === JSON.stringify(list) ? old : list));
+    if (!source) ack(to, list);
   };
 
   useEffect(() => {
@@ -66,7 +80,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
       if (props.peer) return open(props.peer, list.find((x) => x.peer_uid === props.peer)?.conversation_id ?? null);
       // Two panes: show the newest chat instead of an empty one. Reading sends no receipt.
       const newest = [...list].sort((a, b) => String(b.latest_message.timestamp ?? "").localeCompare(String(a.latest_message.timestamp ?? "")))[0];
-      if (props.wide && newest) open(newest.peer_uid, newest.conversation_id);
+      if (props.wide && newest) open(newest.peer_uid, newest.conversation_id, true);
     });
     return () => {
       "background only";
@@ -83,9 +97,9 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
     load(current.current).catch(() => {}).then(() => (polling.current = false));
   });
 
-  const open = (peer: string | null, conversation: string | null) => {
+  const open = (peer: string | null, conversation: string | null, quiet = false) => {
     "background only";
-    const to = { peer, conversation };
+    const to: Target = { peer, conversation, quiet };
     current.current = to;
     setTarget(to);
     setMessages([]);

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { getLang } from "../src/server/lang";
 import { sessions, touch } from "../src/server/guard";
 import { accountRoutes } from "../src/server/routes/account";
+import { getSeen, setSeen } from "../src/server/lang";
 import { en, pickLang, say, tr } from "../src/web/i18n.js";
 
 const VI = /[À-ỹĐđ]/;
@@ -71,4 +72,12 @@ test("an account keeps its own language on disk, and only its own session writes
     sessions.delete("sid-two");
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+test("read receipts stay off until that account turns them on", () => {
+  expect(getSeen("seen-a")).toBe(false);
+  setSeen("seen-a", true);
+  expect([getSeen("seen-a"), getSeen("seen-b")]).toEqual([true, false]);
+  setSeen("seen-a", false);
+  expect(getSeen("seen-a")).toBe(false);
 });
