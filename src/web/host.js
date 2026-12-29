@@ -5,6 +5,7 @@ let photo = null;
 let video = null;
 let cut = null; // where the square sits in a video that is not square
 let live = null;
+let poll;
 const pickers = new Set();
 
 customElements.define("lk-repo", class extends HTMLElement {
@@ -335,9 +336,13 @@ const handlers = {
     live?.close();
     live = new EventSource(`/api/chat/stream?peer=${encodeURIComponent(peer)}`);
     live.onopen = live.onmessage = () => view.sendGlobalEvent("chat", []);
+    // Locket's socket can stay silent, so also look every few seconds while the page is on screen.
+    clearInterval(poll);
+    poll = setInterval(() => document.hidden || view.sendGlobalEvent("chat", []), 4000);
     return true;
   },
   unlisten: () => {
+    clearInterval(poll);
     live?.close();
     return true;
   },
