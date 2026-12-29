@@ -6,6 +6,7 @@ declare module "@lynx-js/types" {
     "lk-photo": { class?: string; key?: string };
     "lk-video": { class?: string; key?: string };
     "lk-repo": { class?: string };
+    "lk-date": { label: string; value: string };
     "lk-player": { class?: string; src: string; poster?: string };
   }
 }
