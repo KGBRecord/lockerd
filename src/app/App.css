@@ -287,7 +287,7 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 
 .wide .people-main > .h2 { display: none; }
 .wide .people-side { border-radius: 32px; }
-.wide .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.wide .cards { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
 .wide .pc { flex-direction: column; flex-wrap: nowrap; gap: 12px; padding: 24px 16px 16px; border-radius: 28px; background-color: #11131d; }
 .wide .pc .avatar { width: 84px; height: 84px; border-radius: 42px; }
 .wide .pc .pc-name { flex: none; width: 100%; min-width: 0; align-items: center; }
@@ -333,7 +333,7 @@ page { background-color: #0d0f17; color: #eef0f7; font-family: "Be Vietnam Pro",
 .bar.keep .field { flex: 1 0 100%; }
 .bar.keep .btn { flex: 1; min-height: 44px; }
 /* English labels are longer: two friend actions per row. */
-.app.wide.en .pc .three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.app.wide .pc .three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Phone tab bar: a floating card, icon over label. */
 .app:not(.wide) .nav { margin: 0 20px max(10px, calc(var(--lk-safe, 0px) - 14px)); padding: 6px; border: 1px solid #262b40; border-radius: 36px; background-color: #151826; }
