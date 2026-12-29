@@ -107,9 +107,9 @@ export function App() {
           {TABS.map(([id, label]) => (
             <view key={id} class={`btn tab ${tab === id ? "on" : ""}`} bindtap={() => go(id)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t(label)} accessibility-trait="button" data-button="1">
               {wide && tab === id ? <view class="tab-mark" /> : null}
-              {wide ? <svg class="tab-icon" content={icon(ICONS[id], tab === id ? "#f3d98b" : "#98a0bb")} /> : null}
+              {<svg class="tab-icon" content={icon(ICONS[id], tab === id ? "#f3d98b" : "#98a0bb")} />}
               <text class="btn-text">{t(label)}</text>
-              {wide && id === "chat" && unread ? <text class="count">{unread}</text> : null}
+              {id === "chat" && unread ? <text class="count">{unread}</text> : null}
             </view>
           ))}
           {wide ? <lk-repo class="nav-repo" /> : null}
