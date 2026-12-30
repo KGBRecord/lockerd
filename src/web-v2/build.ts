@@ -37,20 +37,20 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
   ] },
   "screens/Photos.tsx": { use: "Seg, Tile", list: [
     [span(`<view class="chips seg">`, "</view>"), `<Seg label={t("Khoảnh khắc")} options={MODES.map(([id, label]) => [id, t(label)])} value={mode} onPick={(v) => switchTo(v as Mode)} />`],
-    [span(`<view class="shot-open"`, "</view>"), `<view class="shot-open">\n                <Tile src={picture(m)} label={t("Xem {0}", m.caption || t("khoảnh khắc"))} badge={m.video_url ? "▶ Video" : undefined} onTap={() => viewable && setOpen(m)} />\n              </view>`],
+    [span(`<view class="shot-open"`, "</view>"), `<view class="shot-open">\n                <Tile src={picture(m)} label={t("Xem {0}", m.caption || t("khoảnh khắc"))} note={[m.caption, ago(m.created_at || when(m))].filter(Boolean).join(" · ")} badge={m.video_url ? "▶ Video" : undefined} onTap={() => viewable && setOpen(m)} />\n              </view>`],
   ] },
-  "screens/Chat.tsx": { use: "Card, Tile", list: [
-    [span("<view key={key} class={`row contact", `data-button="1">`), "<view key={key}><Card className={`contact-card ${target && target.peer === uid ? \"current\" : \"\"}`}><view class={`row contact ${target && target.peer === uid ? \"current\" : \"\"}`} bindtap={() => open(uid, conversation)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t(\"Mở trò chuyện với {0}\", nameOf(uid))} accessibility-trait=\"button\" data-button=\"1\">"],
-    [`      </view>\n    </view>\n  );\n  const quiet`, `      </view>\n    </view></Card></view>\n  );\n  const quiet`],
+  "screens/Chat.tsx": { use: "Card, Swipe", list: [
+    [span("<view key={key} class={`row contact", `data-button="1">`), "<view key={key}><Swipe label={nameOf(uid)} actions={conversation ? [[\"no\", \"Đọc ẩn\", \"◌\"], [\"yes\", \"Đánh dấu đã đọc\", \"✓\"]].map(([receipt, label, icon]) => ({ id: receipt!, label: t(label!), icon, onSelect: () => void props.run(async () => { await api(\"/api/chat/read\", { receipt, conversation, peer: uid ?? undefined }); await loadList(); }, \"Đã đánh dấu đã đọc.\") })) : []}><Card className={`contact-card ${target && target.peer === uid ? \"current\" : \"\"}`}><view class={`row contact ${target && target.peer === uid ? \"current\" : \"\"}`} bindtap={() => open(uid, conversation)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t(\"Mở trò chuyện với {0}\", nameOf(uid))} accessibility-trait=\"button\" data-button=\"1\">"],
+    [`      </view>\n    </view>\n  );\n  const quiet`, `      </view>\n    </view></Card></Swipe></view>\n  );\n  const quiet`],
   ] },
-  "screens/Friends.tsx": { use: "Card", list: [
+  "screens/Friends.tsx": { use: "Card, Swipe", list: [
     [`<view class="card">\n          <Row person={found}`, `<Card>\n          <Row person={found}`],
     [`</view>\n        </view>\n      ) : null}\n      {profile ?`, `</view>\n        </Card>\n      ) : null}\n      {profile ?`],
     [span(`<view class="card">\n          <Row person={profile}`, "</view>\n      ) : null}"), `<Card>\n          <Row person={profile} action={t("Đóng")} onAction={() => setProfile(null)} />\n          <text class="mute">{[profile.username && \`@\${profile.username}\`, profile.uid].filter(Boolean).join(" · ")}</text>\n        </Card>\n      ) : null}`],
     [`<view key={g?.uid ?? g?.id ?? String(i)} class="card">`, `<Card key={g?.uid ?? g?.id ?? String(i)}>`],
     [`: readable(g)}</text>\n          </view>`, `: readable(g)}</text>\n          </Card>`],
-    [`<view key={p.uid} class="pc">`, `<Card key={p.uid} className="friend"><view class="pc">`],
-    [`</Fold>\n            </view>\n          ))}`, `</Fold>\n            </view></Card>\n          ))}`],
+    [`<view key={p.uid} class="pc">`, `<Swipe key={p.uid} phoneOnly label={fullName(p)} actions={[{ id: "remove", label: t("Xóa|bạn"), icon: "✕", onSelect: () => remove(p) }, { id: "hide", label: t(hidden.includes(p.uid) ? "Hiện" : "Ẩn"), icon: "◐", onSelect: () => hide(p) }, { id: "view", label: t("Xem"), icon: "◎", onSelect: () => view(\`uid=\${encodeURIComponent(p.uid)}\`) }, { id: "block", label: t("Chặn"), icon: "⊘", onSelect: () => block(p) }]}><Card className="friend"><view class="pc">`],
+    [`</Fold>\n            </view>\n          ))}`, `</Fold>\n            </view></Card></Swipe>\n          ))}`],
   ] },
   "screens/Settings.tsx": { use: "ACCENTS, accentLabel, Seg, Switch, Picker", list: [
     [span(`<view class={\`seen`, "</view>\n      </view>"), `<Switch label={t("Gửi “đã xem”")} on={on} onTap={toggle} />`],
@@ -62,7 +62,8 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
     [`<lk-photo class="frame round" />`, `<Picker tag="lk-photo" class="frame round" />`],
     [`ACCENTS.map(([id, label]) => [id, t(label)])`, `ACCENTS.map(([id, label]) => [id, accentLabel(label)])`],
   ] },
-  "screens/Moment.tsx": { use: "Card", list: [
+  "screens/Moment.tsx": { use: "Card, Heart", list: [
+    [`{REACTIONS.map((emoji) =>`, `<Heart onLike={async () => { let ok = false; await props.run(async () => { await api("/api/moments/react", { id, reaction: REACTIONS[0] }); ok = true; }, "Đã thả cảm xúc."); return ok; }} />\n            {REACTIONS.slice(1).map((emoji) =>`],
     [`<view class="card">\n          <Button label={t("Ai đã xem")}`, `<Card>\n          <Button label={t("Ai đã xem")}`],
     [`onTap={remove} />\n        </view>\n      ) : (\n        <view class="card">`, `onTap={remove} />\n        </Card>\n      ) : (\n        <Card>`],
     [`act("viewed", {}, "Đã đánh dấu.")} />\n        </view>`, `act("viewed", {}, "Đã đánh dấu.")} />\n        </Card>`],
