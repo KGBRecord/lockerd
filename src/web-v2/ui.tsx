@@ -4,7 +4,7 @@ import "./shim.js";
 import "@lynx-js/web-elements/all";
 import "host";
 import { createRoot } from "react-dom/client";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { App } from "../app/App";
 import { call } from "../app/api";
 import { lang, t as shared } from "../app/i18n";
@@ -23,6 +23,7 @@ import LatticeLoader from "./react-bits/Micro/LatticeLoader/LatticeLoader";
 import HoldButton from "./react-bits/Micro/HoldButton/HoldButton";
 import WakeSlider from "./react-bits/Micro/WakeSlider/WakeSlider";
 import ClickSpark from "./react-bits/Animations/ClickSpark/ClickSpark";
+import AnimatedContent from "./react-bits/Animations/AnimatedContent/AnimatedContent";
 import FadeContent from "./react-bits/Animations/FadeContent/FadeContent";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import BlurText from "./react-bits/TextAnimations/BlurText/BlurText";
@@ -34,6 +35,10 @@ import FlipCard from "./react-bits/Micro/FlipCard/FlipCard";
 export { lang } from "../app/i18n";
 export { Field, fullName, ago, type Person, type Run } from "../app/ui";
 
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const touch = matchMedia("(pointer: coarse)").matches;
+// iOS only shows :active styles when something listens for touches.
+addEventListener("touchstart", () => {}, { passive: true });
 const INK = "#f0f0f0", PANEL = "#1d1d1d", DARK = "#1b1b1b";
 // Texts only /v2 has. Kept here so the Lynx bundle of / does not change.
 const EN: Record<string, string> = {
@@ -85,7 +90,7 @@ export function UiPicker({ onPick }: { onPick: (ui: string) => void }) {
 function useAfterIntro() {
   const [clear, setClear] = useState(false);
   useEffect(() => {
-    const timer = setInterval(() => { if (!document.querySelector(".intro")) { setClear(true); clearInterval(timer); } }, 100);
+    const timer = setInterval(() => { if (!document.querySelector(".intro:not(.leaving)")) { setClear(true); clearInterval(timer); } }, 100);
     return () => clearInterval(timer);
   }, []);
   return clear;
@@ -97,14 +102,46 @@ export function Head({ title, sub }: { title: string; sub?: string }) {
   useEffect(() => void (clear && titled.add(title)), [title, clear]);
   return (
     <div className="head">
-      {first && clear ? <div className="h1" role="heading" aria-level={1}><BlurText text={title} delay={60} stepDuration={0.18} blur={6} distance={12} onAnimationComplete={() => setFirst(false)} /></div> : <h1 className="h1">{title}</h1>}
+      {first && clear ? <div className="h1" role="heading" aria-level={1}><BlurText text={title} delay={90} stepDuration={0.28} blur={8} distance={18} onAnimationComplete={() => setFirst(false)} /></div> : <h1 className="h1">{title}</h1>}
       {sub ? <p className="mute">{sub}</p> : null}
     </div>
   );
 }
 
+// Cards and list rows slide in the first time their tab is open: those on screen one after another,
+// the rest as they scroll into view. One observer, so a batch of entries is the stagger order.
+let screen = "";
+const visited = new Set<string>();
+const waiting = new Map<Element, (delay: number) => void>();
+const inView = new IntersectionObserver((entries) => {
+  let order = 0;
+  for (const e of entries) if (e.isIntersecting) { waiting.get(e.target)?.(Math.min(order++, 8) * 0.07); waiting.delete(e.target); inView.unobserve(e.target); }
+});
+export function Reveal({ children, phone }: { children: ReactNode; phone?: boolean }) {
+  const [fresh] = useState(() => !calm && !visited.has(screen) && !(phone && matchMedia("(min-width: 900px)").matches));
+  const [delay, setDelay] = useState<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    waiting.set(el, setDelay);
+    inView.observe(el);
+    return () => { waiting.delete(el); inView.unobserve(el); };
+  }, []);
+  if (!fresh) return <>{children}</>;
+  // Until seen, "scroll" leaves it in the start pose: ScrollTrigger is disabled, so nothing plays or ticks.
+  // Changing to "mount" plays it without remounting the children.
+  return (
+    <div ref={box} className="rb-reveal">
+      <AnimatedContent trigger={delay === null ? "scroll" : "mount"} delay={delay ?? 0} distance={36} duration={0.5} scale={0.96}>{children}</AnimatedContent>
+    </div>
+  );
+}
+
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <SpotlightCard className={`rb-card ${className}`} spotlightColor="#d9d9d9" intensity={0.12} proximity={0}>{children}</SpotlightCard>;
+  // Chat and friend rows are revealed by Swipe: inside its clip the slide would be cut off.
+  const Wrap = /contact-card|friend/.test(className) ? Fragment : Reveal;
+  return <Wrap><SpotlightCard className={`rb-card ${className}`} spotlightColor="#d9d9d9" intensity={touch ? 0.4 : 0.12} proximity={0}>{children}</SpotlightCard></Wrap>;
 }
 
 export function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
@@ -202,8 +239,9 @@ export function Swipe({ actions, label, phoneOnly, children }: { actions: Act[];
     if (surface) surface.setPointerCapture = () => {};
     box.current?.querySelector(".swipe-row__toggle")?.setAttribute("aria-label", shared("Tuỳ chọn"));
   });
-  if (off) return <>{children}</>;
+  if (off) return <Reveal>{children}</Reveal>;
   return (
+    <Reveal>
     <div
       ref={box}
       className="rb-swipe"
@@ -221,6 +259,7 @@ export function Swipe({ actions, label, phoneOnly, children }: { actions: Act[];
     >
       <SwipeRow key={round} label={label} actions={actions.map(({ id, label, icon }) => ({ id, label, icon }))} actionWidth={68} radius={22} fullSwipe={false} rowColor="#151515" drawerColor="#2c2c2c" actionColor="#d9d9d9">{children}</SwipeRow>
     </div>
+    </Reveal>
   );
 }
 
@@ -234,12 +273,15 @@ export function Heart({ onLike }: { onLike: () => Promise<boolean> }) {
 let swept = false;
 function Glow({ children }: { children: ReactNode }) {
   const clear = useAfterIntro();
-  const [first] = useState(() => !calm && !swept);
+  const [first] = useState(() => !calm && (touch || !swept));
   useEffect(() => void (clear && (swept = true)), [clear]);
   return <BorderGlow className="rb-glow" animated={first && clear} glowColor="0 0 85" colors={["#ffffff", "#bbbbbb", "#777777"]} backgroundColor="#0f0f0f" glowRadius={14} fillOpacity={0.25}>{children}</BorderGlow>;
 }
 
 // The pickers live in the app's own custom elements; their native ranges are driven by WakeSlider.
+// @property inside a shadow root is ignored, so register the ring angle on the document.
+try { CSS.registerProperty({ name: "--spin", syntax: "<angle>", inherits: false, initialValue: "0deg" }); } catch {}
+
 export function Picker({ tag: Tag, ...props }: { tag: "lk-photo" | "lk-video"; class?: string }) {
   const host = useRef<HTMLElement>(null);
   const [ranges, setRanges] = useState<{ i: HTMLInputElement; label: string; min: number; max: number; step: number; value: number }[]>([]);
@@ -247,7 +289,7 @@ export function Picker({ tag: Tag, ...props }: { tag: "lk-photo" | "lk-video"; c
     const timer = setInterval(() => {
       const shadow = host.current?.shadowRoot;
       if (!shadow) return;
-      if (!shadow.querySelector("#rb-range")) shadow.append(Object.assign(document.createElement("style"), { id: "rb-range", textContent: "input[type=range]{display:none!important}.adjust>label{display:none!important}.tools{flex-wrap:wrap}" }));
+      if (!shadow.querySelector("#rb-range")) shadow.append(Object.assign(document.createElement("style"), { id: "rb-range", textContent: "input[type=range]{display:none!important}.adjust>label{display:none!important}.tools{flex-wrap:wrap} span b,.shoot{border:2px solid transparent!important;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(from var(--spin),#555 0 60%,#fff 80%,#555) border-box!important;animation:spin 2.4s linear infinite} span b{--bg:#e8e8e8} .shoot{--bg:#151515} @keyframes spin{to{--spin:360deg}} @media (prefers-reduced-motion:reduce){span b,.shoot{animation:none}}" }));
       const next = [...shadow.querySelectorAll<HTMLInputElement>("input[type=range]")].filter((i) => !i.hidden && !i.closest("[hidden]") && !(i.closest(".adjust") && /compact|round/.test(host.current!.className)))
         .map((i) => ({ i, label: i.getAttribute("aria-label") ?? i.closest("label")?.textContent?.trim() ?? "", min: +i.min, max: +i.max, step: +i.step, value: +i.value }));
       setRanges((old) => (old.length === next.length && old.every((o, n) => o.i === next[n]!.i && o.value === next[n]!.value && o.label === next[n]!.label) ? old : next));
@@ -269,10 +311,15 @@ export function Picker({ tag: Tag, ...props }: { tag: "lk-photo" | "lk-video"; c
 
 // --- shell: nav, status ---
 export function Nav({ tabs, tab, go, unread, wide, me, onOut, icons }: { tabs: readonly (readonly [string, string])[]; tab: string; go: (id: never) => void; unread: number; wide: boolean; me: Person | null; onOut: () => void; icons: Record<string, string> }) {
+  screen = tab; // Nav renders before the screen below it
+  useEffect(() => { // rows that come back later, like the list behind a closed thread, do not replay
+    const timer = setTimeout(() => visited.add(tab), 1500);
+    return () => { clearTimeout(timer); visited.add(tab); };
+  }, [tab]);
   return (
     <nav className="nav">
       {wide ? <span className="brand">● lockerd</span> : null}
-      <div className="tabbar">
+      <div className="tabbar" style={{ "--tab": tabs.findIndex(([id]) => id === tab) } as never}>
         {tabs.map(([id, label]) => (
           <button type="button" key={id} className={`tab ${tab === id ? "on" : ""}`} aria-label={t(label)} aria-current={tab === id ? "page" : undefined} onClick={() => go(id as never)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icons[id]! }} />
@@ -324,7 +371,6 @@ export function Status({ text, busy }: { text: string; busy: boolean }) {
 };
 
 // --- intro, gallery, cursor ---
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Intro() {
   const [state, set] = useState("on");
@@ -401,6 +447,6 @@ function Fx() {
 const view = (window as any).lkView as HTMLElement;
 const page = view.appendChild(document.createElement("div"));
 for (const [k, v] of Object.entries({ part: "page", "lynx-default-overflow-visible": "true", "lynx-default-display-linear": "false", "lynx-enable-css-inheritance": "true" })) page.setAttribute(k, v);
-createRoot(page).render(<ClickSpark sparkColor="#f0f0f0" sparkSize={7} sparkRadius={18} sparkCount={6} sparkWidth={1.5} duration={350} disabled={calm}><App /></ClickSpark>);
+createRoot(page).render(<ClickSpark sparkColor="#f0f0f0" sparkSize={touch ? 14 : 7} sparkRadius={touch ? 38 : 18} sparkCount={touch ? 8 : 6} sparkWidth={touch ? 2.5 : 1.5} duration={touch ? 450 : 350} disabled={calm}><App /></ClickSpark>);
 createRoot(document.body.appendChild(document.createElement("div"))).render(<Fx />);
 

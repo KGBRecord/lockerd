@@ -105,6 +105,23 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 .rb-glow.border-glow-card { width: 100%; box-shadow: none; border-color: #ffffff1f; --border-radius: 28px !important; background: transparent; }
 .wide .rb-glow.border-glow-card { --border-radius: 40px !important; }
 .rb-glow > .border-glow-inner { overflow: visible; min-width: 0; }
+
+/* The active tab's pill slides instead of jumping. */
+.tabbar { position: relative; isolation: isolate; }
+.tabbar::before { content: ""; position: absolute; z-index: -1; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 28px) / 5); border-radius: 999px; background: #ffffff2e; transform: translateX(calc(var(--tab) * (100% + 4px))); transition: transform .28s cubic-bezier(.3, 1.3, .5, 1); }
+.tabbar .tab.on { background: none; }
+.app.wide .tabbar::before { left: 6px; right: 6px; bottom: auto; width: auto; height: 50px; transform: translateY(calc(var(--tab) * 54px)); }
+/* Rows need air between them: the app's own 2px list gap outranks a single class. */
+[part="page"] .app .chat-list { gap: 10px; }
+[part="page"] .app .rb-card.contact-card { padding: 8px 12px; }
+[part="page"] .app .people-side, [part="page"] .app .people-side .fold-body { gap: 10px; }
+[part="page"] .app:not(.wide) .people-main .cards { gap: 10px; }
+/* Press feedback: transform only, nothing moves around it. */
+.rb-btn, .tabbar .tab svg, .wrap-seg span, .rb-card, .rb-tile { transition: transform .14s ease-out; }
+.rb-btn:active, .wrap-seg label:active span { transform: scale(.93); }
+.tabbar .tab:active svg { transform: scale(.78); }
+.rb-card.contact-card:active, .rb-tile:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .tabbar::before, .rb-btn, .tabbar .tab svg, .wrap-seg span, .rb-card, .rb-tile { transition: none; } .rb-btn:active, .wrap-seg label:active span, .tabbar .tab:active svg, .rb-card.contact-card:active, .rb-tile:active { transform: none; } }
 .rb-btn.primary, .rb-btn.logout { width: 100%; justify-content: center; }
 .rb-btn.primary .rb-glare, .rb-btn.logout .rb-glare { width: 100%; min-height: 48px; }
 /* in the composer the button sits beside the input, so it must not take the whole row */

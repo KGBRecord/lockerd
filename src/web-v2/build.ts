@@ -22,7 +22,11 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
     [span(`{status ? <view class="status">`, `: null}`), `<Status text={status ? msg(status) : ""} busy={status === "Đang xử lý…"} />`],
     ["<view class={`app ${lang()}", "<view data-tab={auth === \"in\" ? tab : \"\"} class={`app ${lang()}"],
   ] },
-  "screens/Upload.tsx": { use: "Seg, Pick, Picker", list: [
+  "screens/Upload.tsx": { use: "Seg, Pick, Picker, Reveal", list: [
+    [`<view class="card note">`, `<Reveal phone><view class="card note">`],
+    [`</view>\n      {kind === "video" ? (\n        <view class="card squeeze">`, `</view></Reveal>\n      {kind === "video" ? (\n        <view class="card squeeze">`],
+    [`<view class="card audience">`, `<Reveal phone><view class="card audience">`],
+    [`</view>\n      <Button label={t("Gửi đi")}`, `</view></Reveal>\n      <Button label={t("Gửi đi")}`],
     [span("function Choices(props", "\n  );\n}"), `function Choices(props: any) {\n  return <Seg label={props.label} wrap={props.wrap} options={props.options.map(([id, label]: string[]) => [id, t(label!)])} value={props.value} onPick={props.onPick} />;\n}`],
     [`options={[["image", "Ảnh"], ["video", "Video"]]}`, `label="Media" options={[["image", "Ảnh"], ["video", "Video"]]}`],
     [`<lk-video key={\`v\${round}\`} class="frame" />`, `<Picker tag="lk-video" key={\`v\${round}\`} class="frame" />`],

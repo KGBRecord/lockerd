@@ -54,7 +54,7 @@ UI is ReactLynx (`src/app/`), built for the web target and mounted by `src/web/h
 
 The build adapts the screens by replacing pieces of their source text and stops when a piece no longer matches: after changing markup in `src/app/screens/` or `App.tsx`, update `src/web-v2/build.ts`.
 
-Effects in `/v2`: sparks on tap, a heart on other people's moments, swipe (or the row's keyboard toggle) on chat rows everywhere and friend rows on phones, an `i` button that flips a photo to its caption and time, a one-time title blur and photo fade, and a glow on the upload frame. With reduced motion on they are off or instant.
+Effects in `/v2`: sparks on tap, a heart on other people's moments, swipe (or the row's keyboard toggle) on chat rows everywhere and friend rows on phones, an `i` button that flips a photo to its caption and time, a one-time title blur and photo fade, and a glow on the upload frame. Cards and chat and friend rows slide in the first time a tab opens (AnimatedContent), the tab bar pill slides, and buttons shrink slightly while pressed. The choose-photo and take-photo buttons carry a rotating ring. With reduced motion on they are off or instant.
 
 `src/web-v2/react-bits/` holds only the components in use, Copyright (c) 2026 David Haz, under MIT + Commons Clause (`LICENSE.md` there): usable as part of this app, not to be sold or redistributed on their own.
 
