@@ -234,3 +234,9 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 /* a long list scrolls; its rows never shrink into each other */
 [part="page"] .app .chat-list > x-view, [part="page"] .app .chat-list > lynx-wrapper > * { flex-shrink: 0; }
 [part="page"] .app:not(.wide) .people-main .cards, [part="page"] .app .people-side, [part="page"] .app .people-side .fold-body { gap: 12px; }
+/* no slab behind the thread: the chrome backdrop shows between the bubbles */
+[part="page"] .app .thread.thread { background: transparent; }
+[part="page"] .app .thread .chat-bubble { border: 1px solid #ffffff24; }
+
+.tile-wait { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; cursor: pointer; border-radius: 24px; overflow: hidden; background: #1d1d1d; }
+.tile-wait img { width: 100%; height: 100%; object-fit: cover; }
