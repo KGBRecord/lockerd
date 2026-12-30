@@ -48,6 +48,8 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
     [`      </view>\n    </view>\n  );\n  const quiet`, `      </view>\n    </view></Card></Swipe></view>\n  );\n  const quiet`],
   ] },
   "screens/Friends.tsx": { use: "Card, Swipe", list: [
+    [span(`<Row key={p.uid} person={p} action={action}`, `</Row>`), `<Row key={p.uid} person={p} action={action} onAction={onAction} more={[[t("Xem"), () => view(\`uid=\${encodeURIComponent(p.uid)}\`)], [t("Chặn"), () => block(p)]]} />`],
+    [span(`{data.incoming.length ? <text class="h2">`, `onTap={acceptAll} /> : null}`), `{data.incoming.length ? <view class="req-head"><text class="h2">{\`\${t("Lời mời")} (\${data.incoming.length})\`}</text>{data.incoming.length > 1 ? <Button label={t("Đồng ý tất cả")} kind="small" onTap={acceptAll} /> : null}</view> : null}`],
     [`<view class="card">\n          <Row person={found}`, `<Card>\n          <Row person={found}`],
     [`</view>\n        </view>\n      ) : null}\n      {profile ?`, `</view>\n        </Card>\n      ) : null}\n      {profile ?`],
     [span(`<view class="card">\n          <Row person={profile}`, "</view>\n      ) : null}"), `<Card>\n          <Row person={profile} action={t("Đóng")} onAction={() => setProfile(null)} />\n          <text class="mute">{[profile.username && \`@\${profile.username}\`, profile.uid].filter(Boolean).join(" · ")}</text>\n        </Card>\n      ) : null}`],

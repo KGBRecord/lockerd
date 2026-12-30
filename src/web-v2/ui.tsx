@@ -153,16 +153,39 @@ export function Section({ title, note, children }: { title: string; note?: strin
   );
 }
 
-export function Row({ person, action, onAction, children }: { person: Person; action?: string; onAction?: () => void; children?: ReactNode }) {
+// One line: who, one action, and the rest behind ⋯.
+export function Row({ person, action, onAction, more }: { person: Person; action?: string; onAction?: () => void; more?: [string, () => void][] }) {
   return (
     <Card className="person">
       <x-view class="row">
         <img className="avatar" alt="" src={person.profile_picture_url ?? ""} />
-        <span className="grow">{fullName(person)}</span>
-        {action && onAction ? <Button label={action} onTap={onAction} /> : null}
-        {children}
+        <div className="grow"><b>{fullName(person)}</b>{person.username ? <span className="mute small">@{person.username}</span> : null}</div>
+        {action && onAction ? <Button label={action} kind={more ? "fill" : ""} onTap={onAction} /> : null}
+        {more ? <More label={`${t("Tuỳ chọn")}: ${fullName(person)}`} items={more} /> : null}
       </x-view>
     </Card>
+  );
+}
+
+// The native popover gives Escape, outside tap and focus return; only the position is ours.
+function More({ label, items }: { label: string; items: [string, () => void][] }) {
+  const id = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const place = (button: HTMLElement) => {
+    const at = button.getBoundingClientRect(), style = menu.current!.style;
+    const up = at.bottom + 120 > innerHeight;
+    style.top = up ? "auto" : `${at.bottom + 6}px`;
+    style.bottom = up ? `${innerHeight - at.top + 6}px` : "auto";
+    style.right = `${innerWidth - at.right}px`;
+    addEventListener("scroll", () => menu.current?.hidePopover(), { capture: true, once: true });
+  };
+  return (
+    <>
+      <button type="button" className="row-more" aria-label={label} popoverTarget={id} onClick={(e) => place(e.currentTarget)}>⋯</button>
+      <div ref={menu} id={id} popover="auto" className="more-menu">
+        {items.map(([text, run]) => <button type="button" key={text} onClick={() => { menu.current!.hidePopover(); run(); }}>{text}</button>)}
+      </div>
+    </>
   );
 }
 

@@ -154,3 +154,18 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 .tabbar .tab.on svg { animation: tab-pop .42s ease-out; }
 @keyframes tab-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.25); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .tabbar .tab.on svg { animation: none; } }
+/* request, sent, suggestion and blocked rows: one line each */
+.rb-card.person .row { flex-wrap: nowrap; gap: 10px; }
+.rb-card.person .row .grow { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.rb-card.person .row .grow > * { padding: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rb-card.person .row .grow > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+/* the side column must fit avatar, name, Accept and ⋯ */
+[part="page"] .app.wide .people { grid-template-columns: minmax(0, 1fr) 380px; }
+[part="page"] .app.wide .people-side { padding: 16px; }
+.rb-btn.fill .rb-glare { background: #d9d9d9 !important; color: #1b1b1b; }
+.req-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+.row-more { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #f0f0f0; font-size: 20px; cursor: pointer; }
+.row-more:focus-visible, .more-menu button:focus-visible { outline: 2px solid #d9d9d9; }
+.more-menu { position: fixed; inset: auto; margin: 0; padding: 6px; min-width: 160px; border: 1px solid #ffffff1f; border-radius: 20px; background: #212121; }
+.more-menu:popover-open { display: flex; flex-direction: column; }
+.more-menu button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: none; color: #f0f0f0; font: 600 14px "Be Vietnam Pro", system-ui; text-align: left; cursor: pointer; }
