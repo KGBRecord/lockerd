@@ -103,7 +103,7 @@ export function Head({ title, sub }: { title: string; sub?: string }) {
   useEffect(() => void (clear && titled.add(title)), [title, clear]);
   return (
     <div className="head">
-      {first && clear ? <div className="h1" role="heading" aria-level={1}><BlurText text={title} delay={90} stepDuration={0.28} blur={8} distance={18} onAnimationComplete={() => setFirst(false)} /></div> : <h1 className="h1">{title}</h1>}
+      {first && clear ? <div className="h1" role="heading" aria-level={1}><BlurText text={title} delay={30} stepDuration={0.14} blur={6} distance={10} onAnimationComplete={() => setFirst(false)} /></div> : <h1 className="h1">{title}</h1>}
       {sub ? <p className="mute">{sub}</p> : null}
     </div>
   );
@@ -116,7 +116,7 @@ const visited = new Set<string>();
 const waiting = new Map<Element, (delay: number) => void>();
 const inView = new IntersectionObserver((entries) => {
   let order = 0;
-  for (const e of entries) if (e.isIntersecting) { waiting.get(e.target)?.(Math.min(order++, 8) * 0.07); waiting.delete(e.target); inView.unobserve(e.target); }
+  for (const e of entries) if (e.isIntersecting) { waiting.get(e.target)?.(Math.min(order++, 6) * 0.025); waiting.delete(e.target); inView.unobserve(e.target); }
 });
 export function Reveal({ children, phone }: { children: ReactNode; phone?: boolean }) {
   const [fresh] = useState(() => !calm && !visited.has(screen) && !(phone && matchMedia("(min-width: 900px)").matches));
@@ -134,7 +134,7 @@ export function Reveal({ children, phone }: { children: ReactNode; phone?: boole
   // Changing to "mount" plays it without remounting the children.
   return (
     <div ref={box} className="rb-reveal">
-      <AnimatedContent trigger={delay === null ? "scroll" : "mount"} delay={delay ?? 0} distance={36} duration={0.5} scale={0.96}>{children}</AnimatedContent>
+      <AnimatedContent trigger={delay === null ? "scroll" : "mount"} delay={delay ?? 0} distance={14} duration={0.22} scale={0.98}>{children}</AnimatedContent>
     </div>
   );
 }
@@ -229,18 +229,21 @@ function askMotion() {
     gyroWaiters.forEach((changed) => changed());
   }, () => {});
 }
-const risen = new Set<string>(); // each photo rises in once; going back to a tab costs nothing
-let order = 0;
 export function Tile({ src, label, badge, note, onTap }: { src: string; label: string; badge?: string; note?: string; onTap?: () => void }) {
-  const [fresh] = useState(() => !calm && !risen.has(src));
-  const [delay] = useState(() => (order++ % 6) * 70);
   const [flip, setFlip] = useState(false);
   const tiltByPhone = useSyncExternalStore(onGyro, () => gyro);
-  useEffect(() => void risen.add(src), [src]);
+  // A card (and its picture) is built only near the screen; until then a lazy <img> holds the place.
+  const spot = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver(([e]) => { if (e!.isIntersecting) { setNear(true); watch.disconnect(); } }, { rootMargin: "200px" });
+    watch.observe(spot.current!);
+    return () => watch.disconnect();
+  }, []);
   // TiltedCard itself stops drawing for tiles off screen, gyroscope included.
   return (
-    <div className="rb-tile">
-      <TiltedCard imageSrc={src} altText={label} containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%" radius={24} rotateAmplitude={calm ? 0 : 14} scaleOnHover={calm ? 1 : 1.04} showTooltip={false} intro={fresh} introDelay={delay} gyroscope={tiltByPhone} glare={calm ? 0 : 0.7} shadow={calm ? 0 : 0.5} backContent={note ? <p className="shot-back">{note}</p> : null} flipOnClick={false} flipped={flip} onClick={() => { askMotion(); onTap?.(); }} overlayContent={badge ? <span className="shot-badge">{badge}</span> : null} displayOverlayContent={Boolean(badge) && !flip} />
+    <div className="rb-tile" ref={spot}>
+      {!near ? <button type="button" className="tile-wait" aria-label={label} onClick={onTap}><img src={src} alt="" loading="lazy" /></button> : <TiltedCard imageSrc={src} altText={label} containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%" radius={24} rotateAmplitude={calm ? 0 : 14} scaleOnHover={calm ? 1 : 1.04} showTooltip={false} intro={false} gyroscope={tiltByPhone} glare={calm ? 0 : 0.7} shadow={calm ? 0 : 0.5} backContent={note ? <p className="shot-back">{note}</p> : null} flipOnClick={false} flipped={flip} onClick={() => { askMotion(); onTap?.(); }} overlayContent={badge ? <span className="shot-badge">{badge}</span> : null} displayOverlayContent={Boolean(badge) && !flip} />}
       {note ? <button type="button" className="flip-toggle" aria-label={t("Lật ảnh")} aria-pressed={flip} onClick={() => setFlip(!flip)}>i</button> : null}
     </div>
   );
@@ -299,7 +302,7 @@ export function Heart({ onLike }: { onLike: () => Promise<boolean> }) {
 let swept = false;
 function Glow({ children }: { children: ReactNode }) {
   const clear = useAfterIntro();
-  const [first] = useState(() => !calm && (touch || !swept));
+  const [first] = useState(() => !calm && !swept);
   useEffect(() => void (clear && (swept = true)), [clear]);
   return <BorderGlow className="rb-glow" animated={first && clear} glowColor="0 0 85" colors={["#ffffff", "#bbbbbb", "#777777"]} backgroundColor="#0f0f0f" glowRadius={14} fillOpacity={0.25}>{children}</BorderGlow>;
 }
@@ -312,14 +315,16 @@ export function Picker({ tag: Tag, ...props }: { tag: "lk-photo" | "lk-video"; c
   const host = useRef<HTMLElement>(null);
   const [ranges, setRanges] = useState<{ i: HTMLInputElement; label: string; min: number; max: number; step: number; value: number }[]>([]);
   useEffect(() => {
-    const timer = setInterval(() => {
+    const scan = () => {
       const shadow = host.current?.shadowRoot;
       if (!shadow) return;
       if (!shadow.querySelector("#rb-range")) shadow.append(Object.assign(document.createElement("style"), { id: "rb-range", textContent: "input[type=range]{display:none!important}.adjust>label{display:none!important}.tools{flex-wrap:wrap} span b,.shoot{border:2px solid transparent!important;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(from var(--spin),#555 0 60%,#fff 80%,#555) border-box!important;animation:spin 2.4s linear infinite} span b{--bg:#e8e8e8} label{border:2px solid transparent!important;background:linear-gradient(#2a2a2a,#2a2a2a) padding-box,conic-gradient(from var(--spin),#333 0 60%,#fff 80%,#333) border-box!important;animation:spin 3.6s linear infinite} .adjust label{border:0!important;background:none!important;animation:none} .shoot{margin-top:18px!important} .shoot{--bg:#151515} @keyframes spin{to{--spin:360deg}} @media (prefers-reduced-motion:reduce){label,span b,.shoot{animation:none}}" }));
       const next = [...shadow.querySelectorAll<HTMLInputElement>("input[type=range]")].filter((i) => !i.hidden && !i.closest("[hidden]") && !(i.closest(".adjust") && /compact|round/.test(host.current!.className)))
         .map((i) => ({ i, label: i.getAttribute("aria-label") ?? i.closest("label")?.textContent?.trim() ?? "", min: +i.min, max: +i.max, step: +i.step, value: +i.value }));
       setRanges((old) => (old.length === next.length && old.every((o, n) => o.i === next[n]!.i && o.value === next[n]!.value && o.label === next[n]!.label) ? old : next));
-    }, 150);
+    };
+    scan(); // at once, or the sliders pop in after the screen
+    const timer = setInterval(scan, 150);
     return () => clearInterval(timer);
   }, []);
   return (
@@ -450,7 +455,7 @@ function Wall() {
   }, [items]);
   const read = () => [...root().querySelectorAll(".shot")].flatMap((n) => {
     const image = n.querySelector("img")?.getAttribute("src");
-    return image ? [{ image, title: n.querySelector(".tilted-card")?.getAttribute("aria-label") ?? "" }] : [];
+    return image ? [{ image, title: n.querySelector(".tilted-card, .tile-wait")?.getAttribute("aria-label") ?? "" }] : [];
   }).slice(0, 60);
   // Columns of equal height, or the shorter ones leave holes.
   const even = (all: ReturnType<typeof read>) => all.slice(0, Math.max(Math.min(all.length, size.columns), all.length - (all.length % size.columns)));
@@ -462,7 +467,9 @@ function Wall() {
     setItems(null);
     askMotion();
     // Enter, not click(): the card ignores a click after any scroll gesture was cancelled.
-    image?.closest(".tilted-card")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    const card = image?.closest(".tilted-card");
+    if (card) card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    else image?.closest("button")?.click(); // not built yet: still the placeholder
   };
   const size = matchMedia("(min-width: 900px)").matches ? { columns: 6, tileWidth: 220, tileHeight: 220, gap: 18 } : { columns: 3, tileWidth: 140, tileHeight: 180, gap: 12 };
   return (
