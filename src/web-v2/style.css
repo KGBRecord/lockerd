@@ -86,8 +86,29 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 [part="page"] .app:not(.wide) .nav.nav { height: 80px; }
 .rubber-segment__copy { box-sizing: border-box; }
 .intro { filter: grayscale(1); }
+.rb-tile { position: relative; }
+.rb-tile .flip-card { display: block; width: 100%; height: auto; aspect-ratio: 1; opacity: 1; cursor: default; }
+.rb-tile .flip-card__face--back { display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; font-size: 13px; }
+.flip-toggle { position: absolute; z-index: 2; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: radial-gradient(circle, #060606cc 0 15px, transparent 16px); color: #f0f0f0; font: italic 700 15px Georgia, serif; cursor: pointer; }
+.flip-toggle:focus-visible { outline: 2px solid #d9d9d9; }
+.rb-swipe { width: 100%; min-width: 0; align-self: stretch; }
+.rb-swipe .swipe-row, .rb-swipe .swipe-row__clip { height: auto; box-shadow: none; }
+.rb-swipe .swipe-row__surface { display: block; height: auto; padding: 0; box-shadow: none; }
+/* Some Lynx text boxes start a browser pan of their own; let the drag land on the row instead */
+.rb-swipe :is(.contact, .pc .pc-name, .pc > .avatar) * { pointer-events: none; }
+.rb-swipe .swipe-row__surface * { touch-action: pan-y; }
+.rb-swipe .swipe-row__action { font-size: 11px; }
+.rb-swipe .swipe-row__toggle:focus-visible { font-size: 0; z-index: 3; min-width: 32px; }
+.rb-swipe .swipe-row__toggle:focus-visible::after { content: "⋯"; font-size: 18px; }
+.rb-heart:disabled { opacity: 1; cursor: default; }
+.reactions .rb-heart { flex: 1; min-width: 44px; }
+.rb-glow.border-glow-card { width: 100%; box-shadow: none; border-color: #ffffff1f; --border-radius: 28px !important; background: transparent; }
+.wide .rb-glow.border-glow-card { --border-radius: 40px !important; }
+.rb-glow > .border-glow-inner { overflow: visible; min-width: 0; }
 .rb-btn.primary, .rb-btn.logout { width: 100%; justify-content: center; }
 .rb-btn.primary .rb-glare, .rb-btn.logout .rb-glare { width: 100%; min-height: 48px; }
+/* in the composer the button sits beside the input, so it must not take the whole row */
+.composer .rb-btn.primary, .composer .rb-btn.primary .rb-glare { width: auto; flex: none; }
 .rb-btn.primary .rb-glare { background: #d9d9d9 !important; color: #1b1b1b; }
 .rb-btn.primary.off .rb-glare { background: #5b5b5b !important; color: #f0f0f0; }
 .wrap-seg { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; width: 100%; }

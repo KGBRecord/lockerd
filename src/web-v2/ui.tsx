@@ -22,6 +22,14 @@ import SwipeToast from "./react-bits/Micro/SwipeToast/SwipeToast";
 import LatticeLoader from "./react-bits/Micro/LatticeLoader/LatticeLoader";
 import HoldButton from "./react-bits/Micro/HoldButton/HoldButton";
 import WakeSlider from "./react-bits/Micro/WakeSlider/WakeSlider";
+import ClickSpark from "./react-bits/Animations/ClickSpark/ClickSpark";
+import FadeContent from "./react-bits/Animations/FadeContent/FadeContent";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import BlurText from "./react-bits/TextAnimations/BlurText/BlurText";
+import BorderGlow from "./react-bits/Components/BorderGlow/BorderGlow";
+import PulseHeart from "./react-bits/Micro/PulseHeart/PulseHeart";
+import SwipeRow from "./react-bits/Micro/SwipeRow/SwipeRow";
+import FlipCard from "./react-bits/Micro/FlipCard/FlipCard";
 
 export { lang } from "../app/i18n";
 export { Field, fullName, ago, type Person, type Run } from "../app/ui";
@@ -33,6 +41,8 @@ const EN: Record<string, string> = {
   "Xám": "Gray",
   "Giữ nút để xác nhận.": "Press and hold to confirm.",
   "Giới thiệu lockerd": "About lockerd",
+  "Lật ảnh": "Flip photo",
+  "Thả tim": "Send a heart",
   "Khoảnh khắc Locket, ngay trên web.": "Your Locket moments, on the web.",
 };
 const t = (key: string, ...args: (string | number)[]) => (lang() === "en" && EN[key]) || shared(key, ...args);
@@ -71,10 +81,23 @@ export function UiPicker({ onPick }: { onPick: (ui: string) => void }) {
   return <Seg label={t("Giao diện")} options={[["v1", "v1"], ["v2", "v2"]]} value="v2" onPick={onPick} />;
 }
 
+// Nothing animates behind the intro: nobody sees it, and it makes the intro stutter.
+function useAfterIntro() {
+  const [clear, setClear] = useState(false);
+  useEffect(() => {
+    const timer = setInterval(() => { if (!document.querySelector(".intro")) { setClear(true); clearInterval(timer); } }, 100);
+    return () => clearInterval(timer);
+  }, []);
+  return clear;
+}
+const titled = new Set<string>(); // titles that already blurred in
 export function Head({ title, sub }: { title: string; sub?: string }) {
+  const [first, setFirst] = useState(() => !calm && !titled.has(title));
+  const clear = useAfterIntro();
+  useEffect(() => void (clear && titled.add(title)), [title, clear]);
   return (
     <div className="head">
-      <h1 className="h1">{title}</h1>
+      {first && clear ? <div className="h1" role="heading" aria-level={1}><BlurText text={title} delay={60} stepDuration={0.18} blur={6} distance={12} onAnimationComplete={() => setFirst(false)} /></div> : <h1 className="h1">{title}</h1>}
       {sub ? <p className="mute">{sub}</p> : null}
     </div>
   );
@@ -124,14 +147,96 @@ export function Switch({ label, on, onTap }: { label: string; on: boolean; onTap
   return <label className="rb-switch"><span>{label}</span><SquishSwitch ariaLabel={`${label}: ${t(on ? "Bật" : "Tắt")}`} checked={on} onChange={onTap} trackColor="#303030" trackOnColor="#d9d9d9" thumbColor="#f0f0f0" thumbOnColor={DARK} /></label>;
 }
 
-export function Tile({ src, label, badge, onTap }: { src: string; label: string; badge?: string; onTap?: () => void }) {
+// ScrollTrigger (imported by FadeContent) keeps a frame loop running from registration on. We reveal with
+// our own IntersectionObserver and FadeContent's mount trigger, so switch it off.
+ScrollTrigger.disable();
+const faded = new Set<string>(); // each photo fades once; going back to a tab costs nothing
+export function Tile({ src, label, badge, note, onTap }: { src: string; label: string; badge?: string; note?: string; onTap?: () => void }) {
+  const [fresh] = useState(() => !calm && !faded.has(src));
+  const [seen, setSeen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!fresh) return;
+    const watch = new IntersectionObserver(([x]) => { if (x!.isIntersecting) { faded.add(src); setSeen(true); watch.disconnect(); } });
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, []);
+  // FlipCard mounts on the first flip only, so a long grid pays nothing for it.
+  const [flip, setFlip] = useState<boolean | null>(null);
+  const [turned, setTurned] = useState(false);
+  useEffect(() => setTurned(Boolean(flip)), [flip]);
   useEffect(() => { // TiltedCard takes no ARIA props
     const card = box.current?.querySelector(".tilted-card");
     card?.setAttribute("role", "button");
     card?.setAttribute("aria-label", label);
+    // FlipCard is only the turning surface here: its own button role would wrap the photo's.
+    const shell = box.current?.querySelector(".flip-card");
+    for (const a of ["role", "aria-label", "aria-pressed", "aria-disabled", "tabindex"]) shell?.removeAttribute(a);
   });
-  return <div ref={box} className="rb-tile"><TiltedCard imageSrc={src} altText={label} containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%" radius={24} rotateAmplitude={calm ? 0 : 12} scaleOnHover={calm ? 1 : 1.04} showTooltip={false} intro={false} gyroscope={false} shadow={0.35} onClick={onTap} overlayContent={badge ? <span className="shot-badge">{badge}</span> : null} displayOverlayContent={Boolean(badge)} /></div>;
+  const photo = <TiltedCard imageSrc={src} altText={label} containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%" radius={24} rotateAmplitude={calm ? 0 : 12} scaleOnHover={calm ? 1 : 1.04} showTooltip={false} intro={false} gyroscope={false} shadow={0.35} onClick={onTap} overlayContent={badge ? <span className="shot-badge">{badge}</span> : null} displayOverlayContent={Boolean(badge)} />;
+  const turner = flip === null ? photo : <FlipCard front={photo} back={<p>{note}</p>} flipped={turned} disabled flipOnClick={false} draggable={false} tilt={false} glare={false} shadow={false} radius={24} background="#1d1d1d" />;
+  return (
+    <div ref={box} className="rb-tile">
+      {!fresh ? turner : seen ? <FadeContent trigger="mount" duration={0.4}>{turner}</FadeContent> : <div style={{ opacity: 0 }}>{turner}</div>}
+      {note ? <button type="button" className="flip-toggle" aria-label={t("Lật ảnh")} aria-pressed={Boolean(flip)} onClick={() => setFlip(!flip)}>i</button> : null}
+    </div>
+  );
+}
+
+// Swipe (or the hidden keyboard toggle) reveals actions the row already has elsewhere.
+type Act = { id: string; label: string; icon?: string; onSelect: () => void };
+export function Swipe({ actions, label, phoneOnly, children }: { actions: Act[]; label: string; phoneOnly?: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const press = useRef({ x: 0, y: 0, open: false });
+  const [round, setRound] = useState(0); // the first action collapses its row: bring it back
+  const [wide, setWide] = useState(() => matchMedia("(min-width: 900px)").matches);
+  useEffect(() => {
+    const query = matchMedia("(min-width: 900px)"), on = () => setWide(query.matches);
+    query.addEventListener("change", on);
+    return () => query.removeEventListener("change", on);
+  }, []);
+  const off = !actions.length || Boolean(phoneOnly && wide);
+  useEffect(() => {
+    // Pointer capture would send every click to the surface instead of the row and its buttons.
+    const surface = box.current?.querySelector<HTMLElement>(".swipe-row__surface");
+    if (surface) surface.setPointerCapture = () => {};
+    box.current?.querySelector(".swipe-row__toggle")?.setAttribute("aria-label", shared("Tuỳ chọn"));
+  });
+  if (off) return <>{children}</>;
+  return (
+    <div
+      ref={box}
+      className="rb-swipe"
+      onPointerDownCapture={(e) => (press.current = { x: e.clientX, y: e.clientY, open: Boolean(box.current?.querySelector(".swipe-row[data-open]")) })}
+      // a drag, or a tap that closes the open row, must not also open the chat
+      onClickCapture={(e) => {
+        const from = press.current, el = e.target as HTMLElement;
+        // Run the action here: SwipeRow's own click collapses the row, as if it were deleted.
+        const button = el.closest(".swipe-row__action");
+        const action = button && actions.find((a) => button.textContent === `${a.icon ?? ""}${a.label}`);
+        if (action) { e.stopPropagation(); setRound((n) => n + 1); action.onSelect(); return; }
+        if (!e.detail || !el.closest(".swipe-row__surface")) return;
+        if (from.open || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) { e.stopPropagation(); e.preventDefault(); }
+      }}
+    >
+      <SwipeRow key={round} label={label} actions={actions.map(({ id, label, icon }) => ({ id, label, icon }))} actionWidth={68} radius={22} fullSwipe={false} rowColor="#151515" drawerColor="#2c2c2c" actionColor="#d9d9d9">{children}</SwipeRow>
+    </div>
+  );
+}
+
+export function Heart({ onLike }: { onLike: () => Promise<boolean> }) {
+  const [liked, setLiked] = useState(false);
+  // No un-react for moments, so one tap locks it; a failed send unlocks.
+  return <PulseHeart className="rb-heart" liked={liked} disabled={liked} showCount={false} size={22} label={t("Thả tim")} likedColor="#f0f0f0" idleColor="#a0a0a0" pillColor="#212121" onChange={() => { setLiked(true); onLike().then((ok) => ok || setLiked(false)); }} />;
+}
+
+// One sweep the first time, then it only follows the pointer: no standing frame loop.
+let swept = false;
+function Glow({ children }: { children: ReactNode }) {
+  const clear = useAfterIntro();
+  const [first] = useState(() => !calm && !swept);
+  useEffect(() => void (clear && (swept = true)), [clear]);
+  return <BorderGlow className="rb-glow" animated={first && clear} glowColor="0 0 85" colors={["#ffffff", "#bbbbbb", "#777777"]} backgroundColor="#0f0f0f" glowRadius={14} fillOpacity={0.25}>{children}</BorderGlow>;
 }
 
 // The pickers live in the app's own custom elements; their native ranges are driven by WakeSlider.
@@ -151,7 +256,7 @@ export function Picker({ tag: Tag, ...props }: { tag: "lk-photo" | "lk-video"; c
   }, []);
   return (
     <div className="rb-picker">
-      <Tag ref={host as never} {...props} />
+      {props.class === "frame" ? <Glow><Tag ref={host as never} {...props} /></Glow> : <Tag ref={host as never} {...props} />}
       {ranges.map(({ i, label, ...r }) => (
         <div className="rb-range" key={label}>
           <span>{label}</span>
@@ -296,6 +401,6 @@ function Fx() {
 const view = (window as any).lkView as HTMLElement;
 const page = view.appendChild(document.createElement("div"));
 for (const [k, v] of Object.entries({ part: "page", "lynx-default-overflow-visible": "true", "lynx-default-display-linear": "false", "lynx-enable-css-inheritance": "true" })) page.setAttribute(k, v);
-createRoot(page).render(<App />);
+createRoot(page).render(<ClickSpark sparkColor="#f0f0f0" sparkSize={7} sparkRadius={18} sparkCount={6} sparkWidth={1.5} duration={350} disabled={calm}><App /></ClickSpark>);
 createRoot(document.body.appendChild(document.createElement("div"))).render(<Fx />);
 

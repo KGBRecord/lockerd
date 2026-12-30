@@ -50,9 +50,11 @@ UI is ReactLynx (`src/app/`), built for the web target and mounted by `src/web/h
 
 ## Redesigned interface at `/v2`
 
-`/v2` is a second interface over the same API, session and settings. Each account picks v1 (`/`, the default) or v2 in Settings; the choice is kept in `lang.db` and a signed-in browser is sent to it. Signed out, both addresses stay as they are. It runs the screens in `src/app/` on React in the DOM, with their controls replaced by [React Bits](https://github.com/DavidHDev/react-bits) components, which cannot run inside the Lynx bundle. `bun run build` writes it to `dist/v2/` (`src/web-v2/build.ts`). It asks not to be indexed. Build-only packages it needs: `react`, `react-dom`, `motion`, `@hugeicons/react`, `@hugeicons/core-free-icons` (required by the components), `@lynx-js/web-elements` and `typescript5` (the build rewrites source with the TypeScript 5 API, which 7 does not have).
+`/v2` is a second interface over the same API, session and settings. Each account picks v1 (`/`, the default) or v2 in Settings; the choice is kept in `lang.db` and a signed-in browser is sent to it. Signed out, both addresses stay as they are. It runs the screens in `src/app/` on React in the DOM, with their controls replaced by [React Bits](https://github.com/DavidHDev/react-bits) components, which cannot run inside the Lynx bundle. `bun run build` writes it to `dist/v2/` (`src/web-v2/build.ts`). It asks not to be indexed. Build-only packages it needs: `react`, `react-dom`, `motion`, `@hugeicons/react`, `@hugeicons/core-free-icons` and `gsap` (required by the components), `@lynx-js/web-elements` and `typescript5` (the build rewrites source with the TypeScript 5 API, which 7 does not have).
 
 The build adapts the screens by replacing pieces of their source text and stops when a piece no longer matches: after changing markup in `src/app/screens/` or `App.tsx`, update `src/web-v2/build.ts`.
+
+Effects in `/v2`: sparks on tap, a heart on other people's moments, swipe (or the row's keyboard toggle) on chat rows everywhere and friend rows on phones, an `i` button that flips a photo to its caption and time, a one-time title blur and photo fade, and a glow on the upload frame. With reduced motion on they are off or instant.
 
 `src/web-v2/react-bits/` holds only the components in use, Copyright (c) 2026 David Haz, under MIT + Commons Clause (`LICENSE.md` there): usable as part of this app, not to be sold or redistributed on their own.
 
