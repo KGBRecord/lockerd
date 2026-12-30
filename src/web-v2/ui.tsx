@@ -4,7 +4,7 @@ import "./shim.js";
 import "@lynx-js/web-elements/all";
 import "host";
 import { createRoot } from "react-dom/client";
-import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { App } from "../app/App";
 import { call } from "../app/api";
 import { lang, t as shared } from "../app/i18n";
@@ -49,7 +49,7 @@ const EN: Record<string, string> = {
   "Tường ảnh": "Photo wall",
   "Đóng tường ảnh": "Close photo wall",
   "Thả tim": "Send a heart",
-  "Khoảnh khắc Locket, ngay trên web.": "Your Locket moments, on the web.",
+  "Khoảnh khắc Locket.": "Your Locket moments.",
 };
 const t = (key: string, ...args: (string | number)[]) => (lang() === "en" && EN[key]) || shared(key, ...args);
 
@@ -215,23 +215,8 @@ export function Switch({ label, on, onTap }: { label: string; on: boolean; onTap
 // ScrollTrigger (imported by AnimatedContent) keeps a frame loop running from registration on. We reveal
 // with our own IntersectionObserver and the mount trigger, so switch it off.
 ScrollTrigger.disable();
-// iOS only grants motion access from a tap. Never awaited: the photo opens at once, refusal changes nothing.
-// Cards get gyroscope only once granted, so their own request on pointerdown never runs before the tap.
-const motionApi = (window as any).DeviceOrientationEvent;
-let asked = false, gyro = !calm && touch && !motionApi?.requestPermission;
-const gyroWaiters = new Set<() => void>();
-const onGyro = (changed: () => void) => { gyroWaiters.add(changed); return () => void gyroWaiters.delete(changed); };
-function askMotion() {
-  if (asked || gyro || calm || !touch) return;
-  asked = true;
-  motionApi?.requestPermission?.().then((answer: string) => {
-    gyro = answer === "granted";
-    gyroWaiters.forEach((changed) => changed());
-  }, () => {});
-}
 export function Tile({ src, label, badge, note, onTap }: { src: string; label: string; badge?: string; note?: string; onTap?: () => void }) {
   const [flip, setFlip] = useState(false);
-  const tiltByPhone = useSyncExternalStore(onGyro, () => gyro);
   // A card (and its picture) is built only near the screen; until then a lazy <img> holds the place.
   const spot = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
@@ -240,10 +225,10 @@ export function Tile({ src, label, badge, note, onTap }: { src: string; label: s
     watch.observe(spot.current!);
     return () => watch.disconnect();
   }, []);
-  // TiltedCard itself stops drawing for tiles off screen, gyroscope included.
+  // No gyroscope: iOS asks for motion access on every visit.
   return (
     <div className="rb-tile" ref={spot}>
-      {!near ? <button type="button" className="tile-wait" aria-label={label} onClick={onTap}><img src={src} alt="" loading="lazy" /></button> : <TiltedCard imageSrc={src} altText={label} containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%" radius={24} rotateAmplitude={calm ? 0 : 14} scaleOnHover={calm ? 1 : 1.04} showTooltip={false} intro={false} gyroscope={tiltByPhone} glare={calm ? 0 : 0.7} shadow={calm ? 0 : 0.5} backContent={note ? <p className="shot-back">{note}</p> : null} flipOnClick={false} flipped={flip} onClick={() => { askMotion(); onTap?.(); }} overlayContent={badge ? <span className="shot-badge">{badge}</span> : null} displayOverlayContent={Boolean(badge) && !flip} />}
+      {!near ? <button type="button" className="tile-wait" aria-label={label} onClick={onTap}><img src={src} alt="" loading="lazy" /></button> : <TiltedCard imageSrc={src} altText={label} containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%" radius={24} rotateAmplitude={calm ? 0 : 14} scaleOnHover={calm ? 1 : 1.04} showTooltip={false} intro={false} gyroscope={false} glare={calm ? 0 : 0.7} shadow={calm ? 0 : 0.5} backContent={note ? <p className="shot-back">{note}</p> : null} flipOnClick={false} flipped={flip} onClick={onTap} overlayContent={badge ? <span className="shot-badge">{badge}</span> : null} displayOverlayContent={Boolean(badge) && !flip} />}
       {note ? <button type="button" className="flip-toggle" aria-label={t("Lật ảnh")} aria-pressed={flip} onClick={() => setFlip(!flip)}>i</button> : null}
     </div>
   );
@@ -424,7 +409,7 @@ function Intro() {
       <div className="intro-body">
         <div className="intro-ring" aria-hidden="true"><i /></div>
         <div className="intro-title"><h1 className="sr">lockerd</h1><ParticleText text="lockerd" color="#f0f0f0" highlightColor="#d9d9d9" fontSize="clamp(64px, 14vw, 150px)" gatherDuration={1300} stagger={300} /></div>
-        <p>{t("Khoảnh khắc Locket, ngay trên web.")}</p>
+        <p>{t("Khoảnh khắc Locket.")}</p>
       </div>
     </div>
   );
@@ -465,7 +450,6 @@ function Wall() {
     if (!src) return;
     const image = [...root().querySelectorAll(".shot-open img")].find((i) => i.getAttribute("src") === src);
     setItems(null);
-    askMotion();
     // Enter, not click(): the card ignores a click after any scroll gesture was cancelled.
     const card = image?.closest(".tilted-card");
     if (card) card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
