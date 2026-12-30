@@ -37,6 +37,18 @@ test("scripts get a new address per build and are not held by caches", async () 
   expect(host.headers.get("cache-control")).toBe("no-cache");
 });
 
+test("/v2 serves the redesign and its assets, unindexed", async () => {
+  await Bun.$`bun src/web-v2/build.ts`.cwd(new URL("../", import.meta.url).pathname).quiet();
+  const page = await fetch(new URL("/v2", server.url));
+  expect([page.status, page.headers.get("x-robots-tag"), page.headers.get("x-frame-options")]).toEqual([200, "noindex", "DENY"]);
+  const html = await page.text();
+  expect(html).toContain('<meta name="robots" content="noindex">');
+  expect(html).not.toContain("/host.js");
+  const assets = [...html.matchAll(/(?:src|href)="(\/v2\/app\.(?:js|css)\?v=[a-z0-9]+)"/g)].map((m) => m[1]!);
+  expect(assets.length).toBe(2);
+  for (const path of assets) expect((await fetch(new URL(path, server.url))).status).toBe(200);
+});
+
 test("serves what installing on a phone needs", async () => {
   for (const path of ["/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png"])
     expect((await fetch(new URL(path, server.url))).status).toBe(200);

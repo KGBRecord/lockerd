@@ -27,5 +27,5 @@
     "noUnusedParameters": false,
     "noPropertyAccessFromIndexSignature": false
   },
-  "exclude": ["node_modules", "src/app", "dist"]
+  "exclude": ["node_modules", "src/app", "src/web-v2/**/*.tsx", "dist"]
 }

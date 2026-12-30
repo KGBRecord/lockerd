@@ -60,6 +60,14 @@ export const server = Bun.serve({
     "/icon-512.png": file("src/web/icon-512.png"),
     ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`/a2hs/${n}.jpg`, file(`src/web/a2hs/${n}.jpg`)])),
     "/main.web.bundle": file("dist/main.web.bundle"),
+    // The redesigned interface, built by src/web-v2/build.ts. Not for search engines while / exists.
+    "/v2": async () => {
+      const res = await file("dist/v2/index.html")();
+      res.headers.set("x-robots-tag", "noindex");
+      return res;
+    },
+    "/v2/app.js": file("dist/v2/app.js"),
+    "/v2/app.css": file("dist/v2/app.css"),
     "/lynx-web/*": async (req) => {
       const url = new URL(new URL(req.url).pathname.slice("/lynx-web/".length), webCore);
       if (!url.href.startsWith(webCore.href)) return fail(404, "Not found");

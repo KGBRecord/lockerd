@@ -413,6 +413,14 @@ const handlers = {
   reload: () => (location.reload(), true),
   // The signed-in account's language wins over this browser's; an account without one adopts this one.
   account: async () => {
+    // The account's interface: / is v1, /v2 is v2. Decided here, not by the server, so no redirect can be
+    // cached and signed-out visitors and crawlers get / as it is.
+    // ponytail: the other interface shows for a moment first; redirect from the server if that annoys.
+    const chosen = await request("/api/me/ui");
+    if (chosen.status === 200 && chosen.data.ui !== (location.pathname.startsWith("/v2") ? "v2" : "v1")) {
+      location.replace(chosen.data.ui === "v2" ? "/v2" : "/");
+      return true;
+    }
     const { status, data } = await request("/api/me/lang");
     if (status !== 200) return false;
     if (!data.lang) await saveLang(lang);
