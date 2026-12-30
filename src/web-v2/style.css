@@ -139,7 +139,6 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 .nav .brand { font-size: 22px; font-weight: 700; text-align: center; }
 .tabbar { display: flex; gap: 4px; padding: 6px; box-sizing: border-box; border: 1px solid #ffffff1f; border-radius: 999px; background: #1c1c1c; }
 .tabbar .tab { position: relative; display: grid; place-items: center; width: 52px; height: 50px; padding: 0; border: 0; border-radius: 999px; background: none; color: #fff; cursor: pointer; }
-.tabbar .tab.on { background: #ffffff2e; }
 .tabbar .tab:focus-visible { outline: 2px solid #d9d9d9; }
 .tabbar svg { width: 26px; height: 26px; }
 .tab-badge { position: absolute; top: 4px; right: 6px; min-width: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #fff; color: #111; font: 700 10px/16px "Be Vietnam Pro", system-ui; }
@@ -148,3 +147,10 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 .app:not(.wide) .tabbar .tab { flex: 1; height: 100%; }
 [part="page"] .app:not(.wide) .nav.nav { position: relative; }
 .app.wide .tabbar { flex-direction: column; align-self: center; margin: auto 0; }
+/* the glow hugs the frame only: the host also holds "Take photo", so the card around it draws nothing */
+.rb-glow.border-glow-card { border-color: transparent; box-shadow: none; }
+.rb-glow.border-glow-card::before, .rb-glow.border-glow-card::after, .rb-glow.border-glow-card > .edge-light { display: none; }
+[part="page"] .app .chat-list { gap: 16px; }
+.tabbar .tab.on svg { animation: tab-pop .42s ease-out; }
+@keyframes tab-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tabbar .tab.on svg { animation: none; } }
