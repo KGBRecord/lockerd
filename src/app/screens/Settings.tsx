@@ -1,7 +1,7 @@
 import { useEffect, useLynxGlobalEventListener, useState } from "@lynx-js/react";
 import { api, call } from "../api";
 import { msg, t } from "../i18n";
-import { Button, Field, Fold, fullName, Head, LangPicker, Section, type Person, type Run } from "../ui";
+import { Button, Field, Fold, fullName, Head, LangPicker, Section, UiPicker, type Person, type Run } from "../ui";
 import { Login } from "./Login";
 
 // ponytail: Locket's stored format is undocumented; anything but YYYY-MM-DD leaves the field empty.
@@ -51,6 +51,13 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
       else props.onOut();
     });
   };
+  const switchUi = (ui: string) => {
+    "background only";
+    props.run(async () => {
+      await api("/api/me/ui", { ui });
+      await call("account", {}); // the host opens the chosen interface
+    });
+  };
   return (
     <view class="stack">
       <Head title={t("Cài đặt")} sub={me ? [me.username && `@${me.username}`, me.email].filter(Boolean).join(" · ") : ""} />
@@ -97,6 +104,9 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
       <Receipts run={props.run} />
       <Section title={t("Ngôn ngữ")}>
         <LangPicker />
+      </Section>
+      <Section title={t("Giao diện")} note={t("Lưu theo tài khoản.")}>
+        <UiPicker onPick={switchUi} />
       </Section>
       <Accounts run={props.run} />
       <Button label={t("Đăng xuất")} kind="logout" onTap={logout} />

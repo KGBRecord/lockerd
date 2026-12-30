@@ -171,6 +171,8 @@ export const en = {
   "Số ảnh mỗi hàng": "Photos per row",
   "Màu nhấn": "Accent color",
   "Ngôn ngữ": "Language",
+  "Giao diện": "Interface",
+  "Lưu theo tài khoản.": "Saved for this account.",
   "Tài khoản": "Accounts",
   "Tối đa 4 tài khoản trên trình duyệt này.": "Up to 4 accounts in this browser.",
   "Đang dùng": "In use",

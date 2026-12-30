@@ -1,0 +1,149 @@
+/* /v2 styles. Above the marker: page and effects. Below it: the app and React Bits components. */
+lynx-view { position: relative; z-index: 1; background: transparent !important; }
+.bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.sparks { position: fixed; inset: 0; z-index: 999; pointer-events: none; }
+.intro { position: fixed; inset: 0; z-index: 998; background: #0b0b0b; transition: opacity .6s, transform .6s; }
+.intro.leaving { opacity: 0; transform: scale(1.06); pointer-events: none; }
+.intro-body { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #f0f0f0; font-family: "Be Vietnam Pro", system-ui; }
+.intro h1 { margin: 20px 0 4px; font-size: clamp(56px, 12vw, 112px); font-weight: 700; letter-spacing: -.04em; line-height: 1.1; }
+.intro p { margin: 0; font-size: 18px; color: #cacaca; }
+.intro-ring { width: 88px; height: 88px; border-radius: 30px; border: 5px solid #d9d9d9; display: grid; place-items: center; animation: ring .9s cubic-bezier(.2,1.6,.4,1) both; }
+.intro-ring i { width: 34px; height: 34px; border-radius: 50%; background: #d9d9d9; }
+@keyframes ring { from { opacity: 0; transform: scale(.4) rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .intro, .intro-ring { transition: none; animation: none; } }
+.bg { animation: fadein .8s; }
+@keyframes fadein { from { opacity: 0; } }
+.splash { position: fixed; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: screen; opacity: .55; }
+.intro-title { width: min(720px, 100%); height: 190px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ring { position: fixed; inset: 0; z-index: 900; background: #0b0b0bf2; }
+.ring-toggle { position: fixed; z-index: 901; top: 20px; right: 16px; width: 48px; min-width: 48px; height: 48px; border: 1px solid #d9d9d966; border-radius: 999px; background: #181818; color: #d9d9d9; font-weight: 700; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .bg { animation: none; } }
+.ask .hold-button { width: 100%; min-height: 48px; }
+.ask .rb-btn { justify-content: center; } .ask .rb-btn .rb-glare { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; background: transparent !important; border: 1px solid #303030 !important; }
+.ask button[value="ok"] { background: none; }
+.ask .rb-btn { border: 0; min-height: 48px; }
+.ask .mute { margin: -10px 0 4px; font-size: 13px; font-weight: 400; color: #a0a0a0; }
+/* black and white only: every effect canvas is desaturated, photos (.ring, tiles) are not */
+.bg, .splash, .sparks, .intro { filter: grayscale(1); }
+/* never a registered element here, so the page hides it unless told otherwise */
+lynx-view { display: block !important; }
+/* @app */
+lynx-view > [part="page"] { display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; background: transparent !important; color: #f0f0f0; }
+[part="page"] :is(h1, h2, p) { margin: 0; }
+[part="page"] .head { display: flex; flex-direction: column; gap: 4px; }
+.h1 { font-size: 34px; line-height: 44px; letter-spacing: -.03em; font-weight: 700; }
+.h2 { font-size: 17px; font-weight: 700; }
+p.mute, span.mute { color: #a0a0a0; } .small { font-size: 13px; }
+img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+
+.rb-btn { display: inline-flex; flex: none; max-width: 100%; padding: 0; border: 0; border-radius: 999px; background: none; color: #f0f0f0; font: 600 14px "Be Vietnam Pro", system-ui; cursor: pointer; }
+.rb-btn .rb-glare { min-height: 44px; min-width: 44px; padding: 0 16px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px solid #ffffff1f !important; background: #212121cc !important; white-space: nowrap; }
+.rb-btn.on .rb-glare { background: #d9d9d9 !important; color: #1b1b1b; }
+.rb-btn.danger .rb-glare { color: #a8a8a8; }
+.rb-btn.small .rb-glare { font-size: 13px; padding: 0 12px; }
+.rb-btn:focus-visible { outline: 2px solid var(--lk-accent, #d9d9d9); outline-offset: 3px; }
+.specular-button.rb-btn { display: inline-flex; justify-content: center; min-height: 48px; }
+.specular-button.primary, .specular-button.logout { width: 100%; }
+
+.app:not(.wide) .swipe, .app:not(.wide) .swipe.swipe { height: auto; min-height: 52px; }
+.rubber-segment { max-width: 100%; overflow-x: auto; flex: none; align-self: flex-start; }
+.jelly-radio { flex-wrap: wrap; max-width: 100%; row-gap: 8px; padding: 4px 14px; box-sizing: border-box; }
+
+.spotlight-card.rb-card { padding: 18px; border-radius: 28px; display: flex; flex-direction: column; gap: 12px; flex: none; min-width: 0; --spotlight-card-surface: #181818c4; backdrop-filter: blur(16px); }
+.chat-list x-view:has(> .contact-card), .chat-list > lynx-wrapper > x-view, .rb-card.contact-card { display: flex; flex-direction: column; width: 100%; align-self: stretch; box-sizing: border-box; }
+.rb-card.person, .rb-card.contact-card { padding: 6px 10px; border-radius: 22px; }
+.rb-card.contact-card.current { --spotlight-card-surface: #2b2b2be0; }
+.rb-card .row, .rb-card .pc { background: none; border: 0; box-shadow: none; backdrop-filter: none; padding-left: 0; padding-right: 0; }
+.rb-card.friend { padding: 8px 14px; }
+.rb-card.login { width: min(420px, 100%); margin: 24px auto; box-sizing: border-box; }
+.list-head { display: flex; flex-direction: row; gap: 10px; align-items: center; justify-content: space-between; }
+
+.shot-open .tilted-card { width: 100%; aspect-ratio: 1; }
+.shot-open .shot-badge { position: absolute; left: 10px; bottom: 10px; padding: 3px 9px; border-radius: 999px; background: #060606cc; font-size: 12px; }
+
+.rb-check { max-width: 100%; }
+.rb-check .who { display: inline-flex; align-items: center; gap: 8px; } .rb-check .avatar { width: 32px !important; height: 32px !important; }
+.rb-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.rb-search { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; }
+.rb-search form { max-width: 100%; }
+.rb-picker { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; }
+.rb-range { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; color: #a0a0a0; }
+
+[part="page"] .app .nav.nav { display: flex; background: none; border: 0; box-shadow: none; backdrop-filter: none; margin: 0; padding: 0; }
+.dock-slot { position: relative; }
+.nav .dock.dock { --dock-panel: #141414d0; }
+.tab-face { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #a0a0a0; }
+.tab-face small { font: 600 9.5px/1.2 "Be Vietnam Pro", system-ui; white-space: nowrap; }
+.tab-icon svg { width: 22px; height: 22px; display: block; }
+.people-side .chips { flex-wrap: wrap; }
+.bg { opacity: .65; }
+.dock-item.on .tab-face { color: #d9d9d9; }
+[part="page"] .app:not(.wide) .nav.nav { flex: none; height: 92px; width: 100%; } .app:not(.wide) .dock-slot { width: 100%; height: 100%; }
+[part="page"] .app.wide .nav.nav { flex-direction: column; flex: none; width: 210px; height: 100%; margin: 0; padding: 18px 12px; box-sizing: border-box; gap: 12px; align-items: stretch; }
+.app.wide .dock-slot { flex: 1; min-height: 390px; }
+.nav .brand.brand { font-size: 22px; font-weight: 700; text-align: center; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nav .me { display: flex; align-items: center; gap: 8px; } .nav .me .grow { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow: hidden; }
+
+.status { pointer-events: auto; }
+.status .lattice-loader { padding: 10px 16px; border-radius: 999px; background: #181818; }
+.input { background-color: #0f0f0fa6; }
+.input:focus-within { border-color: #d9d9d9; box-shadow: 0 0 0 3px #d9d9d92b; }
+.wide .column .grid { justify-content: flex-start; column-gap: 1.5%; }
+/* Dock sets its purple tokens inline */
+.nav .dock.dock { --dock-panel: #121212d0 !important; --dock-tile: linear-gradient(180deg, #383838, #252525) !important; --dock-label: #282828 !important; --dock-menu: #282828 !important; }
+/* dock polish: white active tile and badge, chat panels solid over a lively background */
+.nav .dock.dock { --dock-panel: #111111e0 !important; }
+.nav .dock-item.on .dock-tile { background: #f0f0f0; border-radius: 30%; }
+.nav .dock-item.on .tab-face { color: #111111; }
+.nav .dock-badge.dock-badge { background: #ffffff !important; color: #111111 !important; box-shadow: 0 0 0 2px #111111; }
+.tab-face small { font-size: 10px; }
+.chat-list { gap: 8px; }
+.app .rb-card.contact-card { --spotlight-card-surface: #151515f2; }
+.app .rb-card.contact-card.current { --spotlight-card-surface: #2b2b2bfa; }
+.app .thread { background: #101010eb; border-radius: 28px; }
+.app:not(.wide) .thread { border-radius: 0; }
+body:has(.app[data-tab="chat"]) .splash { display: none; }
+.nav .dock-item.on .dock-face { background: #f0f0f0 !important; }
+body:has(.app[data-tab="chat"]) .bg { opacity: .55; }
+/* phone bar concentric with an iPhone's ~55px screen corner: 12px gap, 84px tall pill, round items 12px inside */
+[part="page"] .app:not(.wide) .nav.nav { flex: none; height: 96px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.app:not(.wide) .nav .tabs, .app:not(.wide) .nav .dock-slot { height: 100%; }
+.app:not(.wide) .nav .dock.dock--bottom { left: 12px; right: 12px; bottom: 12px; width: auto; height: 84px; transform: none; box-sizing: border-box; padding: 12px; align-items: center; justify-content: space-between; border-radius: 42px; }
+.app:not(.wide) .nav .dock-item .dock-tile, .app:not(.wide) .nav .dock-item .dock-face { border-radius: 50%; }
+.rb-tile { width: 100%; }
+.avatar-edit { flex-wrap: wrap; }
+.avatar-edit .rb-picker { width: 240px; flex: none; max-width: 100%; }
+.avatar-edit .rb-picker lk-photo.compact { width: 240px !important; max-width: 100% !important; height: auto !important; flex: none !important; }
+.avatar-edit .rb-picker lk-photo.compact { --lk-ratio: 1 !important; --lk-radius: 28px !important; }
+/* short phones (Safari bars showing): shrink the frame so "Take photo" stays above the floating bar */
+@media (max-height: 760px) { .app:not(.wide) .lens .rb-picker { max-width: max(220px, calc(100dvh - 350px)); align-self: center; } }
+
+.app.wide .nav .dock.dock--left { border-radius: 999px; padding-top: 14px; padding-bottom: 14px; }
+.app.wide .nav .dock-item .dock-tile, .app.wide .nav .dock-item .dock-face { border-radius: 50%; }
+/* one capsule, no per-button circles: only the active tab gets a surface */
+.nav .dock-item .dock-tile.dock-tile, .nav .dock-item .dock-face.dock-face { background: transparent !important; border-color: transparent !important; box-shadow: none !important; border-radius: 22px; }
+.nav .dock-item:hover .dock-face.dock-face { background: #ffffff14 !important; }
+.nav .dock-item.on .dock-tile.dock-tile, .nav .dock-item.on .dock-face.dock-face { background: #f0f0f0 !important; }
+.app.wide .nav .dock.dock--left { border-radius: 30px; padding: 8px; }
+.app.wide .nav .dock-item .dock-tile.dock-tile, .app.wide .nav .dock-item .dock-face.dock-face { border-radius: 22px; }
+.app:not(.wide) .nav .dock-item .dock-tile.dock-tile, .app:not(.wide) .nav .dock-item .dock-face.dock-face { border-radius: 30px; }
+.app.wide .nav .dock.dock--left { box-sizing: border-box; width: 84px; padding: 8px; align-items: center; }
+/* TikTok-style: glass capsule, icons only, grey inner pill on the active tab */
+.nav .tab-face small { display: none; }
+.nav .tab-icon svg { width: 26px; height: 26px; }
+.nav .dock.dock { --dock-panel: #2a2a2a99 !important; backdrop-filter: blur(24px) saturate(160%); border: 1px solid #ffffff1f; }
+.nav .dock-item .tab-face, .nav .dock-item.on .tab-face { color: #ffffff; }
+.nav .dock-item.on .dock-tile.dock-tile, .nav .dock-item.on .dock-face.dock-face { background: #ffffff2e !important; }
+.nav .dock-item .dock-tile.dock-tile, .nav .dock-item .dock-face.dock-face { border-radius: 999px; }
+.app.wide .nav .dock.dock--left { width: 66px; padding: 6px; border-radius: 999px; }
+[part="page"] .app:not(.wide) .nav.nav { height: 80px; }
+.app:not(.wide) .nav .dock.dock--bottom { left: 24px; right: 24px; bottom: 14px; height: 62px; padding: 5px; border-radius: 999px; }
+.nav .dock-item .tab-face { position: absolute; inset: 0; display: grid; place-items: center; } .nav .dock-item .tab-icon { display: block; width: 26px; height: 26px; }
+.app:not(.wide) .nav .dock-item .tab-face { transform: translate(-2px, -2px); }
+.rubber-segment__copy { box-sizing: border-box; }
+/* chips on an even grid: same width, edges flush with the fields below */
+.jelly-radio.jelly-radio { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; width: 100%; padding: 0; }
+.jelly-radio:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.jelly-radio .jelly-radio__chip, .jelly-radio .jelly-radio__skin { width: 100%; box-sizing: border-box; }
+.jelly-radio .jelly-radio__chip { transform: none !important; }

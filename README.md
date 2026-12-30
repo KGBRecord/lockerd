@@ -48,12 +48,21 @@ The interface is Vietnamese or English. A first visit follows the browser langua
 
 UI is ReactLynx (`src/app/`), built for the web target and mounted by `src/web/host.js`. No native iOS/Android host yet.
 
+## Redesigned interface at `/v2`
+
+`/v2` is a second interface over the same API, session and settings. Each account picks v1 (`/`, the default) or v2 in Settings; the choice is kept in `lang.db` and a signed-in browser is sent to it. Signed out, both addresses stay as they are. It runs the screens in `src/app/` on React in the DOM, with their controls and effects replaced by [React Bits](https://github.com/DavidHDev/react-bits) components, which cannot run inside the Lynx bundle. `bun run build` writes it to `dist/v2/` (`src/web-v2/build.ts`). It asks not to be indexed. Build-only packages it needs: `react`, `react-dom`, `motion`, `gsap`, `@gsap/react`, `@hugeicons/react`, `@hugeicons/core-free-icons` (required by the components), `@lynx-js/web-elements` and `typescript5` (the build rewrites source with the TypeScript 5 API, which 7 does not have).
+
+The build adapts the screens by replacing pieces of their source text and stops when a piece no longer matches: after changing markup in `src/app/screens/` or `App.tsx`, update `src/web-v2/build.ts`.
+
+`src/web-v2/react-bits/` holds only the components in use, Copyright (c) 2026 David Haz, under MIT + Commons Clause (`LICENSE.md` there): usable as part of this app, not to be sold or redistributed on their own.
+
 ## Project layout
 
 ```
 src/server/   Bun server and API routes
 src/app/      ReactLynx interface
 src/web/      web host page
+src/web-v2/   the /v2 interface
 tests/        automated tests
 ```
 

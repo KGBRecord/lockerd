@@ -12,7 +12,7 @@ x-dev: &dev
 services:
   app:
     <<: *dev
-    command: watchexec --watch src/app --watch lynx.config.js --exts ts,tsx,css,js -- bun run build
+    command: watchexec --watch src/app --watch src/web --watch src/web-v2 --watch lynx.config.js --exts ts,tsx,css,js -- bun run build
   server:
     <<: *dev
     # Restarting drops the in-memory sessions, so only server sources trigger it.

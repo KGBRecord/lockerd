@@ -7,6 +7,7 @@ Bun 1.5.0 + TypeScript. Local Locket web client. Entry point: `index.ts`. Defaul
 - `src/server/locket.ts`: client factory; never enable the App Check proxy (it sends the ID token to a third party)
 - `src/app/`: ReactLynx interface (`screens/`, `ui.tsx`)
 - `src/web/`: web host (`index.html`, `host.js`)
+- `src/web-v2/`: the `/v2` interface (`build.ts` adapts `src/app/` screens; `react-bits/` is vendored third-party code, do not edit)
 - `tests/`: `bun test` files
 - `deploy/`: systemd unit, nginx vhost, server setup and deploy scripts; `.github/workflows/deploy.yml` deploys `main`
 - Root: configuration (`lynx.config.js`, `tsconfig.json`, `package.json`) and documents only; no source files
