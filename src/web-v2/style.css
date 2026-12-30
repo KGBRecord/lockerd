@@ -240,3 +240,9 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 
 .tile-wait { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; cursor: pointer; border-radius: 24px; overflow: hidden; background: #1d1d1d; }
 .tile-wait img { width: 100%; height: 100%; object-fit: cover; }
+/* five modes on a phone: each as wide as its word, so none is cut */
+[part="page"] .app:not(.wide) .photos .rubber-segment__item { font-size: 12px; min-width: max-content; padding: 0 7px; }
+[part="page"] .app:not(.wide) .photos .rubber-segment { overflow-x: auto; }
+/* phone photo modes: paint the chosen button itself; the sliding thumb's text copy never lines up */
+[part="page"] .app:not(.wide) .photos .rubber-segment__thumb { display: none; }
+[part="page"] .app:not(.wide) .photos button.rubber-segment__item:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]) { background: #d9d9d9; color: #18181b; border-radius: 999px; }
