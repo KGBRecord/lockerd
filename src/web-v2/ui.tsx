@@ -4,37 +4,23 @@ import "./shim.js";
 import "@lynx-js/web-elements/all";
 import "host";
 import { createRoot } from "react-dom/client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { App } from "../app/App";
 import { call } from "../app/api";
 import { lang, t as shared } from "../app/i18n";
 import { fullName, type Person } from "../app/ui";
-import Aurora from "./react-bits/Backgrounds/Aurora/Aurora";
 import ParticleText from "./react-bits/TextAnimations/ParticleText/ParticleText";
-import Galaxy from "./react-bits/Backgrounds/Galaxy/Galaxy";
-import Lightfall from "./react-bits/Backgrounds/Lightfall/Lightfall";
-import SoftAurora from "./react-bits/Backgrounds/SoftAurora/SoftAurora";
-import Silk from "./react-bits/Backgrounds/Silk/Silk";
 import CircularGallery from "./react-bits/Components/CircularGallery/CircularGallery";
-import SplashCursor from "./react-bits/Animations/SplashCursor/SplashCursor";
-import SplitText from "./react-bits/TextAnimations/SplitText/SplitText";
-import ClickSpark from "./react-bits/Animations/ClickSpark/ClickSpark";
-import Dock from "./react-bits/Components/Dock/Dock";
+import TargetCursor from "./react-bits/Animations/TargetCursor/TargetCursor";
 import SpotlightCard from "./react-bits/Components/SpotlightCard/SpotlightCard";
-import SpecularButton from "./react-bits/Components/SpecularButton/SpecularButton";
 import TiltedCard from "./react-bits/Components/TiltedCard/TiltedCard";
-import CurvedInput from "./react-bits/Components/CurvedInput/CurvedInput";
-import Counter from "./react-bits/Components/Counter/Counter";
 import GlareHover from "./react-bits/Animations/GlareHover/GlareHover";
-import ShinyText from "./react-bits/TextAnimations/ShinyText/ShinyText";
 import RubberSegment from "./react-bits/Micro/RubberSegment/RubberSegment";
-import JellyRadio from "./react-bits/Micro/JellyRadio/JellyRadio";
 import SquishSwitch from "./react-bits/Micro/SquishSwitch/SquishSwitch";
 import SpringCheck from "./react-bits/Micro/SpringCheck/SpringCheck";
 import SwipeToast from "./react-bits/Micro/SwipeToast/SwipeToast";
 import LatticeLoader from "./react-bits/Micro/LatticeLoader/LatticeLoader";
 import HoldButton from "./react-bits/Micro/HoldButton/HoldButton";
-import SlingButton from "./react-bits/Micro/SlingButton/SlingButton";
 import WakeSlider from "./react-bits/Micro/WakeSlider/WakeSlider";
 
 export { lang } from "../app/i18n";
@@ -54,28 +40,27 @@ const t = (key: string, ...args: (string | number)[]) => (lang() === "en" && EN[
 // The page stays black and white; the accent setting offers grays instead of colors.
 export const ACCENTS = [["", "Trắng"], ["#c8c8c8", "Bạc"], ["#9a9a9a", "Xám"]] as const;
 export const accentLabel = (label: string) => t(label);
-const TAB_IDS = ["upload", "photos", "chat", "friends", "settings"];
 
 // --- replacements for the app's ui.tsx ---
 export function Button({ label, onTap, kind = "" }: { label: string; onTap: () => void; kind?: string }) {
-  const cls = `rb-btn ${kind}`;
-  if (/primary|logout/.test(kind))
-    return <SpecularButton className={cls} size="md" radius={999} tint={/off/.test(kind) ? "#5b5b5b" : "#d9d9d9"} tintOpacity={/logout/.test(kind) ? 0.08 : /off/.test(kind) ? 0.3 : 1} textColor={/logout/.test(kind) || /off/.test(kind) ? INK : DARK} lineColor="#ffffff" autoAnimate={!calm} onClick={onTap}>{label}</SpecularButton>;
   return (
-    <button type="button" className={cls} onClick={onTap} aria-pressed={/\bon\b/.test(kind) || undefined}>
+    <button type="button" className={`rb-btn ${kind}`} onClick={onTap} aria-pressed={/\bon\b/.test(kind) || undefined}>
       <GlareHover borderRadius="999px" glareOpacity={0.35} className="rb-glare">{label}</GlareHover>
     </button>
   );
 }
 
 type Options = readonly (readonly [string, string])[];
-// Short sets slide (RubberSegment); long ones wrap (JellyRadio), so no option is ever clipped.
+// Short sets slide (RubberSegment); long ones wrap as native radios, so no option is ever clipped.
 export function Seg({ options, value, onPick, label, wrap }: { options: Options; value: string; onPick: (v: string) => void; label: string; wrap?: boolean }) {
+  const name = useId();
+  if (wrap) return (
+    <div className="wrap-seg" role="radiogroup" aria-label={label}>
+      {options.map(([id, text]) => <label key={id}><input type="radio" name={name} checked={id === value} onChange={() => onPick(id)} /><span>{text}</span></label>)}
+    </div>
+  );
   const items = options.map(([id, text]) => ({ value: id || "-", label: text }));
-  const pick = (v: string) => onPick(v === "-" ? "" : v);
-  return wrap
-    ? <JellyRadio ariaLabel={label} items={items} value={value || "-"} onChange={pick} size="md" chipColor={PANEL} activeColor="#d9d9d9" activeTextColor={DARK} textColor={INK} />
-    : <RubberSegment aria-label={label} items={items} value={value || "-"} onChange={pick} size="lg" trackColor={PANEL} thumbColor="#d9d9d9" textColor={INK} activeTextColor={DARK} radius={24} />;
+  return <RubberSegment aria-label={label} items={items} value={value || "-"} onChange={(v) => onPick(v === "-" ? "" : v)} size="lg" trackColor={PANEL} thumbColor="#d9d9d9" textColor={INK} activeTextColor={DARK} radius={24} />;
 }
 
 export function LangPicker() {
@@ -89,14 +74,14 @@ export function UiPicker({ onPick }: { onPick: (ui: string) => void }) {
 export function Head({ title, sub }: { title: string; sub?: string }) {
   return (
     <div className="head">
-      <SplitText key={title} tag="h1" className="h1" text={title} splitType="words" delay={60} trigger="load" textAlign="left" />
+      <h1 className="h1">{title}</h1>
       {sub ? <p className="mute">{sub}</p> : null}
     </div>
   );
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <SpotlightCard className={`rb-card ${className}`} spotlightColor="#d9d9d9" intensity={0.12}>{children}</SpotlightCard>;
+  return <SpotlightCard className={`rb-card ${className}`} spotlightColor="#d9d9d9" intensity={0.12} proximity={0}>{children}</SpotlightCard>;
 }
 
 export function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
@@ -149,21 +134,6 @@ export function Tile({ src, label, badge, onTap }: { src: string; label: string;
   return <div ref={box} className="rb-tile"><TiltedCard imageSrc={src} altText={label} containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%" radius={24} rotateAmplitude={calm ? 0 : 12} scaleOnHover={calm ? 1 : 1.04} showTooltip={false} intro={false} gyroscope={false} shadow={0.35} onClick={onTap} overlayContent={badge ? <span className="shot-badge">{badge}</span> : null} displayOverlayContent={Boolean(badge)} /></div>;
 }
 
-export function Send({ label, onTap }: { label: string; onTap: () => void }) {
-  return <SlingButton ariaLabel={label} onSend={onTap} size={44} padColor="#d9d9d9" iconColor={DARK} accentColor="#d9d9d9" wellColor={PANEL} />;
-}
-
-export function Search({ label, onInput, onSubmit }: { label: string; onInput: (v: string) => void; onSubmit: () => void }) {
-  return (
-    <div className="rb-search">
-      <span>{label}</span>
-      <CurvedInput type="text" ariaLabel={label} placeholder="username" onChange={onInput} onSubmit={onSubmit} showButton={false} showIcon={false} width="100%" bend={0} height={52} fontSize={16} placeholderColor="#a3a3a3" backgroundColor="#121212" borderColor="#303030" textColor={INK} buttonColor="#d9d9d9" iconColor="#d9d9d9" />
-    </div>
-  );
-}
-
-export const Count = ({ value }: { value: number }) => <Counter value={value} fontSize={16} />;
-
 // The pickers live in the app's own custom elements; their native ranges are driven by WakeSlider.
 export function Picker({ tag: Tag, ...props }: { tag: "lk-photo" | "lk-video"; class?: string }) {
   const host = useRef<HTMLElement>(null);
@@ -196,15 +166,14 @@ export function Picker({ tag: Tag, ...props }: { tag: "lk-photo" | "lk-video"; c
 export function Nav({ tabs, tab, go, unread, wide, me, onOut, icons }: { tabs: readonly (readonly [string, string])[]; tab: string; go: (id: never) => void; unread: number; wide: boolean; me: Person | null; onOut: () => void; icons: Record<string, string> }) {
   return (
     <nav className="nav">
-      {wide ? <ShinyText text="● lockerd" className="brand" color="#d9d9d9" speed={3} disabled={calm} /> : null}
-      <div className="dock-slot">
-        <Dock
-          position={wide ? "left" : "bottom"} baseItemSize={52} magnification={calm || !wide ? 52 : 62} gap={wide ? 8 : 4} distance={110} showLabels={false} showIndicators={false} accentColor="#d9d9d9" badgeColor="#a8a8a8" bounce={!calm}
-          items={tabs.map(([id, label]) => ({
-            label: t(label), active: tab === id, className: `tab ${tab === id ? "on" : ""}`, badge: id === "chat" && unread ? unread : undefined, onClick: () => go(id as never),
-            icon: <span className="tab-face"><span className="tab-icon" dangerouslySetInnerHTML={{ __html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[id]}</svg>` }} /><small>{t(label)}</small></span>,
-          }))}
-        />
+      {wide ? <span className="brand">● lockerd</span> : null}
+      <div className="tabbar">
+        {tabs.map(([id, label]) => (
+          <button type="button" key={id} className={`tab ${tab === id ? "on" : ""}`} aria-label={t(label)} aria-current={tab === id ? "page" : undefined} onClick={() => go(id as never)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icons[id]! }} />
+            {id === "chat" && unread ? <span className="tab-badge">{unread}</span> : null}
+          </button>
+        ))}
       </div>
       {wide ? <lk-repo class="nav-repo" /> : null}
       {wide && me ? (
@@ -249,8 +218,7 @@ export function Status({ text, busy }: { text: string; busy: boolean }) {
   });
 };
 
-// --- intro, backgrounds, gallery, cursor ---
-const COLORS = ["#ffffff", "#8a8a8a", "#d0d0d0"];
+// --- intro, gallery, cursor ---
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Intro() {
@@ -269,70 +237,57 @@ function Intro() {
   if (state === "off") return null;
   return (
     <div className={`intro ${state}`} role="dialog" aria-modal="true" aria-label={t("Giới thiệu lockerd")}>
-      {calm ? null : <Aurora colorStops={COLORS} height={0.62} layers={2} amplitude={1.2} />}
       <div className="intro-body">
         <div className="intro-ring" aria-hidden="true"><i /></div>
         <div className="intro-title"><h1 className="sr">lockerd</h1><ParticleText text="lockerd" color="#f0f0f0" highlightColor="#d9d9d9" fontSize="clamp(64px, 14vw, 150px)" gatherDuration={1300} stagger={300} /></div>
-        <SplitText tag="p" text={t("Khoảnh khắc Locket, ngay trên web.")} splitType="words" effect="blur" delay={110} trigger="load" />
+        <p>{t("Khoảnh khắc Locket, ngay trên web.")}</p>
       </div>
     </div>
   );
 }
 
-const BACKGROUNDS = [
-  <Aurora colorStops={COLORS} height={0.34} brightness={0.55} speed={0.6} />,
-  <Galaxy density={1.8} hueShift={0} saturation={0} glowIntensity={0.7} twinkleIntensity={0.5} />,
-  <Lightfall colors={["#ffffff", "#8a8a8a"]} backgroundColor="#0f0f0f" speed={0.5} streakCount={4} density={0.8} />,
-  <SoftAurora color1="#ffffff" color2="#777777" brightness={0.7} />,
-  <Silk color="#333333" sheenColor="#cccccc" speed={3} />,
-];
 // The gallery draws its photos into WebGL, and Locket's stores send no CORS headers: go through our proxy.
 const readable = (src: string) => (/^https:\/\/(firebasestorage\.googleapis\.com|cdn\.locketcamera\.com)\//.test(src) ? `/api/media?url=${encodeURIComponent(src)}` : src);
 const root = () => (window as any).lkView as HTMLElement;
 
-// Follows the app's own tab, and offers its photos as a 3D ring.
-function Scene() {
-  const [tab, setTab] = useState(0);
-  const [items, setItems] = useState<{ image: string; text: string }[]>([]);
-  const [open, setOpen] = useState(false);
+// Offers the photos tab's pictures as a 3D ring.
+function Gallery() {
+  const [shots, setShots] = useState(false);
+  const [items, setItems] = useState<{ image: string; text: string }[] | null>(null);
   useEffect(() => {
-    const t = setInterval(() => {
-      const i = TAB_IDS.indexOf(root().querySelector(".app")?.getAttribute("data-tab") ?? "");
-      if (i >= 0) setTab(i);
-      const next = [...root().querySelectorAll(".shot")].map((n) => ({ image: readable(n.querySelector("img")?.getAttribute("src") ?? ""), text: n.querySelector(".mute, .h2")?.textContent ?? "" })).filter((x) => x.image);
-      setItems((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
-    }, 150);
-    return () => clearInterval(t);
+    const check = () => setShots(Boolean(root().querySelector('.app[data-tab="photos"] .shot')));
+    const watch = new MutationObserver(check);
+    watch.observe(root(), { subtree: true, childList: true, attributeFilter: ["data-tab"] });
+    check();
+    return () => watch.disconnect();
   }, []);
   useEffect(() => {
-    if (!open) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    if (!shots) setItems(null);
+  }, [shots]);
+  useEffect(() => {
+    if (!items) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setItems(null);
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [open]);
+  }, [items]);
+  const read = () => [...root().querySelectorAll(".shot")].map((n) => ({ image: readable(n.querySelector("img")?.getAttribute("src") ?? ""), text: n.querySelector(".mute, .h2")?.textContent ?? "" })).filter((x) => x.image);
   return (
     <>
-      <div className="bg" aria-hidden="true" key={tab}>{calm ? null : BACKGROUNDS[tab]}</div>
-      {tab === 1 && items.length ? <button className="ring-toggle" onClick={() => setOpen(!open)}>{open ? "✕" : "3D"}<span className="sr"> gallery</span></button> : null}
-      {tab === 1 && open ? <div className="ring"><CircularGallery items={items} bend={2} /></div> : null}
+      {shots ? <button className="ring-toggle" onClick={() => setItems(items ? null : read())}>{items ? "✕" : "3D"}<span className="sr"> gallery</span></button> : null}
+      {items ? <div className="ring"><CircularGallery items={items} bend={2} /></div> : null}
     </>
   );
 }
 
+// Corner brackets that lock onto what the mouse is over. No idle spin, so no frame loop at rest.
+const pointerFx = !calm && matchMedia("(hover: hover) and (pointer: fine)").matches;
+
 function Fx() {
-  const spark = useRef<any>(null);
-  useEffect(() => {
-    const press = (e: PointerEvent) => {
-      spark.current?.spark(e.clientX, e.clientY);
-    };
-    addEventListener("pointerdown", press);
-    return () => { removeEventListener("pointerdown", press); };
-  }, []);
   return (
     <>
-      <Scene />
-      {!calm && matchMedia("(pointer: fine)").matches ? <div className="splash" aria-hidden="true"><SplashCursor /></div> : null}
-      <div className="sparks" aria-hidden="true"><ClickSpark ref={spark} sparkColor={COLORS} shape="star" sparkRadius={34} /></div>
+      <Gallery />
+      {/* The system cursor stays: modal <dialog>s paint above this one. */}
+      {pointerFx ? <TargetCursor targetSelector="button, [role=button], label, .rb-card" spinDuration={0} hideDefaultCursor={false} blendMode="normal" showLabel={false} cornerSize={10} thickness={2} padding={4} /> : null}
       <Intro />
     </>
   );

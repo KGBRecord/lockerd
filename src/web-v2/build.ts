@@ -39,13 +39,11 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
     [span(`<view class="chips seg">`, "</view>"), `<Seg label={t("Khoảnh khắc")} options={MODES.map(([id, label]) => [id, t(label)])} value={mode} onPick={(v) => switchTo(v as Mode)} />`],
     [span(`<view class="shot-open"`, "</view>"), `<view class="shot-open">\n                <Tile src={picture(m)} label={t("Xem {0}", m.caption || t("khoảnh khắc"))} badge={m.video_url ? "▶ Video" : undefined} onTap={() => viewable && setOpen(m)} />\n              </view>`],
   ] },
-  "screens/Chat.tsx": { use: "Card, Send, Tile", list: [
+  "screens/Chat.tsx": { use: "Card, Tile", list: [
     [span("<view key={key} class={`row contact", `data-button="1">`), "<view key={key}><Card className={`contact-card ${target && target.peer === uid ? \"current\" : \"\"}`}><view class={`row contact ${target && target.peer === uid ? \"current\" : \"\"}`} bindtap={() => open(uid, conversation)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t(\"Mở trò chuyện với {0}\", nameOf(uid))} accessibility-trait=\"button\" data-button=\"1\">"],
     [`      </view>\n    </view>\n  );\n  const quiet`, `      </view>\n    </view></Card></view>\n  );\n  const quiet`],
-    [`<Button label={t("Gửi")} kind="primary" onTap={() => send()} />`, `<Send label={t("Gửi")} onTap={() => send()} />`],
   ] },
-  "screens/Friends.tsx": { use: "Card, Search, Count", list: [
-    [`<Field key={round} label={t("Tên người dùng")} placeholder="username" onInput={setUsername} />`, `<Search key={round} label={t("Tên người dùng")} onInput={setUsername} onSubmit={search} />`],
+  "screens/Friends.tsx": { use: "Card", list: [
     [`<view class="card">\n          <Row person={found}`, `<Card>\n          <Row person={found}`],
     [`</view>\n        </view>\n      ) : null}\n      {profile ?`, `</view>\n        </Card>\n      ) : null}\n      {profile ?`],
     [span(`<view class="card">\n          <Row person={profile}`, "</view>\n      ) : null}"), `<Card>\n          <Row person={profile} action={t("Đóng")} onAction={() => setProfile(null)} />\n          <text class="mute">{[profile.username && \`@\${profile.username}\`, profile.uid].filter(Boolean).join(" · ")}</text>\n        </Card>\n      ) : null}`],
@@ -53,7 +51,6 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
     [`: readable(g)}</text>\n          </view>`, `: readable(g)}</text>\n          </Card>`],
     [`<view key={p.uid} class="pc">`, `<Card key={p.uid} className="friend"><view class="pc">`],
     [`</Fold>\n            </view>\n          ))}`, `</Fold>\n            </view></Card>\n          ))}`],
-    [`<text class="h2">{t("Danh sách ({0})", data.friends.length)}</text>`, `<view class="list-head"><text class="h2">{t("Danh sách ({0})", data.friends.length)}</text><Count value={data.friends.length} /></view>`],
   ] },
   "screens/Settings.tsx": { use: "ACCENTS, accentLabel, Seg, Switch, Picker", list: [
     [span(`<view class={\`seen`, "</view>\n      </view>"), `<Switch label={t("Gửi “đã xem”")} on={on} onTap={toggle} />`],
