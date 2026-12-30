@@ -38,7 +38,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const touch = matchMedia("(pointer: coarse)").matches;
 // iOS only shows :active styles when something listens for touches.
 addEventListener("touchstart", () => {}, { passive: true });
-const INK = "#f0f0f0", PANEL = "#1d1d1d", DARK = "#1b1b1b";
+const INK = "#f0f0f0", PANEL = "#333333", DARK = "#1b1b1b";
 // Texts only /v2 has. Kept here so the Lynx bundle of / does not change.
 const EN: Record<string, string> = {
   "Bạc": "Silver",
@@ -76,7 +76,7 @@ export function Seg({ options, value, onPick, label, wrap }: { options: Options;
     </div>
   );
   const items = options.map(([id, text]) => ({ value: id || "-", label: text }));
-  return <RubberSegment aria-label={label} items={items} value={value || "-"} onChange={(v) => onPick(v === "-" ? "" : v)} size="lg" trackColor={PANEL} thumbColor="#d9d9d9" textColor={INK} activeTextColor={DARK} radius={24} />;
+  return <RubberSegment aria-label={label} items={items} value={value || "-"} onChange={(v) => onPick(v === "-" ? "" : v)} size="lg" trackColor={PANEL} thumbColor="#ffffff" textColor={INK} activeTextColor={DARK} radius={24} />;
 }
 
 export function LangPicker() {
@@ -283,7 +283,7 @@ export function Swipe({ actions, label, phoneOnly, children }: { actions: Act[];
         if (from.open || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) { e.stopPropagation(); e.preventDefault(); }
       }}
     >
-      <SwipeRow key={round} label={label} actions={actions.map(({ id, label, icon }) => ({ id, label, icon }))} actionWidth={68} radius={22} fullSwipe={false} rowColor="#151515" drawerColor="#2c2c2c" actionColor="#d9d9d9">{children}</SwipeRow>
+      <SwipeRow key={round} label={label} actions={actions.map(({ id, label, icon }) => ({ id, label, icon }))} actionWidth={68} radius={22} fullSwipe={false} rowColor="transparent" drawerColor="#2c2c2c" actionColor="#d9d9d9">{children}</SwipeRow>
     </div>
     </Reveal>
   );
@@ -315,7 +315,7 @@ export function Picker({ tag: Tag, ...props }: { tag: "lk-photo" | "lk-video"; c
     const timer = setInterval(() => {
       const shadow = host.current?.shadowRoot;
       if (!shadow) return;
-      if (!shadow.querySelector("#rb-range")) shadow.append(Object.assign(document.createElement("style"), { id: "rb-range", textContent: "input[type=range]{display:none!important}.adjust>label{display:none!important}.tools{flex-wrap:wrap} span b,.shoot{border:2px solid transparent!important;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(from var(--spin),#555 0 60%,#fff 80%,#555) border-box!important;animation:spin 2.4s linear infinite} span b{--bg:#e8e8e8} label{border:2px solid transparent!important;background:linear-gradient(#0f0f0f,#0f0f0f) padding-box,conic-gradient(from var(--spin),#333 0 60%,#fff 80%,#333) border-box!important;animation:spin 3.6s linear infinite} .adjust label{border:0!important;background:none!important;animation:none} .shoot{margin-top:18px!important} .shoot{--bg:#151515} @keyframes spin{to{--spin:360deg}} @media (prefers-reduced-motion:reduce){label,span b,.shoot{animation:none}}" }));
+      if (!shadow.querySelector("#rb-range")) shadow.append(Object.assign(document.createElement("style"), { id: "rb-range", textContent: "input[type=range]{display:none!important}.adjust>label{display:none!important}.tools{flex-wrap:wrap} span b,.shoot{border:2px solid transparent!important;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(from var(--spin),#555 0 60%,#fff 80%,#555) border-box!important;animation:spin 2.4s linear infinite} span b{--bg:#e8e8e8} label{border:2px solid transparent!important;background:linear-gradient(#2a2a2a,#2a2a2a) padding-box,conic-gradient(from var(--spin),#333 0 60%,#fff 80%,#333) border-box!important;animation:spin 3.6s linear infinite} .adjust label{border:0!important;background:none!important;animation:none} .shoot{margin-top:18px!important} .shoot{--bg:#151515} @keyframes spin{to{--spin:360deg}} @media (prefers-reduced-motion:reduce){label,span b,.shoot{animation:none}}" }));
       const next = [...shadow.querySelectorAll<HTMLInputElement>("input[type=range]")].filter((i) => !i.hidden && !i.closest("[hidden]") && !(i.closest(".adjust") && /compact|round/.test(host.current!.className)))
         .map((i) => ({ i, label: i.getAttribute("aria-label") ?? i.closest("label")?.textContent?.trim() ?? "", min: +i.min, max: +i.max, step: +i.step, value: +i.value }));
       setRanges((old) => (old.length === next.length && old.every((o, n) => o.i === next[n]!.i && o.value === next[n]!.value && o.label === next[n]!.label) ? old : next));

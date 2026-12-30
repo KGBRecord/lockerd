@@ -167,7 +167,7 @@ const TargetCursor = ({
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
 
-      if (target && !target.isConnected) lockOn(null);
+      if (target && (!target.isConnected || !target.getClientRects().length)) lockOn(null); // hidden counts too
       const rect = target ? target.getBoundingClientRect() : null;
       const locked = !!rect && pointer.inside;
       const snapW = 4.6 / s.hoverDuration;
@@ -276,7 +276,7 @@ const TargetCursor = ({
         root.style.setProperty('--target-cursor-color', color);
         lastColor = color;
       }
-      root.style.opacity = Math.max(0, Math.min(1, presence.x)).toFixed(3);
+      root.style.opacity = Math.max(0, Math.min(1, presence.x * lock.x)).toFixed(3); // only around a target: the idle shape strands a corner
 
       const resting =
         !pointer.inside &&
