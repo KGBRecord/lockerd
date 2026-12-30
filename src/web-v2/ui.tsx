@@ -4,15 +4,16 @@ import "./shim.js";
 import "@lynx-js/web-elements/all";
 import "host";
 import { createRoot } from "react-dom/client";
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { App } from "../app/App";
 import { call } from "../app/api";
 import { lang, t as shared } from "../app/i18n";
 import { fullName, type Person } from "../app/ui";
 import ParticleText from "./react-bits/TextAnimations/ParticleText/ParticleText";
-import CircularGallery from "./react-bits/Components/CircularGallery/CircularGallery";
+import DriftWall from "./react-bits/Components/DriftWall/DriftWall";
+import MagicBento from "./react-bits/Components/MagicBento/MagicBento";
 import TargetCursor from "./react-bits/Animations/TargetCursor/TargetCursor";
-import SpotlightCard from "./react-bits/Components/SpotlightCard/SpotlightCard";
+import LiquidChrome from "./react-bits/Backgrounds/LiquidChrome/LiquidChrome";
 import TiltedCard from "./react-bits/Components/TiltedCard/TiltedCard";
 import GlareHover from "./react-bits/Animations/GlareHover/GlareHover";
 import RubberSegment from "./react-bits/Micro/RubberSegment/RubberSegment";
@@ -24,13 +25,11 @@ import HoldButton from "./react-bits/Micro/HoldButton/HoldButton";
 import WakeSlider from "./react-bits/Micro/WakeSlider/WakeSlider";
 import ClickSpark from "./react-bits/Animations/ClickSpark/ClickSpark";
 import AnimatedContent from "./react-bits/Animations/AnimatedContent/AnimatedContent";
-import FadeContent from "./react-bits/Animations/FadeContent/FadeContent";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import BlurText from "./react-bits/TextAnimations/BlurText/BlurText";
 import BorderGlow from "./react-bits/Components/BorderGlow/BorderGlow";
 import PulseHeart from "./react-bits/Micro/PulseHeart/PulseHeart";
 import SwipeRow from "./react-bits/Micro/SwipeRow/SwipeRow";
-import FlipCard from "./react-bits/Micro/FlipCard/FlipCard";
 
 export { lang } from "../app/i18n";
 export { Field, fullName, ago, type Person, type Run } from "../app/ui";
@@ -47,6 +46,8 @@ const EN: Record<string, string> = {
   "Giữ nút để xác nhận.": "Press and hold to confirm.",
   "Giới thiệu lockerd": "About lockerd",
   "Lật ảnh": "Flip photo",
+  "Tường ảnh": "Photo wall",
+  "Đóng tường ảnh": "Close photo wall",
   "Thả tim": "Send a heart",
   "Khoảnh khắc Locket, ngay trên web.": "Your Locket moments, on the web.",
 };
@@ -138,10 +139,14 @@ export function Reveal({ children, phone }: { children: ReactNode; phone?: boole
   );
 }
 
+// Every panel and row is a one-cell MagicBento, so forms and buttons inside work as written.
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  // Chat and friend rows are revealed by Swipe: inside its clip the slide would be cut off.
-  const Wrap = /contact-card|friend/.test(className) ? Fragment : Reveal;
-  return <Wrap><SpotlightCard className={`rb-card ${className}`} spotlightColor="#d9d9d9" intensity={touch ? 0.4 : 0.12} proximity={0}>{children}</SpotlightCard></Wrap>;
+  const row = /contact-card|friend|person/.test(className);
+  // Panels rise in once per tab; rows are revealed by Swipe. Not on short screens: MagicBento waits for
+  // 15% of a panel to be visible, which a tall one on a landscape phone never reaches.
+  const [intro] = useState(() => !calm && !row && !visited.has(screen) && innerHeight >= 600);
+  const cell = <MagicBento items={[{ content: <div className={`rb-card ${className}`}>{children}</div> }]} columns={1} radius={row ? 22 : 28} glowColor="#ffffff" textAutoHide={false} intro={intro} className={`rb-bento ${className.match(/\b(note|squeeze|audience|login|bar)\b/)?.[0] ?? ""}`} style={{ gridAutoRows: "auto" }} />;
+  return row && !/contact-card|friend/.test(className) ? <Reveal>{cell}</Reveal> : cell;
 }
 
 export function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
@@ -153,16 +158,39 @@ export function Section({ title, note, children }: { title: string; note?: strin
   );
 }
 
-export function Row({ person, action, onAction, children }: { person: Person; action?: string; onAction?: () => void; children?: ReactNode }) {
+// One line: who, one action, and the rest behind ⋯.
+export function Row({ person, action, onAction, more }: { person: Person; action?: string; onAction?: () => void; more?: [string, () => void][] }) {
   return (
     <Card className="person">
       <x-view class="row">
         <img className="avatar" alt="" src={person.profile_picture_url ?? ""} />
-        <span className="grow">{fullName(person)}</span>
-        {action && onAction ? <Button label={action} onTap={onAction} /> : null}
-        {children}
+        <div className="grow"><b>{fullName(person)}</b>{person.username ? <span className="mute small">@{person.username}</span> : null}</div>
+        {action && onAction ? <Button label={action} kind={more ? "fill" : ""} onTap={onAction} /> : null}
+        {more ? <More label={`${t("Tuỳ chọn")}: ${fullName(person)}`} items={more} /> : null}
       </x-view>
     </Card>
+  );
+}
+
+// The native popover gives Escape, outside tap and focus return; only the position is ours.
+function More({ label, items }: { label: string; items: [string, () => void][] }) {
+  const id = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const place = (button: HTMLElement) => {
+    const at = button.getBoundingClientRect(), style = menu.current!.style;
+    const up = at.bottom + 120 > innerHeight;
+    style.top = up ? "auto" : `${at.bottom + 6}px`;
+    style.bottom = up ? `${innerHeight - at.top + 6}px` : "auto";
+    style.right = `${innerWidth - at.right}px`;
+    addEventListener("scroll", () => menu.current?.hidePopover(), { capture: true, once: true });
+  };
+  return (
+    <>
+      <button type="button" className="row-more" aria-label={label} popoverTarget={id} onClick={(e) => place(e.currentTarget)}>⋯</button>
+      <div ref={menu} id={id} popover="auto" className="more-menu">
+        {items.map(([text, run]) => <button type="button" key={text} onClick={() => { menu.current!.hidePopover(); run(); }}>{text}</button>)}
+      </div>
+    </>
   );
 }
 
@@ -184,38 +212,36 @@ export function Switch({ label, on, onTap }: { label: string; on: boolean; onTap
   return <label className="rb-switch"><span>{label}</span><SquishSwitch ariaLabel={`${label}: ${t(on ? "Bật" : "Tắt")}`} checked={on} onChange={onTap} trackColor="#303030" trackOnColor="#d9d9d9" thumbColor="#f0f0f0" thumbOnColor={DARK} /></label>;
 }
 
-// ScrollTrigger (imported by FadeContent) keeps a frame loop running from registration on. We reveal with
-// our own IntersectionObserver and FadeContent's mount trigger, so switch it off.
+// ScrollTrigger (imported by AnimatedContent) keeps a frame loop running from registration on. We reveal
+// with our own IntersectionObserver and the mount trigger, so switch it off.
 ScrollTrigger.disable();
-const faded = new Set<string>(); // each photo fades once; going back to a tab costs nothing
+// iOS only grants motion access from a tap. Never awaited: the photo opens at once, refusal changes nothing.
+// Cards get gyroscope only once granted, so their own request on pointerdown never runs before the tap.
+const motionApi = (window as any).DeviceOrientationEvent;
+let asked = false, gyro = !calm && touch && !motionApi?.requestPermission;
+const gyroWaiters = new Set<() => void>();
+const onGyro = (changed: () => void) => { gyroWaiters.add(changed); return () => void gyroWaiters.delete(changed); };
+function askMotion() {
+  if (asked || gyro || calm || !touch) return;
+  asked = true;
+  motionApi?.requestPermission?.().then((answer: string) => {
+    gyro = answer === "granted";
+    gyroWaiters.forEach((changed) => changed());
+  }, () => {});
+}
+const risen = new Set<string>(); // each photo rises in once; going back to a tab costs nothing
+let order = 0;
 export function Tile({ src, label, badge, note, onTap }: { src: string; label: string; badge?: string; note?: string; onTap?: () => void }) {
-  const [fresh] = useState(() => !calm && !faded.has(src));
-  const [seen, setSeen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!fresh) return;
-    const watch = new IntersectionObserver(([x]) => { if (x!.isIntersecting) { faded.add(src); setSeen(true); watch.disconnect(); } });
-    watch.observe(box.current!);
-    return () => watch.disconnect();
-  }, []);
-  // FlipCard mounts on the first flip only, so a long grid pays nothing for it.
-  const [flip, setFlip] = useState<boolean | null>(null);
-  const [turned, setTurned] = useState(false);
-  useEffect(() => setTurned(Boolean(flip)), [flip]);
-  useEffect(() => { // TiltedCard takes no ARIA props
-    const card = box.current?.querySelector(".tilted-card");
-    card?.setAttribute("role", "button");
-    card?.setAttribute("aria-label", label);
-    // FlipCard is only the turning surface here: its own button role would wrap the photo's.
-    const shell = box.current?.querySelector(".flip-card");
-    for (const a of ["role", "aria-label", "aria-pressed", "aria-disabled", "tabindex"]) shell?.removeAttribute(a);
-  });
-  const photo = <TiltedCard imageSrc={src} altText={label} containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%" radius={24} rotateAmplitude={calm ? 0 : 12} scaleOnHover={calm ? 1 : 1.04} showTooltip={false} intro={false} gyroscope={false} shadow={0.35} onClick={onTap} overlayContent={badge ? <span className="shot-badge">{badge}</span> : null} displayOverlayContent={Boolean(badge)} />;
-  const turner = flip === null ? photo : <FlipCard front={photo} back={<p>{note}</p>} flipped={turned} disabled flipOnClick={false} draggable={false} tilt={false} glare={false} shadow={false} radius={24} background="#1d1d1d" />;
+  const [fresh] = useState(() => !calm && !risen.has(src));
+  const [delay] = useState(() => (order++ % 6) * 70);
+  const [flip, setFlip] = useState(false);
+  const tiltByPhone = useSyncExternalStore(onGyro, () => gyro);
+  useEffect(() => void risen.add(src), [src]);
+  // TiltedCard itself stops drawing for tiles off screen, gyroscope included.
   return (
-    <div ref={box} className="rb-tile">
-      {!fresh ? turner : seen ? <FadeContent trigger="mount" duration={0.4}>{turner}</FadeContent> : <div style={{ opacity: 0 }}>{turner}</div>}
-      {note ? <button type="button" className="flip-toggle" aria-label={t("Lật ảnh")} aria-pressed={Boolean(flip)} onClick={() => setFlip(!flip)}>i</button> : null}
+    <div className="rb-tile">
+      <TiltedCard imageSrc={src} altText={label} containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%" radius={24} rotateAmplitude={calm ? 0 : 14} scaleOnHover={calm ? 1 : 1.04} showTooltip={false} intro={fresh} introDelay={delay} gyroscope={tiltByPhone} glare={calm ? 0 : 0.7} shadow={calm ? 0 : 0.5} backContent={note ? <p className="shot-back">{note}</p> : null} flipOnClick={false} flipped={flip} onClick={() => { askMotion(); onTap?.(); }} overlayContent={badge ? <span className="shot-badge">{badge}</span> : null} displayOverlayContent={Boolean(badge) && !flip} />
+      {note ? <button type="button" className="flip-toggle" aria-label={t("Lật ảnh")} aria-pressed={flip} onClick={() => setFlip(!flip)}>i</button> : null}
     </div>
   );
 }
@@ -378,6 +404,8 @@ function Intro() {
   const app = document.querySelector("lynx-view") as HTMLElement;
   useEffect(() => {
     app.inert = state === "on";
+    // The backdrop is the intro's picture: a translucent intro over the tab would show both at once.
+    app.style.visibility = state === "on" ? "hidden" : "";
     if (state === "leaving") { const t = setTimeout(() => set("off"), calm ? 0 : 650); return () => clearTimeout(t); }
     if (state !== "on") return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && done();
@@ -397,16 +425,15 @@ function Intro() {
   );
 }
 
-// The gallery draws its photos into WebGL, and Locket's stores send no CORS headers: go through our proxy.
-const readable = (src: string) => (/^https:\/\/(firebasestorage\.googleapis\.com|cdn\.locketcamera\.com)\//.test(src) ? `/api/media?url=${encodeURIComponent(src)}` : src);
 const root = () => (window as any).lkView as HTMLElement;
 
-// Offers the photos tab's pictures as a 3D ring.
-function Gallery() {
+// Offers the photos tab's pictures as a drifting wall. Mounted only while open; rAF stops in hidden pages.
+// ponytail: newest 60 photos, and the grid behind stays live; page the wall if people want older ones in it.
+function Wall() {
   const [shots, setShots] = useState(false);
-  const [items, setItems] = useState<{ image: string; text: string }[] | null>(null);
+  const [items, setItems] = useState<{ image: string; title: string }[] | null>(null);
   useEffect(() => {
-    const check = () => setShots(Boolean(root().querySelector('.app[data-tab="photos"] .shot')));
+    const check = () => setShots(Boolean(root().querySelector('.app[data-tab="photos"] .stack .shot img')));
     const watch = new MutationObserver(check);
     watch.observe(root(), { subtree: true, childList: true, attributeFilter: ["data-tab"] });
     check();
@@ -421,11 +448,31 @@ function Gallery() {
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, [items]);
-  const read = () => [...root().querySelectorAll(".shot")].map((n) => ({ image: readable(n.querySelector("img")?.getAttribute("src") ?? ""), text: n.querySelector(".mute, .h2")?.textContent ?? "" })).filter((x) => x.image);
+  const read = () => [...root().querySelectorAll(".shot")].flatMap((n) => {
+    const image = n.querySelector("img")?.getAttribute("src");
+    return image ? [{ image, title: n.querySelector(".tilted-card")?.getAttribute("aria-label") ?? "" }] : [];
+  }).slice(0, 60);
+  // Columns of equal height, or the shorter ones leave holes.
+  const even = (all: ReturnType<typeof read>) => all.slice(0, Math.max(Math.min(all.length, size.columns), all.length - (all.length % size.columns)));
+  // A tile opens its photo through the grid's own tap action.
+  const open = (e: { target: EventTarget }) => {
+    const src = (e.target as HTMLElement).closest("[data-tile-id]")?.querySelector("img")?.getAttribute("src");
+    if (!src) return;
+    const image = [...root().querySelectorAll(".shot-open img")].find((i) => i.getAttribute("src") === src);
+    setItems(null);
+    askMotion();
+    // Enter, not click(): the card ignores a click after any scroll gesture was cancelled.
+    image?.closest(".tilted-card")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  };
+  const size = matchMedia("(min-width: 900px)").matches ? { columns: 6, tileWidth: 220, tileHeight: 220, gap: 18 } : { columns: 3, tileWidth: 140, tileHeight: 180, gap: 12 };
   return (
     <>
-      {shots ? <button className="ring-toggle" onClick={() => setItems(items ? null : read())}>{items ? "✕" : "3D"}<span className="sr"> gallery</span></button> : null}
-      {items ? <div className="ring"><CircularGallery items={items} bend={2} /></div> : null}
+      {shots ? <button type="button" className="ring-toggle" aria-label={t(items ? "Đóng tường ảnh" : "Tường ảnh")} aria-pressed={Boolean(items)} onClick={() => setItems(items ? null : even(read()))}>{items ? "✕" : "▦"}</button> : null}
+      {items ? (
+        <div className="ring" onClick={open} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } }}>
+          <DriftWall items={items} {...size} radius={20} dim={0.9} fade={0.35} overlayColor="#060606" />
+        </div>
+      ) : null}
     </>
   );
 }
@@ -436,7 +483,10 @@ const pointerFx = !calm && matchMedia("(hover: hover) and (pointer: fine)").matc
 function Fx() {
   return (
     <>
-      <Gallery />
+      {/* Mounted once, so tab switches never rebuild it. Half resolution, no pointer ripples; it stops
+          in hidden pages by itself, and is one still frame under reduced motion. */}
+      <div className="backdrop" aria-hidden="true"><LiquidChrome color="#ffffff" speed={calm ? 0 : 0.08} detail={3} exposure={0.8} interactive={false} intro={!calm} maxDevicePixelRatio={0.5} /></div>
+      <Wall />
       {/* The system cursor stays: modal <dialog>s paint above this one. */}
       {pointerFx ? <TargetCursor targetSelector="button, [role=button], label, .rb-card" spinDuration={0} hideDefaultCursor={false} blendMode="normal" showLabel={false} cornerSize={10} thickness={2} padding={4} /> : null}
       <Intro />

@@ -1,6 +1,6 @@
 /* /v2 styles. Above the marker: page and effects. Below it: the app and React Bits components. */
 lynx-view { position: relative; z-index: 1; background: transparent !important; }
-.intro { position: fixed; inset: 0; z-index: 998; background: #0b0b0b; transition: opacity .6s ease; }
+.intro { position: fixed; inset: 0; z-index: 998; background: #0b0b0b8c; transition: opacity .6s ease; }
 .intro.leaving { opacity: 0; pointer-events: none; }
 .intro-body { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #f0f0f0; font-family: "Be Vietnam Pro", system-ui; }
 .intro h1 { margin: 20px 0 4px; font-size: clamp(56px, 12vw, 112px); font-weight: 700; letter-spacing: -.04em; line-height: 1.1; }
@@ -11,7 +11,7 @@ lynx-view { position: relative; z-index: 1; background: transparent !important; 
 @media (prefers-reduced-motion: reduce) { .intro, .intro-ring { transition: none; animation: none; } }
 .intro-title { width: min(720px, 100%); height: 190px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.ring { position: fixed; inset: 0; z-index: 900; background: #0b0b0bf2; }
+.ring { position: fixed; inset: 0; z-index: 900; background: #0b0b0b; }
 .ring-toggle { position: fixed; z-index: 901; top: 20px; right: 16px; width: 48px; min-width: 48px; height: 48px; border: 1px solid #d9d9d966; border-radius: 999px; background: #181818; color: #d9d9d9; font-weight: 700; cursor: pointer; }
 .ask .hold-button { width: 100%; min-height: 48px; }
 .ask .rb-btn { justify-content: center; } .ask .rb-btn .rb-glare { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; background: transparent !important; border: 1px solid #303030 !important; }
@@ -87,8 +87,7 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 .rubber-segment__copy { box-sizing: border-box; }
 .intro { filter: grayscale(1); }
 .rb-tile { position: relative; }
-.rb-tile .flip-card { display: block; width: 100%; height: auto; aspect-ratio: 1; opacity: 1; cursor: default; }
-.rb-tile .flip-card__face--back { display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; font-size: 13px; }
+.shot-back { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: #1d1d1d; text-align: center; font-size: 13px; }
 .flip-toggle { position: absolute; z-index: 2; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: radial-gradient(circle, #060606cc 0 15px, transparent 16px); color: #f0f0f0; font: italic 700 15px Georgia, serif; cursor: pointer; }
 .flip-toggle:focus-visible { outline: 2px solid #d9d9d9; }
 .rb-swipe { width: 100%; min-width: 0; align-self: stretch; }
@@ -154,3 +153,45 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 .tabbar .tab.on svg { animation: tab-pop .42s ease-out; }
 @keyframes tab-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.25); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .tabbar .tab.on svg { animation: none; } }
+
+/* Photo wall */
+.ring .drift-wall__tile { cursor: pointer; transform: translateZ(1px); }
+.ring :is(.drift-wall__col, .drift-wall__track, .drift-wall__plane) { pointer-events: none; }
+.ring .drift-wall__tile { pointer-events: auto; }
+/* Settings bento: monochrome surfaces; text stays selectable so iOS can edit the inputs. */
+.magic-bento.rb-bento { flex: none; --mb-surface: #181818 !important; --mb-ink: #f0f0f0 !important; --mb-muted: #a0a0a0 !important; }
+.rb-bento .magic-bento__card { user-select: text; -webkit-user-select: text; }
+.rb-bento .magic-bento__content { min-width: 0; }
+.rb-bento .rb-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rb-bento .magic-bento__content .stack { flex: none; height: auto; gap: 16px; }
+/* A cell that only holds a group of cards draws nothing itself: the inner cards are the tiles. */
+.rb-bento .magic-bento__card:has(> .magic-bento__content > :is(.stack, .fold)) { --mb-surface: transparent; --mb-shadow: none; }
+.rb-bento .magic-bento__card:has(> .magic-bento__content > :is(.stack, .fold)) > :is(.magic-bento__rim, .magic-bento__border, .magic-bento__light) { display: none; }
+.rb-bento .magic-bento__content:has(> :is(.stack, .fold)) { padding: 0; }
+.rb-bento :is(.stack, .fold-body) .rb-card { padding: 18px; border-radius: 28px; background: #181818; box-shadow: inset 0 0 0 1px #ffffff14; }
+.rb-bento .stack .fold-body:not(.gone) { gap: 12px; }
+/* Liquid Chrome sits behind the whole app; the page shows through to it */
+.backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .55; }
+[part="page"][part="page"] { background: transparent !important; }
+[part="page"] .app, [part="page"] .page, [part="page"] .column { background: transparent !important; }
+/* request, sent, suggestion and blocked rows: one line each */
+.rb-card.person .row { flex-wrap: nowrap; gap: 10px; }
+.rb-card.person .row .grow { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.rb-card.person .row .grow > * { padding: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rb-card.person .row .grow > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+/* the side column must fit avatar, name, Accept and ⋯ */
+[part="page"] .app.wide .people { grid-template-columns: minmax(0, 1fr) 380px; }
+[part="page"] .app.wide .people-side { padding: 16px; }
+.rb-btn.fill .rb-glare { background: #d9d9d9 !important; color: #1b1b1b; }
+.req-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+.row-more { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #f0f0f0; font-size: 20px; cursor: pointer; }
+.row-more:focus-visible, .more-menu button:focus-visible { outline: 2px solid #d9d9d9; }
+.more-menu { position: fixed; inset: auto; margin: 0; padding: 6px; min-width: 160px; border: 1px solid #ffffff1f; border-radius: 20px; background: #212121; }
+.more-menu:popover-open { display: flex; flex-direction: column; }
+.more-menu button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: none; color: #f0f0f0; font: 600 14px "Be Vietnam Pro", system-ui; text-align: left; cursor: pointer; }
+/* friend card actions fill their grid cell, so long labels like "Remove" fit */
+[part="page"] .app.wide .pc :is(.rb-btn, .rb-glare) { width: 100%; }
+[part="page"] .app.wide .pc .three .rb-btn { padding: 0; }
+[part="page"] .app.wide .pc .three .rb-btn .rb-glare { padding: 0 4px; }
+/* rows bring their own padding: the bento shell adding more squeezes names and buttons */
+.rb-bento .magic-bento__content:has(> .rb-card:is(.friend, .person, .contact-card)) { padding: 0; }

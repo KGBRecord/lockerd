@@ -22,11 +22,12 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
     [span(`{status ? <view class="status">`, `: null}`), `<Status text={status ? msg(status) : ""} busy={status === "Đang xử lý…"} />`],
     ["<view class={`app ${lang()}", "<view data-tab={auth === \"in\" ? tab : \"\"} class={`app ${lang()}"],
   ] },
-  "screens/Upload.tsx": { use: "Seg, Pick, Picker, Reveal", list: [
-    [`<view class="card note">`, `<Reveal phone><view class="card note">`],
-    [`</view>\n      {kind === "video" ? (\n        <view class="card squeeze">`, `</view></Reveal>\n      {kind === "video" ? (\n        <view class="card squeeze">`],
-    [`<view class="card audience">`, `<Reveal phone><view class="card audience">`],
-    [`</view>\n      <Button label={t("Gửi đi")}`, `</view></Reveal>\n      <Button label={t("Gửi đi")}`],
+  "screens/Upload.tsx": { use: "Seg, Pick, Picker, Card", list: [
+    [`<view class="card note">`, `<Card className="note">`],
+    [`</view>\n      {kind === "video" ? (\n        <view class="card squeeze">`, `</Card>\n      {kind === "video" ? (\n        <Card className="squeeze">`],
+    [`value={compress} onPick={setCompress} />\n        </view>`, `value={compress} onPick={setCompress} />\n        </Card>`],
+    [`<view class="card audience">`, `<Card className="audience">`],
+    [`</view>\n      <Button label={t("Gửi đi")}`, `</Card>\n      <Button label={t("Gửi đi")}`],
     [span("function Choices(props", "\n  );\n}"), `function Choices(props: any) {\n  return <Seg label={props.label} wrap={props.wrap} options={props.options.map(([id, label]: string[]) => [id, t(label!)])} value={props.value} onPick={props.onPick} />;\n}`],
     [`options={[["image", "Ảnh"], ["video", "Video"]]}`, `label="Media" options={[["image", "Ảnh"], ["video", "Video"]]}`],
     [`<lk-video key={\`v\${round}\`} class="frame" />`, `<Picker tag="lk-video" key={\`v\${round}\`} class="frame" />`],
@@ -39,15 +40,21 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
     [`options={COLORS}`, `wrap label={t("Màu nền")} options={COLORS}`],
     [`options={TEXT_COLORS}`, `wrap label={t("Màu chữ")} options={TEXT_COLORS}`],
   ] },
-  "screens/Photos.tsx": { use: "Seg, Tile", list: [
+  "screens/Photos.tsx": { use: "Seg, Tile, Card", list: [
+    [`<view class="card bar">\n          <Field label={t("Từ ngày")}`, `<Card className="bar">\n          <Field label={t("Từ ngày")}`],
+    [`onTap={() => between(me, start, end)} />\n        </view>`, `onTap={() => between(me, start, end)} />\n        </Card>`],
+    [`<view class="card bar">\n          <Field label={t("Tuần`, `<Card className="bar">\n          <Field label={t("Tuần`],
+    [`year: year.trim() })}\`)} />\n        </view>`, `year: year.trim() })}\`)} />\n        </Card>`],
     [span(`<view class="chips seg">`, "</view>"), `<Seg label={t("Khoảnh khắc")} options={MODES.map(([id, label]) => [id, t(label)])} value={mode} onPick={(v) => switchTo(v as Mode)} />`],
-    [span(`<view class="shot-open"`, "</view>"), `<view class="shot-open">\n                <Tile src={picture(m)} label={t("Xem {0}", m.caption || t("khoảnh khắc"))} note={[m.caption, ago(m.created_at || when(m))].filter(Boolean).join(" · ")} badge={m.video_url ? "▶ Video" : undefined} onTap={() => viewable && setOpen(m)} />\n              </view>`],
+    [span(`<view class="shot-open"`, "</view>"), `<view class="shot-open">\n                <Tile src={picture(m)} label={t("Xem {0}", m.caption || t("khoảnh khắc"))} note={[friends.find((p) => p.uid === (m.user_uid ?? m.user))?.first_name, m.caption, ago(m.created_at || when(m))].filter(Boolean).join(" · ")} badge={m.video_url ? "▶ Video" : undefined} onTap={() => viewable && setOpen(m)} />\n              </view>`],
   ] },
   "screens/Chat.tsx": { use: "Card, Swipe", list: [
     [span("<view key={key} class={`row contact", `data-button="1">`), "<view key={key}><Swipe label={nameOf(uid)} actions={conversation ? [[\"no\", \"Đọc ẩn\", \"◌\"], [\"yes\", \"Đánh dấu đã đọc\", \"✓\"]].map(([receipt, label, icon]) => ({ id: receipt!, label: t(label!), icon, onSelect: () => void props.run(async () => { await api(\"/api/chat/read\", { receipt, conversation, peer: uid ?? undefined }); await loadList(); }, \"Đã đánh dấu đã đọc.\") })) : []}><Card className={`contact-card ${target && target.peer === uid ? \"current\" : \"\"}`}><view class={`row contact ${target && target.peer === uid ? \"current\" : \"\"}`} bindtap={() => open(uid, conversation)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t(\"Mở trò chuyện với {0}\", nameOf(uid))} accessibility-trait=\"button\" data-button=\"1\">"],
     [`      </view>\n    </view>\n  );\n  const quiet`, `      </view>\n    </view></Card></Swipe></view>\n  );\n  const quiet`],
   ] },
   "screens/Friends.tsx": { use: "Card, Swipe", list: [
+    [span(`<Row key={p.uid} person={p} action={action}`, `</Row>`), `<Row key={p.uid} person={p} action={action} onAction={onAction} more={[[t("Xem"), () => view(\`uid=\${encodeURIComponent(p.uid)}\`)], [t("Chặn"), () => block(p)]]} />`],
+    [span(`{data.incoming.length ? <text class="h2">`, `onTap={acceptAll} /> : null}`), `{data.incoming.length ? <view class="req-head"><text class="h2">{\`\${t("Lời mời")} (\${data.incoming.length})\`}</text>{data.incoming.length > 1 ? <Button label={t("Đồng ý tất cả")} kind="small" onTap={acceptAll} /> : null}</view> : null}`],
     [`<view class="card">\n          <Row person={found}`, `<Card>\n          <Row person={found}`],
     [`</view>\n        </view>\n      ) : null}\n      {profile ?`, `</view>\n        </Card>\n      ) : null}\n      {profile ?`],
     [span(`<view class="card">\n          <Row person={profile}`, "</view>\n      ) : null}"), `<Card>\n          <Row person={profile} action={t("Đóng")} onAction={() => setProfile(null)} />\n          <text class="mute">{[profile.username && \`@\${profile.username}\`, profile.uid].filter(Boolean).join(" · ")}</text>\n        </Card>\n      ) : null}`],
