@@ -55,7 +55,7 @@ export const server = Bun.serve({
     "/icon-192.png": file("src/web/icon-192.png"),
     "/icon-512.png": file("src/web/icon-512.png"),
     ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`/a2hs/${n}.jpg`, file(`src/web/a2hs/${n}.jpg`)])),
-    // Built by src/web-v2/build.ts; the page asks for them with a hash per build, as a CDN may hold files for hours.
+    // Built by src/web/build.ts; the page asks for them with a hash per build, as a CDN may hold files for hours.
     "/app.js": file("dist/app.js"),
     "/app.css": file("dist/app.css"),
     ...accountRoutes,

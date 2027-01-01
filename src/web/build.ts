@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import ts from "typescript5";
 
 const here = import.meta.dir;
-const repo = resolve(here, "../.."), web = `${repo}/src/web`, app = `${repo}/src/app`, out = `${repo}/dist`;
+const repo = resolve(here, "../.."), app = `${repo}/src/app`, out = `${repo}/dist`;
 const swap = (text: string, from: RegExp | string, to: string) => {
   const next = text.replace(from, () => to);
   if (next === text) throw new Error(`source changed, no match for ${from}`);
@@ -201,7 +201,7 @@ const js = await output(".js");
 const v = Bun.hash(js + css).toString(36);
 
 // The server fills in %ORIGIN% and %ROBOTS% per request.
-const html = swap(gray(readFileSync(`${web}/index.html`, "utf8")), "</head>", `<link rel="stylesheet" href="/app.css?v=${v}">\n<script type="module" src="/app.js?v=${v}"></script>\n</head>`);
+const html = swap(gray(readFileSync(`${here}/index.html`, "utf8")), "</head>", `<link rel="stylesheet" href="/app.css?v=${v}">\n<script type="module" src="/app.js?v=${v}"></script>\n</head>`);
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });

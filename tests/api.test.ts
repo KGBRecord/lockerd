@@ -4,7 +4,7 @@ process.env.PORT = "0";
 process.env.HOST = "127.0.0.1"; // containers set 0.0.0.0, which the Host check rejects
 const { server } = await import("../src/server/index");
 const { foreign } = await import("../src/server/guard");
-await Bun.$`bun src/web-v2/build.ts`.cwd(new URL("../", import.meta.url).pathname).quiet();
+await Bun.$`bun src/web/build.ts`.cwd(new URL("../", import.meta.url).pathname).quiet();
 
 test("search and link previews only for a public deployment", async () => {
   const get = async (path: string) => (await fetch(new URL(path, server.url))).text();

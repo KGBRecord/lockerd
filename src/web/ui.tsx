@@ -2,7 +2,7 @@
 // React Bits (c) 2026 David Haz, MIT + Commons Clause: react-bits/LICENSE.md
 import "./shim.js";
 import "@lynx-js/web-elements/all";
-import "../web/host.js";
+import "./host.js";
 import { createRoot } from "react-dom/client";
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { App } from "../app/App";

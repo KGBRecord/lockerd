@@ -6,7 +6,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
     "typecheck": "bun check && tsc -p src/app",
-    "build": "bun src/web-v2/build.ts",
+    "build": "bun src/web/build.ts",
     "start": "bun run build && bun src/server/index.ts"
   },
   "devDependencies": {
