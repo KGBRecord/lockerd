@@ -1,5 +1,4 @@
 FROM oven/bun:1.5.0-slim AS build
-COPY --from=node:22-slim /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile

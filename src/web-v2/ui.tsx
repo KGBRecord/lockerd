@@ -1,8 +1,8 @@
-// /v2: the app's own screens with its UI replaced by React Bits components. build.ts bundles this.
+// The interface: the app's own screens with its UI replaced by React Bits components. build.ts bundles this.
 // React Bits (c) 2026 David Haz, MIT + Commons Clause: react-bits/LICENSE.md
 import "./shim.js";
 import "@lynx-js/web-elements/all";
-import "host";
+import "../web/host.js";
 import { createRoot } from "react-dom/client";
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { App } from "../app/App";
@@ -39,8 +39,9 @@ const touch = matchMedia("(pointer: coarse)").matches;
 // iOS only shows :active styles when something listens for touches.
 addEventListener("touchstart", () => {}, { passive: true });
 const INK = "#f0f0f0", PANEL = "#333333", DARK = "#1b1b1b";
-// Texts only /v2 has. Kept here so the Lynx bundle of / does not change.
+// Texts only these components have.
 const EN: Record<string, string> = {
+  "Để sau": "Not now",
   "Bạc": "Silver",
   "Xám": "Gray",
   "Giữ nút để xác nhận.": "Press and hold to confirm.",
@@ -81,10 +82,6 @@ export function Seg({ options, value, onPick, label, wrap }: { options: Options;
 
 export function LangPicker() {
   return <Seg label="Language" options={[["vi", "VI"], ["en", "EN"]]} value={lang()} onPick={(id) => call("lang", { lang: id })} />;
-}
-
-export function UiPicker({ onPick }: { onPick: (ui: string) => void }) {
-  return <Seg label={t("Giao diện")} options={[["v1", "v1"], ["v2", "v2"]]} value="v2" onPick={onPick} />;
 }
 
 // Nothing animates behind the intro: nobody sees it, and it makes the intro stutter.

@@ -1,5 +1,4 @@
-// Builds /v2 into dist/v2: src/app's screens on real React, with ui.tsx standing in for their UI.
-// React Bits draws to the DOM, so this cannot be part of the Lynx bundle.
+// Builds the interface into dist/: src/app's screens on real React, with ui.tsx standing in for their UI.
 // ponytail: screens are adapted by text swaps that fail the build when the markup changes;
 // give the screens a shared UI interface if that breaks often.
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -7,7 +6,7 @@ import { resolve } from "node:path";
 import ts from "typescript5";
 
 const here = import.meta.dir;
-const repo = resolve(here, "../.."), web = `${repo}/src/web`, app = `${repo}/src/app`, out = `${repo}/dist/v2`;
+const repo = resolve(here, "../.."), web = `${repo}/src/web`, app = `${repo}/src/app`, out = `${repo}/dist`;
 const swap = (text: string, from: RegExp | string, to: string) => {
   const next = text.replace(from, () => to);
   if (next === text) throw new Error(`source changed, no match for ${from}`);
@@ -158,27 +157,18 @@ const gray = (css: string) => css.replace(/rgb(a?)\((\d+), ?(\d+), ?(\d+)/g, (_,
 });
 
 
-// host.js runs as it is, apart from loading Lynx, its confirmation and colored accents.
-let host = gray(readFileSync(`${web}/host.js`, "utf8"));
-host = swap(host, /^import "\/lynx-web[^\n]*$/m, `import { pickLang, tr } from "${web}/i18n.js";`);
-host = swap(host, /^const build = [^\n]*\nconst \{ pickLang, tr \} = [^\n]*$/m, `const build = "";`);
-host = swap(host, `document.createElement("lynx-view")`, `Object.assign(document.createElement("lynx-view"), { updateGlobalProps(p) { this.globalProps = p; }, sendGlobalEvent: (n, a) => window.lkSend(n, a) });\nwindow.lkView = view;\n// No shadow root: React Bits CSS and focus handling then work as written.\nObject.defineProperty(view, "shadowRoot", { value: view })`);
-host = swap(host, `confirm: ({ text, ok }) => ask(text, ok),`, `confirm: ({ text, ok }) => window.lkAsk(text, ok),`);
-// The accent is shared with /, where it may be a color.
-host = swap(host, `"--lk-accent": accent,`, `"--lk-accent": ["#c8c8c8", "#9a9a9a"].includes(accent) ? accent : "",`);
-
 const bundle = await Bun.build({
   entrypoints: [`${here}/ui.tsx`], target: "browser", minify: true,
   define: { "process.env.NODE_ENV": '"production"' },
   plugins: [{
     name: "v2",
     setup(b) {
-      b.onResolve({ filter: /^host$/ }, () => ({ path: "host", namespace: "v" }));
       b.onResolve({ filter: /^@lynx-js\/react(\/jsx(-dev)?-runtime)?$/ }, () => ({ path: "react", namespace: "v" }));
       // The screens' ui module is ours; ours still reaches the real one.
       b.onResolve({ filter: /^(v2|\.\.?\/ui)$/ }, (a) => (a.path === "v2" || a.importer.includes("/src/app/") ? { path: `${here}/ui.tsx` } : undefined));
       b.onResolve({ filter: /App\.css$/ }, () => ({ path: "none", namespace: "v" }));
-      b.onLoad({ filter: /.*/, namespace: "v" }, (a) => ({ contents: { host, react: REACT, none: "" }[a.path]!, loader: "js" }));
+      b.onLoad({ filter: /.*/, namespace: "v" }, (a) => ({ contents: { react: REACT, none: "" }[a.path]!, loader: "js" }));
+      b.onLoad({ filter: /src\/web\/host\.js$/ }, (a) => ({ contents: gray(readFileSync(a.path, "utf8")), loader: "js" }));
       b.onLoad({ filter: /src\/app\/.*\.tsx$/ }, (a) => ({ contents: screen(a.path), loader: "tsx" }));
     },
   }],
@@ -197,7 +187,7 @@ const selector = (s: string) => (s === "page" ? 'div[part="page"]' : `${s.replac
 const appCss = readFileSync(`${app}/App.css`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/(@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*[^}]*\})|([^{}]+)\{([^}]*)\}/g, (_, frames, selectors: string, body: string) =>
     frames ?? `${selectors.split(",").map((s) => selector(s.trim())).join(", ")} {${declarations(body)}}`);
-// Lynx's element styles: the ones the page gets, then the ones / has inside its shadow root.
+// Lynx's element styles: the ones for the page, then the ones Lynx keeps inside its shadow root.
 const webCore = resolve(Bun.resolveSync("@lynx-js/web-core/package.json", repo), "..");
 const inShadow = await Bun.build({ entrypoints: [`${webCore}/css/in_shadow.css`] });
 if (!inShadow.success) throw new AggregateError(inShadow.logs);
@@ -210,15 +200,12 @@ const css = [
 const js = await output(".js");
 const v = Bun.hash(js + css).toString(36);
 
-// The same page as / (styles, guide popup), without what is only for search engines.
-const html = gray(readFileSync(`${web}/index.html`, "utf8"))
-  .replace(/^\s*<(link rel="(manifest|canonical)"|link rel="stylesheet" href="\/lynx-web|meta (property|name="twitter)|script type="application\/ld\+json"|script type="module")[^\n]*\n/gm, "")
-  .replace("%ROBOTS%", "noindex")
-  .replace("</head>", () => `<link rel="stylesheet" href="/v2/app.css?v=${v}">\n<script type="module" src="/v2/app.js?v=${v}"></script>\n</head>`);
+// The server fills in %ORIGIN% and %ROBOTS% per request.
+const html = swap(gray(readFileSync(`${web}/index.html`, "utf8")), "</head>", `<link rel="stylesheet" href="/app.css?v=${v}">\n<script type="module" src="/app.js?v=${v}"></script>\n</head>`);
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 // Minifying drops comments, and the license wants its notice in every copy.
 const notice = `/*! Includes React Bits components, MIT + Commons Clause.\n\n${readFileSync(`${here}/react-bits/LICENSE.md`, "utf8")}*/\n`;
 await Promise.all([Bun.write(`${out}/index.html`, html), Bun.write(`${out}/app.js`, notice + js), Bun.write(`${out}/app.css`, notice + css)]);
-console.log(`dist/v2: app.js ${(js.length / 1024).toFixed(0)} kB, app.css ${(css.length / 1024).toFixed(0)} kB`);
+console.log(`dist: app.js ${(js.length / 1024).toFixed(0)} kB, app.css ${(css.length / 1024).toFixed(0)} kB`);

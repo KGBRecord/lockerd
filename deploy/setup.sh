@@ -1,19 +1,16 @@
 #!/bin/bash
 # One-time (and re-runnable) server setup. Run as root from a copy of this folder:
 #   BUN_VERSION=1.5.0 ./setup.sh
-# Needs Node on the machine (NODE=/path/to/node) for the bundle build.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 APP=/opt/lockerd
 BUN_VERSION=${BUN_VERSION:-1.5.0}
-NODE=${NODE:-$(command -v node)}
 
 id lockerd >/dev/null 2>&1 || useradd --system --home-dir "$APP" --shell /usr/sbin/nologin lockerd
 command -v ffmpeg >/dev/null || apt-get install -y --no-install-recommends ffmpeg
 command -v heif-convert >/dev/null || apt-get install -y --no-install-recommends libheif-examples
 install -d -o root -g root -m 755 "$APP" "$APP/bin"
 install -d -o lockerd -g lockerd "$APP/releases" "$APP/.bun"
-install -m 755 "$NODE" "$APP/bin/node"
 
 if [ "$("$APP/bin/bun" --version 2>/dev/null)" != "$BUN_VERSION" ]; then
   tmp=$(mktemp -d)

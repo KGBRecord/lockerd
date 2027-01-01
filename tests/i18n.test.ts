@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { getLang } from "../src/server/lang";
 import { sessions, touch } from "../src/server/guard";
 import { accountRoutes } from "../src/server/routes/account";
-import { getSeen, getUi, setSeen } from "../src/server/lang";
+import { getSeen, setSeen } from "../src/server/lang";
 import { en, pickLang, say, tr } from "../src/web/i18n.js";
 
 const VI = /[À-ỹĐđ]/;
@@ -80,29 +80,4 @@ test("read receipts stay off until that account turns them on", () => {
   expect([getSeen("seen-a"), getSeen("seen-b")]).toEqual([true, false]);
   setSeen("seen-a", false);
   expect(getSeen("seen-a")).toBe(false);
-});
-
-test("each account chooses v1 or v2 for itself, v1 by default", async () => {
-  for (const uid of ["ui-a", "ui-b"]) {
-    const client = { session: { uid } } as never;
-    sessions.set(`sid-${uid}`, client);
-    touch(client);
-  }
-  const ask = (uid: string, body?: object) => {
-    const req = new Request("http://127.0.0.1/api/me/ui", body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}) as Bun.BunRequest;
-    Object.defineProperty(req, "cookies", { value: new Bun.CookieMap(`sid=sid-${uid}`) });
-    return accountRoutes["/api/me/ui"][body ? "POST" : "GET"](req);
-  };
-  try {
-    expect(await (await ask("ui-a")).json()).toEqual({ ui: "v1" });
-    expect((await ask("ui-a", { ui: "v2", uid: "ui-b" })).status).toBe(200);
-    expect([getUi("ui-a"), getUi("ui-b")]).toEqual(["v2", "v1"]);
-    expect((await ask("ui-a", { ui: "v3" })).status).toBe(400);
-    expect((await ask("nobody", { ui: "v2" })).status).toBe(401);
-    expect((await ask("ui-a", { ui: "v1" })).status).toBe(200);
-    expect(getUi("ui-a")).toBe("v1");
-  } finally {
-    sessions.delete("sid-ui-a");
-    sessions.delete("sid-ui-b");
-  }
 });
