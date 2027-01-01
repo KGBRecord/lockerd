@@ -32,7 +32,7 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
     [`<lk-video key={\`v\${round}\`} class="frame" />`, `<Picker tag="lk-video" key={\`v\${round}\`} class="frame" />`],
     [`<lk-photo key="photo" class="frame" />`, `<Picker tag="lk-photo" key="photo" class="frame" />`],
     [span(`<view class="chips">\n          {common.map`, "</view>"), `<Seg wrap label={t("Kiểu ghi chú")} options={common.map((n) => [n.value, noteLabel(n.name)])} value={noteType} onPick={setNoteType} />`],
-    [`options={PRIORITIES}`, `label={t("Nén video")} options={PRIORITIES}`],
+    [`options={PRIORITIES}`, `wrap label={t("Nén video")} options={PRIORITIES}`],
     [`options={[["true",`, `wrap label={t("Nén video")} options={[["true",`],
     [span(`<view class="faces">\n          {AUDIENCES`, "</view>"), `<Seg wrap label={t("Ai được xem")} options={AUDIENCES.map(([id, label, glyph]) => [id, \`\${glyph} \${t(label)}\`])} value={audience} onPick={choose} />`],
     [`<Face key={p.uid}`, `<Pick key={p.uid}`],
