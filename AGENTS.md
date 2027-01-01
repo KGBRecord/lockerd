@@ -5,24 +5,24 @@ Bun 1.5.0 + TypeScript. Local Locket web client. Entry point: `index.ts`. Defaul
 ## Project map
 - `src/server/`: Bun server (`index.ts`), API routes (`routes/`), session guard
 - `src/server/locket.ts`: client factory; never enable the App Check proxy (it sends the ID token to a third party)
-- `src/app/`: ReactLynx interface (`screens/`, `ui.tsx`)
-- `src/web/`: web host (`index.html`, `host.js`)
-- `src/web-v2/`: the `/v2` interface (`build.ts` adapts `src/app/` screens; `react-bits/` is vendored third-party code, do not edit)
+- `src/app/`: screens, written with ReactLynx tags (`screens/`, `ui.tsx`, `App.css`)
+- `src/web/`: page template (`index.html`), browser handlers (`host.js`), icons, dictionary
+- `src/web-v2/`: the interface served at `/` (`build.ts` adapts `src/app/` screens into `dist/`; `react-bits/` is vendored third-party code, do not edit)
 - `tests/`: `bun test` files
 - `deploy/`: systemd unit, nginx vhost, server setup and deploy scripts; `.github/workflows/deploy.yml` deploys `main`
-- Root: configuration (`lynx.config.js`, `tsconfig.json`, `package.json`) and documents only; no source files
+- Root: configuration (`tsconfig.json`, `package.json`) and documents only; no source files
 - `.agents/skills/`: local skills
 
 ## Commands
 - Docker: `make up` (dev, watchexec), `make up MODE=prod`, `make down`, `make test`
 - Install: `bun install`
-- Run: `bun run start` (build the Lynx bundle, then serve)
+- Run: `bun run start` (build the interface, then serve)
 - Type check: `bun run typecheck`
 - Lint: `bun lint`
 - Test: `bun test`
 
 ## Bun conventions
-- Use `bun`, `bunx`, `bun test`, `bun build` (the Lynx bundle is built by `rspeedy` through `bun run build`); not node, npx, jest, vite, webpack, npm, yarn or pnpm.
+- Use `bun`, `bunx`, `bun test`, `bun build` (the interface is built by `bun run build`); not node, npx, jest, vite, webpack, npm, yarn or pnpm.
 - Built-ins first: `Bun.serve()` (no express), `bun:sqlite`, `Bun.sql`, `Bun.redis`, `WebSocket` (no ws), `Bun.file`, `Bun.$`.
 - Bun loads `.env` itself; no dotenv.
 - Frontend: HTML imports served by `Bun.serve()`.

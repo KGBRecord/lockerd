@@ -3,8 +3,7 @@ FROM rust:1-slim AS watchexec
 RUN cargo install --locked watchexec-cli
 
 FROM oven/bun:1.5.0-slim
-# rspeedy runs on Node; video processing needs ffmpeg.
-COPY --from=node:22-slim /usr/local/bin/node /usr/local/bin/node
+# Video processing needs ffmpeg.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 COPY --from=watchexec /usr/local/cargo/bin/watchexec /usr/local/bin/watchexec
 WORKDIR /app

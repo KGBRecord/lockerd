@@ -4,6 +4,7 @@ process.env.PORT = "0";
 process.env.HOST = "127.0.0.1"; // containers set 0.0.0.0, which the Host check rejects
 const { server } = await import("../src/server/index");
 const { foreign } = await import("../src/server/guard");
+await Bun.$`bun src/web-v2/build.ts`.cwd(new URL("../", import.meta.url).pathname).quiet();
 
 test("search and link previews only for a public deployment", async () => {
   const get = async (path: string) => (await fetch(new URL(path, server.url))).text();
@@ -30,23 +31,21 @@ test("search and link previews only for a public deployment", async () => {
   }
 });
 
-test("scripts get a new address per build and are not held by caches", async () => {
-  const src = /src="(\/host\.js\?v=[a-z0-9]+)"/.exec(await (await fetch(server.url)).text())![1]!;
-  const host = await fetch(new URL(src, server.url));
-  expect(host.status).toBe(200);
-  expect(host.headers.get("cache-control")).toBe("no-cache");
+test("assets get a new address per build and are not held by caches", async () => {
+  const html = await (await fetch(server.url)).text();
+  const assets = [...html.matchAll(/(?:src|href)="(\/app\.(?:js|css)\?v=[a-z0-9]+)"/g)].map((m) => m[1]!);
+  expect(assets.length).toBe(2);
+  for (const path of assets) {
+    const res = await fetch(new URL(path, server.url));
+    expect([res.status, res.headers.get("cache-control")]).toEqual([200, "no-cache"]);
+  }
 });
 
-test("/v2 serves the redesign and its assets, unindexed", async () => {
-  await Bun.$`bun src/web-v2/build.ts`.cwd(new URL("../", import.meta.url).pathname).quiet();
-  const page = await fetch(new URL("/v2", server.url));
-  expect([page.status, page.headers.get("x-robots-tag"), page.headers.get("x-frame-options")]).toEqual([200, "noindex", "DENY"]);
-  const html = await page.text();
-  expect(html).toContain('<meta name="robots" content="noindex">');
-  expect(html).not.toContain("/host.js");
-  const assets = [...html.matchAll(/(?:src|href)="(\/v2\/app\.(?:js|css)\?v=[a-z0-9]+)"/g)].map((m) => m[1]!);
-  expect(assets.length).toBe(2);
-  for (const path of assets) expect((await fetch(new URL(path, server.url))).status).toBe(200);
+test("old /v2 addresses redirect home with their query", async () => {
+  for (const path of ["/v2", "/v2/", "/v2?a=1&b=%20"]) {
+    const res = await fetch(new URL(path, server.url), { redirect: "manual" });
+    expect([res.status, res.headers.get("location")]).toEqual([301, `/${new URL(path, server.url).search}`]);
+  }
 });
 
 test("serves what installing on a phone needs", async () => {

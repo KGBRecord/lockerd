@@ -6,7 +6,7 @@ window.NativeModules = { bridge: { call: (name, data, done) => Promise.resolve(w
 window.lynx = {
   get __globalProps() { return window.lkView.globalProps; },
   createSelectorQuery: () => ({ select: (s) => ({ invoke: ({ method, params }) => ({ exec: () => {
-    const el = window.lkView.shadowRoot.querySelector(s);
+    const el = window.lkView.querySelector(s);
     if (method === "scrollIntoView") el?.scrollIntoView(params.scrollIntoViewOptions);
     if (method === "setValue") { const i = el?.shadowRoot?.querySelector("input"); if (i) i.value = params.value; }
   } }) }) }),

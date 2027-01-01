@@ -1,8 +1,6 @@
-// Browser side of the Lynx app: mounts <lynx-view>, does HTTP for it, and owns the media pickers and player.
-import "/lynx-web/static/js/client.js";
+// Browser side of the screens: does HTTP for them, and owns the media pickers and player. Bundled into app.js.
+import { pickLang, tr } from "./i18n.js";
 
-const build = new URL(import.meta.url).search;
-const { pickLang, tr } = await import(`/i18n.js${build}`);
 const lang = pickLang(localStorage.getItem("lk:lang"), navigator);
 const t = (key, ...args) => tr(lang, key, ...args);
 document.documentElement.lang = lang;
@@ -404,7 +402,7 @@ const handlers = {
     for (const picker of pickers) picker.connectedCallback();
     return true;
   },
-  confirm: ({ text, ok }) => ask(text, ok),
+  confirm: ({ text, ok }) => window.lkAsk(text, ok),
   look: (value) => {
     localStorage.setItem("lk:look", JSON.stringify(value));
     applyLook();
@@ -413,14 +411,6 @@ const handlers = {
   reload: () => (location.reload(), true),
   // The signed-in account's language wins over this browser's; an account without one adopts this one.
   account: async () => {
-    // The account's interface: / is v1, /v2 is v2. Decided here, not by the server, so no redirect can be
-    // cached and signed-out visitors and crawlers get / as it is.
-    // ponytail: the other interface shows for a moment first; redirect from the server if that annoys.
-    const chosen = await request("/api/me/ui");
-    if (chosen.status === 200 && chosen.data.ui !== (location.pathname.startsWith("/v2") ? "v2" : "v1")) {
-      location.replace(chosen.data.ui === "v2" ? "/v2" : "/");
-      return true;
-    }
     const { status, data } = await request("/api/me/lang");
     if (status !== 200) return false;
     if (!data.lang) await saveLang(lang);
@@ -485,42 +475,24 @@ const handlers = {
   },
 };
 
-// Our own confirmation: the browser's confirm() shows the site address and ignores the app's look.
-// <dialog> still gives focus trapping and Escape.
-function ask(text, ok = t("Đồng ý")) {
-  const box = document.createElement("dialog");
-  box.className = "ask";
-  box.setAttribute("aria-label", text);
-  box.innerHTML = `<div><p></p><button type="button" value="ok"></button><button type="button" value="" autofocus>${t("Để sau")}</button></div>`;
-  box.querySelector("p").textContent = text;
-  box.querySelector("button").textContent = ok;
-  // Lynx cancels the default of every click, so a <form method="dialog"> would never close.
-  box.onclick = ({ target }) => (target === box ? box.close("") : target.matches("button") && box.close(target.value));
-  document.body.append(box);
-  box.showModal();
-  return new Promise((done) => (box.onclose = () => (box.remove(), done(box.returnValue === "ok"))));
-}
+// A plain element the app is rendered into (ui.tsx), outside any framework's own root.
+const view = Object.assign(document.createElement("lynx-view"), { sendGlobalEvent: (name, args) => window.lkSend(name, args) });
+window.lkView = view;
 
-const view = document.createElement("lynx-view");
-
-// Custom properties cross the shadow root, so the app's CSS reads them directly.
+// The app's CSS reads these custom properties.
 function applyLook() {
   const { accent = "", columns = "0" } = JSON.parse(localStorage.getItem("lk:look") ?? "{}");
-  const vars = { "--lk-accent": accent, "--lk-cols": Number(columns) || "", "--lk-shot": { 2: "48.5%", 3: "31.5%", 4: "23%" }[columns] ?? "" };
+  // An account may still have a color saved from before: only the grays apply.
+  const vars = { "--lk-accent": ["#c8c8c8", "#9a9a9a"].includes(accent) ? accent : "", "--lk-cols": Number(columns) || "", "--lk-shot": { 2: "48.5%", 3: "31.5%", 4: "23%" }[columns] ?? "" };
   for (const [name, value] of Object.entries(vars)) document.documentElement.style.setProperty(name, value);
 }
 applyLook();
 const wide = matchMedia("(min-width: 900px)");
 view.globalProps = { wide: wide.matches, lang };
-view.nativeModulesMap = {
-  bridge: URL.createObjectURL(new Blob(["export default (_, send) => ({ call(name, data, done) { Promise.resolve(send(name, data)).then(done); } });"], { type: "text/javascript" })),
-};
 view.onNativeModulesCall = (name, data) => handlers[name]?.(data);
-view.addEventListener("error", (event) => console.error("lynx", event.detail?.error));
-view.setAttribute("url", `/main.web.bundle${build}`);
 document.body.append(view);
 wide.addEventListener("change", () => {
-  view.updateGlobalProps({ wide: wide.matches, lang });
+  view.globalProps = { wide: wide.matches, lang };
   view.sendGlobalEvent("wide", [wide.matches]);
 });
 

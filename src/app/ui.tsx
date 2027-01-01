@@ -100,14 +100,3 @@ export function LangPicker() {
     </view>
   );
 }
-
-// This bundle is the v1 interface; src/web-v2/ui.tsx has the v2 twin.
-export function UiPicker({ onPick }: { onPick: (ui: string) => void }) {
-  return (
-    <view class="chips">
-      {["v1", "v2"].map((id) => (
-        <Button key={id} label={id} kind={id === "v1" ? "on small" : "small"} onTap={() => onPick(id)} />
-      ))}
-    </view>
-  );
-}

@@ -46,15 +46,13 @@ Log in on the page. Screens: post a photo or video with note styles (only-me by 
 
 The interface is Vietnamese or English. A first visit follows the browser language; the VI/EN switch (login screen and Settings) is remembered in the browser and, once signed in, per account in `lang.db` (SQLite) beside the sessions, in memory only without `SESSION_DIR`. Texts live in `src/web/i18n.js`, keyed by the Vietnamese wording; `bun test` fails when one has no English.
 
-UI is ReactLynx (`src/app/`), built for the web target and mounted by `src/web/host.js`. No native iOS/Android host yet.
+## Interface
 
-## Redesigned interface at `/v2`
-
-`/v2` is a second interface over the same API, session and settings. Each account picks v1 (`/`, the default) or v2 in Settings; the choice is kept in `lang.db` and a signed-in browser is sent to it. Signed out, both addresses stay as they are. It runs the screens in `src/app/` on React in the DOM, with their controls replaced by [React Bits](https://github.com/DavidHDev/react-bits) components, which cannot run inside the Lynx bundle. `bun run build` writes it to `dist/v2/` (`src/web-v2/build.ts`). It asks not to be indexed. Build-only packages it needs: `react`, `react-dom`, `motion`, `@hugeicons/react`, `@hugeicons/core-free-icons` and `gsap` (required by the components), `@lynx-js/web-elements` and `typescript5` (the build rewrites source with the TypeScript 5 API, which 7 does not have).
+The screens in `src/app/` are written with ReactLynx tags and run on React in the DOM, with their controls replaced by [React Bits](https://github.com/DavidHDev/react-bits) components. `bun run build` writes the page, `app.js` and `app.css` to `dist/` (`src/web-v2/build.ts`). The old `/v2` address redirects to `/`. Build-only packages it needs: `react`, `react-dom`, `motion`, `@hugeicons/react`, `@hugeicons/core-free-icons` and `gsap` (required by the components), `@lynx-js/web-elements` and `@lynx-js/web-core` (element styles), and `typescript5` (the build rewrites source with the TypeScript 5 API, which 7 does not have).
 
 The build adapts the screens by replacing pieces of their source text and stops when a piece no longer matches: after changing markup in `src/app/screens/` or `App.tsx`, update `src/web-v2/build.ts`.
 
-Effects in `/v2`: sparks on tap, a heart on other people's moments, swipe (or the row's keyboard toggle) on chat rows everywhere and friend rows on phones, an `i` button that flips a photo to its caption and time, a one-time title blur, and a rotating ring on the upload frame. Photo cards are built as they come near the screen. Cards and chat and friend rows slide in the first time a tab opens (AnimatedContent), the tab bar pill slides, and buttons shrink slightly while pressed. The choose-photo and take-photo buttons carry rotating rings of their own. With reduced motion on they are off or instant.
+Effects: sparks on tap, a heart on other people's moments, swipe (or the row's keyboard toggle) on chat rows everywhere and friend rows on phones, an `i` button that flips a photo to its caption and time, a one-time title blur, and a rotating ring on the upload frame. Photo cards are built as they come near the screen. Cards and chat and friend rows slide in the first time a tab opens (AnimatedContent), the tab bar pill slides, and buttons shrink slightly while pressed. The choose-photo and take-photo buttons carry rotating rings of their own. With reduced motion on they are off or instant.
 
 `src/web-v2/react-bits/` holds only the components in use, Copyright (c) 2026 David Haz, under MIT + Commons Clause (`LICENSE.md` there): usable as part of this app, not to be sold or redistributed on their own.
 
@@ -62,9 +60,9 @@ Effects in `/v2`: sparks on tap, a heart on other people's moments, swipe (or th
 
 ```
 src/server/   Bun server and API routes
-src/app/      ReactLynx interface
-src/web/      web host page
-src/web-v2/   the /v2 interface
+src/app/      screens
+src/web/      page template, browser handlers, icons, texts
+src/web-v2/   components, styles and build of the interface
 tests/        automated tests
 ```
 
