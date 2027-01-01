@@ -1,5 +1,6 @@
 // Browser side of the screens: does HTTP for them, and owns the media pickers and player. Bundled into app.js.
 import { pickLang, tr } from "./i18n.js";
+import { editVideo } from "./edit.js";
 
 const lang = pickLang(localStorage.getItem("lk:lang"), navigator);
 const t = (key, ...args) => tr(lang, key, ...args);
@@ -21,6 +22,7 @@ guideBox.addEventListener("click", ({ target }) => (target === guideBox || targe
 let photo = null;
 let video = null;
 let cut = null; // where the square sits in a video that is not square
+let editPending = false;
 let live = null;
 let poll;
 const pickers = new Set();
@@ -288,19 +290,56 @@ customElements.define("lk-video", class extends HTMLElement {
       label:focus-within{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:3px} label input{position:absolute;inset:0;opacity:0;cursor:pointer}
       video,img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:22px;margin-top:10px}
       [type=range]{width:100%;min-height:44px;accent-color:var(--lk-accent,#f3d98b)} [hidden]{display:none}
+      output{display:block;margin-top:6px;font-size:13px} .mute[aria-pressed=true]{background:#fff;color:#111} button:disabled{opacity:.5}
       button{width:100%;min-height:44px;margin-top:10px;border:1px solid #2a2f45;border-radius:14px;background:#151826;color:#eef0f7;font:600 13px "Be Vietnam Pro",system-ui;cursor:pointer}
-    </style><label><span></span><input type="file" accept="video/mp4,video/quicktime,video/webm,image/gif" aria-label="${t("Chọn video hoặc GIF")}"></label><video controls playsinline hidden></video><img alt="${t("GIF sẽ đăng")}" hidden><input type="range" min="0" max="1" step="0.01" aria-label="${t("Vị trí khung vuông")}" hidden><button type="button" hidden>${t("Bỏ tệp đã chọn")}</button>`;
-    const [input, slider] = this.shadowRoot.querySelectorAll("input");
+    </style><label><span></span><input type="file" accept="video/mp4,video/quicktime,video/webm,image/gif" aria-label="${t("Chọn video hoặc GIF")}"></label><video controls playsinline hidden></video><img alt="${t("GIF sẽ đăng")}" hidden><input type="range" min="0" max="1" step="0.01" aria-label="${t("Vị trí khung vuông")}" hidden>
+      <div class="cutter" hidden><span>${t("Bắt đầu")}</span><input type="range" min="0" step="0.1" aria-label="${t("Bắt đầu")}"><span>${t("Kết thúc")}</span><input type="range" min="0" step="0.1" aria-label="${t("Kết thúc")}"><output></output>
+      <button type="button" class="mute" aria-pressed="false">${t("Tắt tiếng")}</button><button type="button" class="apply">${t("Cắt và nén")}</button></div><button type="button" class="drop" hidden>${t("Bỏ tệp đã chọn")}</button>`;
+    const [input, slider, from, to] = this.shadowRoot.querySelectorAll("input");
+    const [cutter, output, mute, apply] = [".cutter", "output", ".mute", ".apply"].map((s) => this.shadowRoot.querySelector(s));
     const note = this.shadowRoot.querySelector("span");
-    const drop = this.shadowRoot.querySelector("button");
+    const drop = this.shadowRoot.querySelector(".drop");
     drop.onclick = () => ((input.value = ""), input.onchange());
     const [player, still] = [this.shadowRoot.querySelector("video"), this.shadowRoot.querySelector("img")];
-    const empty = t("Chọn video hoặc GIF (tối đa 14 MB)");
+    const empty = t("Chọn video hoặc GIF");
     note.textContent = empty;
     // The square slides along the longer side; the preview shows the same cut the server makes.
     const frame = () => {
       for (const view of [player, still]) view.style.objectPosition = `${slider.value * 100}% ${slider.value * 100}%`;
       this.wide && (cut = slider.value);
+    };
+    // Anything changed here only reaches the post through "Cắt và nén".
+    const changed = (seconds) => {
+      editPending = true;
+      output.textContent = t("Đoạn dài {0} giây", Math.max(0, to.value - from.value).toFixed(1));
+      if (seconds !== undefined) player.currentTime = seconds;
+    };
+    from.oninput = () => changed(Number(from.value));
+    to.oninput = () => changed(Number(to.value));
+    mute.onclick = () => {
+      player.muted = mute.getAttribute("aria-pressed") !== "true";
+      mute.setAttribute("aria-pressed", String(player.muted));
+      changed();
+    };
+    apply.onclick = async () => {
+      const file = input.files[0];
+      const [start, end] = [Number(from.value), Number(to.value)];
+      if (end - start < 0.5) return void (output.textContent = t("Đoạn cắt quá ngắn"));
+      apply.disabled = true;
+      try {
+        const edited = await editVideo(file, { start, end, place: Number(slider.value), mute: mute.getAttribute("aria-pressed") === "true" }, (p) => (output.textContent = t("Đang xử lý {0}%", Math.round(p * 100))));
+        if (input.files[0] !== file) return; // another file was picked meanwhile
+        if (edited.size > 14 * 1024 * 1024) return void (output.textContent = t("Vẫn quá lớn, hãy cắt ngắn hơn"));
+        video = edited;
+        editPending = false;
+        cut = "0.5"; // already square; asking for a crop makes the server write a plain MP4
+        output.textContent = t("Xong, còn {0} MB. Bấm Gửi đi.", (edited.size / 1048576).toFixed(1));
+        view.sendGlobalEvent("picked", ["video", true]);
+      } catch {
+        output.textContent = t("Không xử lý được video này. Giữ màn hình mở rồi thử lại.");
+      } finally {
+        apply.disabled = false;
+      }
     };
     const measured = (width, height) => {
       this.wide = width !== height;
@@ -309,28 +348,47 @@ customElements.define("lk-video", class extends HTMLElement {
       cut = null;
       frame();
     };
-    slider.oninput = frame;
-    player.onloadedmetadata = () => measured(player.videoWidth, player.videoHeight);
+    slider.oninput = () => {
+      frame();
+      if (video && video !== input.files[0]) changed(); // the edited clip has the old square baked in
+    };
+    player.onloadedmetadata = () => {
+      measured(player.videoWidth, player.videoHeight);
+      if (!Number.isFinite(player.duration)) return;
+      from.max = to.max = player.duration.toFixed(1);
+      from.value = 0;
+      to.value = to.max;
+      changed();
+      editPending = false;
+      cutter.hidden = false;
+      if (!video) output.textContent = t("Video trên 14 MB: chọn đoạn rồi bấm Cắt và nén.");
+    };
     still.onload = () => measured(still.naturalWidth, still.naturalHeight);
     input.onchange = () => {
       const file = input.files[0];
-      video = file && file.size <= 14 * 1024 * 1024 ? file : null;
+      const gif = file?.type === "image/gif";
+      const fits = Boolean(file) && file.size <= 14 * 1024 * 1024;
+      video = fits ? file : null;
+      editPending = false;
       // No file means the picker was emptied, not that one was too big.
-      note.textContent = video ? file.name : file ? t("Tệp quá lớn (tối đa 14 MB)") : empty;
+      note.textContent = !file ? empty : gif && !fits ? t("Tệp quá lớn (tối đa 14 MB)") : file.name;
       view.sendGlobalEvent("picked", ["video", Boolean(video)]);
       URL.revokeObjectURL(player.src || still.src);
-      const gif = video?.type === "image/gif";
-      player.hidden = !video || gif;
-      still.hidden = !gif;
+      player.hidden = !file || gif;
+      still.hidden = !gif || !fits;
+      cutter.hidden = true;
+      player.muted = false;
+      mute.setAttribute("aria-pressed", "false");
       drop.hidden = !file;
       slider.hidden = true;
       cut = null;
       player.removeAttribute("src");
       still.removeAttribute("src");
-      if (video) (gif ? still : player).src = URL.createObjectURL(video);
+      if (file && (!gif || fits)) (gif ? still : player).src = URL.createObjectURL(file);
     };
     video = null;
     cut = null;
+    editPending = false;
     pickers.add(this);
   }
   disconnectedCallback() {
@@ -367,6 +425,7 @@ const handlers = {
   post: async ({ path, fields, files }) => {
     const picked = { image: [photo, "moment.jpg"], video: [video, video?.name] };
     // A cover alone would be posted as a photo.
+    if (files.includes("video") && editPending) return { status: 400, data: { error: "Bấm Cắt và nén trước khi gửi" } };
     if (files.includes("video") && !video) return { status: 400, data: { error: "Chưa chọn video" } };
     const form = new FormData();
     for (const kind of files) if (picked[kind][0]) form.set(kind, ...picked[kind]);
