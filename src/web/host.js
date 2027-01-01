@@ -147,7 +147,7 @@ customElements.define("lk-photo", class extends HTMLElement {
   connectedCallback() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>
-      label{position:relative;display:grid;place-items:center;aspect-ratio:var(--lk-ratio,1);overflow:hidden;text-align:center;border:var(--lk-border,1.5px dashed #4a5170);border-radius:var(--lk-radius,44px);cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui;background:#141726;transition:border-color .2s}
+      label{position:relative;display:grid;place-items:center;aspect-ratio:var(--lk-ratio,1);overflow:hidden;text-align:center;border:var(--lk-border,1.5px dashed #4a5170);border-radius:var(--lk-radius,44px);cursor:pointer;color:#eef0f7;font:15px "Be Vietnam Pro",system-ui;background:var(--lk-surface,#141726);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:border-color .2s}
       label b{white-space:nowrap} label:hover,label.over{border-color:var(--lk-accent,#f3d98b)} span b{display:inline-block;margin-bottom:var(--lk-gap,10px);padding:var(--lk-btn,11px 22px);border-radius:999px;background:var(--lk-accent,#f3d98b);color:#221b05} span{color:#98a0bb} label:focus-within{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:3px}
       input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer} [hidden]{display:none!important}
       .edit{position:relative} canvas{display:block;width:100%;aspect-ratio:var(--lk-ratio,1);object-fit:cover;border-radius:var(--lk-radius,44px);cursor:grab;touch-action:none} canvas:active{cursor:grabbing} canvas:focus-visible{outline:2px solid var(--lk-accent,#f3d98b);outline-offset:3px}

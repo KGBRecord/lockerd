@@ -246,3 +246,40 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 /* phone photo modes: paint the chosen button itself; the sliding thumb's text copy never lines up */
 [part="page"] .app:not(.wide) .photos .rubber-segment__thumb { display: none; }
 [part="page"] .app:not(.wide) .photos button.rubber-segment__item:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]) { background: #d9d9d9; color: #18181b; border-radius: 999px; }
+
+/* Glass boxes on every tab: 50% black over a blur, no rims or white outlines. */
+[part="page"] .app .rb-bento :is(.magic-bento__rim, .magic-bento__border, .magic-bento__light) { display: none; }
+[part="page"] .app .magic-bento.rb-bento { --mb-surface: #00000080 !important; }
+[part="page"] .app .rb-bento .magic-bento__card { outline: 0; border: 0; box-shadow: inset 0 1px #ffffff1f; }
+[part="page"] .app .rb-bento :is(.stack, .fold-body) .rb-card { background: #00000080; box-shadow: inset 0 1px #ffffff1f; }
+[part="page"] .app .rb-bento .magic-bento__card:has(> .magic-bento__content > :is(.stack, .fold)) { box-shadow: none; }
+/* A row or friend card is one surface, not a card inside a card. */
+[part="page"][part="page"] .app .rb-bento .magic-bento__content > .rb-card:is(.friend, .person, .contact-card), [part="page"][part="page"] .app .rb-card .pc { background: transparent; box-shadow: none; }
+[part="page"] .app .rb-bento .magic-bento__card:has(> .magic-bento__content > .rb-card.contact-card.current) { background: #ffffff26; }
+/* the blur goes on the outer box only: one nested inside another has nothing left to blur */
+[part="page"] .app .rb-bento .magic-bento__card:not(:has(> .magic-bento__content > :is(.stack, .fold))), [part="page"] .app .rb-bento :is(.stack, .fold-body) .rb-card,
+.app .tabbar, [part="page"] .app .me, [part="page"] .app .thread .chat-bubble, .more-menu, [part="page"] .app .menu .fold-body .chips { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.app .tabbar, [part="page"] .app .me, [part="page"] .app .thread .chat-bubble, [part="page"] .more-menu, [part="page"] .app .menu .fold-body .chips { background: #00000080; border-color: transparent; }
+/* controls inside the glass; white stays the mark of the chosen one */
+[part="page"] .app .input, .app .rb-btn .rb-glare, .app .wrap-seg span, .app .rubber-segment, .app .ring-toggle, .app button.guide-open, .app button.empty, .app a[class=""] { background-color: #00000080 !important; border-color: transparent !important; box-shadow: none; }
+.app .rb-btn:is(.on, .primary, .fill) .rb-glare, .app .wrap-seg input:checked + span { background: #fff !important; color: #111 !important; }
+.app .rb-btn.primary.off .rb-glare { background: #ffffff33 !important; color: #fff !important; }
+[part="page"] .app .rb-card.sec { gap: 16px; padding: 20px; }
+[part="page"] .app .sec-head { gap: 2px; padding-bottom: 14px; border-bottom: 1px solid #ffffff14; }
+[part="page"] .app.wide .sec-head { border-bottom: 0; padding-bottom: 0; }
+[part="page"] .app .sec-body { gap: 12px; }
+[part="page"] .app .sec .rb-btn.primary { width: auto; align-self: flex-end; }
+[part="page"] .app .sec .rb-btn.primary .rb-glare { min-width: 140px; min-height: 44px; }
+[part="page"][part="page"] .app lk-photo, [part="page"][part="page"] .app lk-video { --lk-surface: #00000080; }
+[part="page"][part="page"] .app .contact.current, [part="page"][part="page"] .app .chat-list .row.current { background: transparent; border-color: transparent; }
+
+/* One shade everywhere: a box is 50% black once; whatever sits inside it only gets a hairline. */
+[part="page"][part="page"] .app :is(.panel, .people-side), [part="page"][part="page"] .app.wide .chat-list, [part="page"][part="page"] .app .me, .app a[class=""], .app button.guide-open, .app button.empty, .app .ring-toggle, [part="page"][part="page"] .app .rb-tile .shot-back { background: #00000080 !important; border-color: transparent !important; }
+[part="page"][part="page"] .app :is(.panel, .people-side, .chat-list) .magic-bento__card, [part="page"][part="page"] .app.wide .chat-list .magic-bento__card:has(.contact-card) { background: transparent; box-shadow: inset 0 0 0 1px #ffffff1f; -webkit-backdrop-filter: none; backdrop-filter: none; }
+[part="page"][part="page"] .app :is(.magic-bento__card, .panel, .people-side) :is(.input, .rb-btn:not(.on, .primary, .fill) .rb-glare, .wrap-seg input:not(:checked) + span, .rubber-segment, a[class=""], button.guide-open, button.empty) { background-color: transparent !important; border: 1px solid #ffffff1f !important; }
+[part="page"][part="page"] .app .magic-bento__card lk-photo, [part="page"][part="page"] .app .magic-bento__card lk-video, [part="page"][part="page"] .app .panel :is(lk-photo, lk-video) { --lk-surface: transparent; }
+[part="page"][part="page"] .app .chat-list .magic-bento__card:has(.contact-card.current) { background: transparent; box-shadow: inset 0 0 0 1px #fff; }
+/* The swipe drawer sits under the row: through glass it shows as a grey half, so draw it only in use. */
+.rb-swipe .swipe-row:not([data-open], [data-dragging]) :is(.swipe-row__rail, .swipe-row__block) { visibility: hidden; }
+.rb-swipe .swipe-row__clip { background: transparent; }
+[part="page"][part="page"] .app .rb-swipe .swipe-row:is([data-open], [data-dragging]) .swipe-row__surface .magic-bento__card { background: #000; }
