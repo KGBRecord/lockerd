@@ -29,12 +29,12 @@ export function App() {
   const [peer, setPeer] = useState("");
   const [unread, setUnread] = useState(0);
 
+  // Chat hands over each list it reads: a reply changes the count without changing tabs.
+  const count = (list: { unread_count?: number; is_read?: boolean }[]) => setUnread(list.filter((c) => c.unread_count || !c.is_read).length);
+
   useEffect(() => {
     if (auth !== "in") return;
-    api("/api/chat/conversations").then(
-      (list: { unread_count?: number; is_read?: boolean }[]) => setUnread(list.filter((c) => c.unread_count || !c.is_read).length),
-      () => {},
-    );
+    api("/api/chat/conversations").then(count, () => {});
   }, [auth, tab]);
 
   useLynxGlobalEventListener("wide", (value: unknown) => setWide(Boolean(value)));
@@ -132,7 +132,7 @@ export function App() {
           {auth === "out" ? <Login run={run} onIn={() => setAuth("in")} /> : null}
           {auth === "in" && tab === "upload" ? <Upload run={run} /> : null}
           {auth === "in" && tab === "photos" ? <Photos run={run} /> : null}
-          {auth === "in" && tab === "chat" ? <Chat run={run} wide={wide} peer={peer} /> : null}
+          {auth === "in" && tab === "chat" ? <Chat run={run} wide={wide} peer={peer} onList={count} /> : null}
           {auth === "in" && tab === "friends" ? <FriendList run={run} onChat={chatWith} /> : null}
           {auth === "in" && tab === "settings" ? <Settings run={run} wide={wide} onOut={out} /> : null}
         </view>
