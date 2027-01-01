@@ -310,7 +310,6 @@ export const en = {
   "GIF sẽ đăng": "GIF to be posted",
   "Vị trí khung vuông": "Square frame position",
   "Bỏ tệp đã chọn": "Remove chosen file",
-  "Chọn video hoặc GIF": "Choose a video or GIF",
   "Bắt đầu": "Start",
   "Kết thúc": "End",
   "Tắt tiếng": "Mute",
