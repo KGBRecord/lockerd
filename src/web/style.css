@@ -287,3 +287,9 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 [part="page"][part="page"] .app :is(.panel, .people-side) { box-sizing: border-box; padding: 16px; border-radius: 24px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 /* three long labels overlap in a sliding bar: give each its own equal cell and let it wrap */
 [part="page"] .app .squeeze .wrap-seg:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Wide detail: the shot grows with the window; the side column shares its top edge and its button widths. */
+[part="page"][part="page"] .app.wide .detail { --shot: clamp(360px, 100vh - 200px, 800px); max-width: calc(var(--shot) + 384px); }
+[part="page"][part="page"] .app.wide .detail-body { grid-template-columns: minmax(0, var(--shot)) 360px; }
+[part="page"][part="page"] .app.wide .detail-side .rb-btn:not(.reactions .rb-btn), [part="page"][part="page"] .app.wide .detail-media .rb-btn { width: 100%; justify-content: center; }
+[part="page"][part="page"] .app.wide .detail-side .rb-btn:not(.reactions .rb-btn) .rb-glare, [part="page"][part="page"] .app.wide .detail-media .rb-btn .rb-glare { width: 100%; }
+[part="page"][part="page"] .app.wide .detail-media .frame.frame { width: 100%; max-width: none; }
