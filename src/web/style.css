@@ -283,3 +283,5 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 .rb-swipe .swipe-row:not([data-open], [data-dragging]) :is(.swipe-row__rail, .swipe-row__block) { visibility: hidden; }
 .rb-swipe .swipe-row__clip { background: transparent; }
 [part="page"][part="page"] .app .rb-swipe .swipe-row:is([data-open], [data-dragging]) .swipe-row__surface .magic-bento__card { background: #000; }
+/* The side panels are boxes too: their fill needs the same corners and inner room as the cards. */
+[part="page"][part="page"] .app :is(.panel, .people-side) { box-sizing: border-box; padding: 16px; border-radius: 24px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
