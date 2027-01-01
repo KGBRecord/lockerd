@@ -10,7 +10,7 @@ type Target = { peer: string | null; conversation: string | null; quiet?: boolea
 const query = (t: Target, source: string) =>
   [t.conversation && `conversation=${encodeURIComponent(t.conversation)}`, t.peer && `peer=${encodeURIComponent(t.peer)}`, source && `source=${source}`].filter(Boolean).join("&");
 
-export function Chat(props: { run: Run; wide: boolean; peer: string }) {
+export function Chat(props: { run: Run; wide: boolean; peer: string; onList: (list: Conversation[]) => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [friends, setFriends] = useState<Person[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
@@ -37,7 +37,10 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
 
   const loadList = async () => {
     "background only";
-    setConversations(await api("/api/chat/conversations"));
+    const list = (await api("/api/chat/conversations")) as Conversation[];
+    setConversations(list);
+    props.onList(list);
+    return list;
   };
 
   // Tells the server a chat was looked at; the account's switch in Settings decides about the receipt.
@@ -75,8 +78,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string }) {
       setReactions(supported);
       setFriends(people.friends);
       setPeople([...people.friends, ...people.incoming, ...people.outgoing]); // names for every known uid
-      const list = (await api("/api/chat/conversations")) as Conversation[];
-      setConversations(list);
+      const list = await loadList();
       if (props.peer) return open(props.peer, list.find((x) => x.peer_uid === props.peer)?.conversation_id ?? null);
       // Two panes: show the newest chat instead of an empty one. Reading sends no receipt.
       const newest = [...list].sort((a, b) => String(b.latest_message.timestamp ?? "").localeCompare(String(a.latest_message.timestamp ?? "")))[0];
