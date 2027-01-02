@@ -15,7 +15,7 @@ const root = new URL("../", import.meta.url).pathname;
 test("the Vietnamese in the sources and the English dictionary have the same keys", async () => {
   const used = new Set<string>();
   const unwrapped: string[] = [];
-  for (const file of [...new Bun.Glob("src/{app,server}/**/*.{ts,tsx}").scanSync(root), "src/web/host.js"]) {
+  for (const file of [...new Bun.Glob("src/server/**/*.{ts,tsx}").scanSync(root), ...["App.tsx", "ui.tsx", "api.ts", "base.tsx", "lang.ts", "dates.ts", "lost.ts"].map((f) => `src/web/${f}`), ...new Bun.Glob("src/web/screens/*.tsx").scanSync(root), "src/web/host.js"]) {
     let code = (await Bun.file(join(root, file)).text()).replace(/^\s*\/\/.*$|\/\*[\s\S]*?\*\/| \/\/ .*$/gm, "");
     // Wrapped texts first: inside a template attribute their quotes would confuse the next pass.
     code = code.replace(/\bt\("((?:[^"\\\n]|\\.)*)"/g, (_, key) => (used.add(key), "t("));

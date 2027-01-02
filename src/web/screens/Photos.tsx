@@ -1,6 +1,8 @@
+/** @jsxImportSource @lynx-js/react */
+import { Tile, Card } from "../ui";
 import { useEffect, useRef, useState } from "@lynx-js/react";
 import { api } from "../api";
-import { t } from "../i18n";
+import { t } from "../lang";
 import { isoDay } from "../dates";
 import { ago, Button, Dropdown, Field, fullName, Head, type Person, type Run } from "../ui";
 import { MomentDetail, momentId, picture, when, type Raw } from "./Moment";
@@ -93,7 +95,7 @@ export function Photos(props: { run: Run }) {
   // The list stays mounted behind the detail view, so typed filters survive going back.
   return (
     <view class="photos">
-      {open ? (
+      <lynx-wrapper>{open ? (
         <MomentDetail
           run={props.run}
           moment={open}
@@ -106,35 +108,34 @@ export function Photos(props: { run: Run }) {
             setOpen(null);
           }}
         />
-      ) : null}
+      ) : null}</lynx-wrapper>
     <view class={open ? "gone" : "stack"}>
-      <Head title={t("Khoảnh khắc")} />
-      <Dropdown label={t("Xem ảnh của")} options={[["", t("Mọi người")], ...(me ? [[me, t("Của tôi")]] : []), ...friends.map((p) => [p.uid, fullName(p)])]} value={user} onPick={(uid) => (setStart(""), setEnd(""), history(uid))} />
-      {me && user === me ? (
-        <view class="card bar">
+      <lynx-wrapper><Head title={t("Khoảnh khắc")} /></lynx-wrapper>
+      <lynx-wrapper><Dropdown label={t("Xem ảnh của")} options={[["", t("Mọi người")], ...(me ? [[me, t("Của tôi")]] : []), ...friends.map((p) => [p.uid, fullName(p)])]} value={user} onPick={(uid) => (setStart(""), setEnd(""), history(uid))} /></lynx-wrapper>
+      <lynx-wrapper>{me && user === me ? (
+        <Card className="bar">
           <Field label={t("Từ ngày")} type="date" value={start} placeholder="YYYY-MM-DD" onInput={setStart} />
           <Field label={t("Đến ngày")} type="date" value={end} placeholder="YYYY-MM-DD" onInput={setEnd} />
           <Button label={t("Lọc")} onTap={() => between(me, start, end)} />
-        </view>
-      ) : null}
+        </Card>
+      ) : null}</lynx-wrapper>
       <view class="grid mosaic">
         {moments.map((m, i) => (
           <view key={momentId(m) || String(i)} id={`shot-${momentId(m)}`} class={`shot ${i % 7 === 0 ? "big" : ""}`}>
-              <view class="shot-open" bindtap={() => setOpen(m)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t("Xem {0}", m.caption || t("khoảnh khắc"))} accessibility-trait="button" data-button="1">
-                <image class="shot-image" mode="aspectFill" src={picture(m)} />
-                {m.video_url ? <text class="shot-badge">▶ Video</text> : null}
+              <view class="shot-open">
+                <Tile src={picture(m)} label={t("Xem {0}", m.caption || t("khoảnh khắc"))} note={[friends.find((p) => p.uid === (m.user_uid ?? m.user))?.first_name, m.caption, ago(m.created_at || when(m))].filter(Boolean).join(" · ")} badge={m.video_url ? "▶ Video" : undefined} onTap={() => setOpen(m)} />
               </view>
             <text class="mute small" text-maxline="2">{[friends.find((p) => p.uid === (m.user_uid ?? m.user))?.first_name, m.caption, ago(m.created_at || when(m))].filter(Boolean).join(" · ")}</text>
           </view>
         ))}
       </view>
-      {!moments.length ? <text class="mute">{t("Chưa có gì ở đây.")}</text> : null}
+      <lynx-wrapper>{!moments.length ? <text class="mute">{t("Chưa có gì ở đây.")}</text> : null}</lynx-wrapper>
       {/* A new key per page, so a button still on screen reports appearing again. */}
-      {next ? (
+      <lynx-wrapper>{next ? (
         <view key={next} binduiappear={more}>
           <Button label={t("Xem thêm")} onTap={more} />
         </view>
-      ) : null}
+      ) : null}</lynx-wrapper>
     </view>
     </view>
   );

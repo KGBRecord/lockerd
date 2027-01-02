@@ -1,7 +1,9 @@
+/** @jsxImportSource @lynx-js/react */
+import { Card, Swipe } from "../ui";
 import { useEffect, useLynxGlobalEventListener, useRef, useState } from "@lynx-js/react";
 import type { ChatConversationSummary as Conversation, ChatMessageEntry as Message, MomentEntry } from "locket-sdk";
 import { api, call, forget, lastThread, saveThread } from "../api";
-import { t } from "../i18n";
+import { t } from "../lang";
 import { ago, Button, Field, Fold, fullName, Head, type Person, type Run } from "../ui";
 
 type Shown = Message & { reply?: { thumbnail: string | null; deleted: boolean } };
@@ -228,54 +230,54 @@ export function Chat(props: { run: Run; wide: boolean; peer: string; onList: (li
   const avatarOf = (uid: string | null) => people.find((p) => p.uid === uid)?.profile_picture_url ?? "";
 
   const contact = (key: string, uid: string | null, conversation: string | null, note: string, time: string, unread: string) => (
-    <view key={key} class={`row contact ${target && target.peer === uid ? "current" : ""}`} bindtap={() => open(uid, conversation)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t("Mở trò chuyện với {0}", nameOf(uid))} accessibility-trait="button" data-button="1">
+    <view key={key}><Swipe label={nameOf(uid)} actions={conversation ? [["no", "Đọc ẩn", "◌"], ["yes", "Đánh dấu đã đọc", "✓"]].map(([receipt, label, icon]) => ({ id: receipt!, label: t(label!), icon, onSelect: () => void props.run(async () => { await api("/api/chat/read", { receipt, conversation, peer: uid ?? undefined }); await loadList(); }, "Đã đánh dấu đã đọc.") })) : []}><Card className={`contact-card ${target && target.peer === uid ? "current" : ""}`}><view class={`row contact ${target && target.peer === uid ? "current" : ""}`} bindtap={() => open(uid, conversation)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t("Mở trò chuyện với {0}", nameOf(uid))} accessibility-trait="button" data-button="1">
       <image class="avatar" mode="aspectFill" src={avatarOf(uid)} />
       <view class="grow chat-summary">
         <text class="h2">{nameOf(uid)}</text>
         <text class={unread ? "small" : "mute small"}>{note}</text>
       </view>
       <view class="contact-side">
-        {time ? <text class="mute small">{time}</text> : null}
-        {unread ? <text class="chat-unread">{unread}</text> : null}
+        <lynx-wrapper>{time ? <text class="mute small">{time}</text> : null}</lynx-wrapper>
+        <lynx-wrapper>{unread ? <text class="chat-unread">{unread}</text> : null}</lynx-wrapper>
       </view>
-    </view>
+    </view></Card></Swipe></view>
   );
   const quiet = friends.filter((p) => !conversations.some((c) => c.peer_uid === p.uid));
 
   const list = (
     <view class="chat-list">
-      {[...conversations].sort((a, b) => String(b.latest_message.timestamp ?? "").localeCompare(String(a.latest_message.timestamp ?? ""))).map((c) =>
+      <lynx-wrapper>{[...conversations].sort((a, b) => String(b.latest_message.timestamp ?? "").localeCompare(String(a.latest_message.timestamp ?? ""))).map((c) =>
         contact(c.conversation_id, c.peer_uid, c.conversation_id, ((c.latest_message as { mine?: boolean }).mine ? t("Bạn: ") : "") + (c.latest_message.text?.replace(/\u200b/g, "") || t("Khoảnh khắc")), ago(c.latest_message.timestamp), c.unread_count || !c.is_read ? (c.unread_count ? t("{0} mới", c.unread_count) : t("mới")) : ""),
-      )}
-      {quiet.length ? <text class="mute small label">{t("Chưa nhắn")}</text> : null}
-      {quiet.map((p) => contact(p.uid, p.uid, null, t("Bắt đầu trò chuyện"), "", ""))}
+      )}</lynx-wrapper>
+      <lynx-wrapper>{quiet.length ? <text class="mute small label">{t("Chưa nhắn")}</text> : null}</lynx-wrapper>
+      <lynx-wrapper>{quiet.map((p) => contact(p.uid, p.uid, null, t("Bắt đầu trò chuyện"), "", ""))}</lynx-wrapper>
     </view>
   );
 
   const tools = (
     <view class="chips">
-        <Button label={t("Tải từ máy chủ")} onTap={() => reload("server")} />
-        <Button label={t("Lịch sử phiên")} onTap={() => reload("session")} />
-        <Button label={t("Đánh dấu đã đọc")} onTap={() => read("yes")} />
-        <Button label={t("Đọc ẩn")} onTap={() => read("no")} />
-        <Button label={t("Tải lại danh sách")} onTap={() => { "background only"; setMenu((n) => n + 1); forget(); props.run(loadList); }} />
-        <Button label={t("Lưu nháp trong phiên")} onTap={record} />
+        <lynx-wrapper><Button label={t("Tải từ máy chủ")} onTap={() => reload("server")} /></lynx-wrapper>
+        <lynx-wrapper><Button label={t("Lịch sử phiên")} onTap={() => reload("session")} /></lynx-wrapper>
+        <lynx-wrapper><Button label={t("Đánh dấu đã đọc")} onTap={() => read("yes")} /></lynx-wrapper>
+        <lynx-wrapper><Button label={t("Đọc ẩn")} onTap={() => read("no")} /></lynx-wrapper>
+        <lynx-wrapper><Button label={t("Tải lại danh sách")} onTap={() => { "background only"; setMenu((n) => n + 1); forget(); props.run(loadList); }} /></lynx-wrapper>
+        <lynx-wrapper><Button label={t("Lưu nháp trong phiên")} onTap={record} /></lynx-wrapper>
     </view>
   );
 
   const thread = target ? (
     <view class="thread">
       <view class="thread-head">
-        {props.wide ? null : <Button label="‹" kind="round" onTap={back} />}
+        <lynx-wrapper>{props.wide ? null : <Button label="‹" kind="round" onTap={back} />}</lynx-wrapper>
         <image class="avatar" mode="aspectFill" src={avatarOf(target.peer)} />
         <text class="h2 grow">{nameOf(target.peer)}</text>
-        <Fold key={menu} label={props.wide ? t("Tuỳ chọn") : "⋯"} kind="menu">
+        <lynx-wrapper><Fold key={menu} label={props.wide ? t("Tuỳ chọn") : "⋯"} kind="menu">
           {tools}
-        </Fold>
+        </Fold></lynx-wrapper>
       </view>
       <scroll-view class="messages" scroll-orientation="vertical">
         <view class="messages-body">
-        {messages.map((m, i) => {
+        <lynx-wrapper>{messages.map((m, i) => {
           const id = m.message_id ?? "";
           const key = id || m.client_token || String(i);
           const text = m.text.replace(/\u200b/g, "");
@@ -284,72 +286,72 @@ export function Chat(props: { run: Run; wide: boolean; peer: string; onList: (li
           const day = new Date(m.timestamp).toDateString();
           return (
             <view key={key} class={`chat-line ${m.is_me ? "mine" : ""}`}>
-              {i === 0 || day !== new Date(messages[i - 1].timestamp).toDateString() ? <text class="mute small day">{ago(m.timestamp)}</text> : null}
+              <lynx-wrapper>{i === 0 || day !== new Date(messages[i - 1].timestamp).toDateString() ? <text class="mute small day">{ago(m.timestamp)}</text> : null}</lynx-wrapper>
               <view class="chat-bubble" bindtap={() => setSelected(selected === key ? "" : key)} {...{ tabindex: 0 }} accessibility-element accessibility-label={`${m.is_me ? t("Bạn") : nameOf(m.sender_uid)}: ${body}`} accessibility-trait="button" data-button="1">
-                {m.reply ? (
+                <lynx-wrapper>{m.reply ? (
                   <view class="reply">
                     <text class="mute small">{t(m.reply.deleted ? "Trả lời một ảnh đã xóa" : "Trả lời ảnh")}</text>
-                    {m.reply.thumbnail && !m.reply.deleted ? <image class="reply-shot" mode="aspectFill" src={m.reply.thumbnail} accessibility-label={t("Ảnh được trả lời")} /> : null}
+                    <lynx-wrapper>{m.reply.thumbnail && !m.reply.deleted ? <image class="reply-shot" mode="aspectFill" src={m.reply.thumbnail} accessibility-label={t("Ảnh được trả lời")} /> : null}</lynx-wrapper>
                   </view>
-                ) : null}
-                {text || !m.reply ? <text>{body}</text> : null}
+                ) : null}</lynx-wrapper>
+                <lynx-wrapper>{text || !m.reply ? <text>{body}</text> : null}</lynx-wrapper>
               </view>
-              {shown ? <text class="small reaction">{shown}</text> : null}
-              {selected === key && id ? (
+              <lynx-wrapper>{shown ? <text class="small reaction">{shown}</text> : null}</lynx-wrapper>
+              <lynx-wrapper>{selected === key && id ? (
                 <view class="chips chat-actions">
                   <text class="mute small">{ago(m.timestamp)}</text>
-                  {m.is_me ? <Button label={t("Thu hồi")} onTap={() => recall(m.conversation_id, id)} /> : null}
-                  {m.is_me ? null : reactions.map((emoji) => (
+                  <lynx-wrapper>{m.is_me ? <Button label={t("Thu hồi")} onTap={() => recall(m.conversation_id, id)} /> : null}</lynx-wrapper>
+                  <lynx-wrapper>{m.is_me ? null : reactions.map((emoji) => (
                     <Button key={emoji} label={emoji} onTap={() => act("/api/chat/react", { conversation: m.conversation_id, message: id, emoji })} />
-                  ))}
-                  {m.is_me ? null : <Button label={t("Bỏ cảm xúc")} onTap={() => act("/api/chat/unreact", { conversation: m.conversation_id, message: id })} />}
+                  ))}</lynx-wrapper>
+                  <lynx-wrapper>{m.is_me ? null : <Button label={t("Bỏ cảm xúc")} onTap={() => act("/api/chat/unreact", { conversation: m.conversation_id, message: id })} />}</lynx-wrapper>
                 </view>
-              ) : null}
+              ) : null}</lynx-wrapper>
             </view>
           );
-        })}
-        {pending.filter((p) => p.to === target).map((p) => (
+        })}</lynx-wrapper>
+        <lynx-wrapper>{pending.filter((p) => p.to === target).map((p) => (
           <view key={`pending-${p.key}`} class="chat-line mine">
             <view class="chat-bubble"><text>{p.text || t("Khoảnh khắc")}</text></view>
             <text class="mute small">{t("Đang gửi…")}</text>
           </view>
-        ))}
-        {messages.length || pending.length ? null : <text class="mute empty">{t("Chưa có tin nhắn. Gửi câu đầu tiên đi.")}</text>}
+        ))}</lynx-wrapper>
+        <lynx-wrapper>{messages.length || pending.length ? null : <text class="mute empty">{t("Chưa có tin nhắn. Gửi câu đầu tiên đi.")}</text>}</lynx-wrapper>
         <view id="msg-end" />
         </view>
       </scroll-view>
-      {moments ? (
+      <lynx-wrapper>{moments ? (
         <scroll-view class="picker" scroll-orientation="horizontal">
           <view class="picker-row">
-            {moments.map((m) => (
+            <lynx-wrapper>{moments.map((m) => (
               <view key={m.moment_uid} class="pick" bindtap={() => send(m.moment_uid)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t("Gửi {0}", m.caption || t("khoảnh khắc"))} accessibility-trait="button" data-button="1">
                 <image class="shot-image" mode="aspectFill" src={m.thumbnail_url ?? m.image_url ?? ""} />
               </view>
-            ))}
-            {moments.length ? null : <text class="mute">{t("Chưa có khoảnh khắc nào.")}</text>}
+            ))}</lynx-wrapper>
+            <lynx-wrapper>{moments.length ? null : <text class="mute">{t("Chưa có khoảnh khắc nào.")}</text>}</lynx-wrapper>
           </view>
         </scroll-view>
-      ) : null}
-      {target.peer ? (
+      ) : null}</lynx-wrapper>
+      <lynx-wrapper>{target.peer ? (
         <view class="composer">
-          {props.wide ? null : <Button label={moments ? "✕" : "＋"} kind="round" onTap={pickMoment} />}
+          <lynx-wrapper>{props.wide ? null : <Button label={moments ? "✕" : "＋"} kind="round" onTap={pickMoment} />}</lynx-wrapper>
           <view class="grow">
             <Field key={round} label={t("Tin nhắn|field")} placeholder={t("Nhắn cho {0}", nameOf(target.peer))} id="composer" onInput={write} onConfirm={(value) => send(undefined, value)} />
           </view>
-          {props.wide ? <Button label={t(moments ? "Đóng ảnh" : "Gửi kèm khoảnh khắc")} onTap={pickMoment} /> : null}
-          <Button label={t("Gửi")} kind="primary" onTap={() => send()} />
+          <lynx-wrapper>{props.wide ? <Button label={t(moments ? "Đóng ảnh" : "Gửi kèm khoảnh khắc")} onTap={pickMoment} /> : null}</lynx-wrapper>
+          <lynx-wrapper><Button label={t("Gửi")} kind="primary" onTap={() => send()} /></lynx-wrapper>
         </view>
-      ) : null}
+      ) : null}</lynx-wrapper>
     </view>
   ) : null;
 
-  if (!props.wide) return thread ?? <view class="stack"><Head title={t("Tin nhắn")} />{list}</view>;
+  if (!props.wide) return thread ?? <view class="stack"><lynx-wrapper><Head title={t("Tin nhắn")} /><lynx-wrapper></lynx-wrapper>{list}</lynx-wrapper></view>;
   return (
     <view class="stack">
-      <Head title={t("Tin nhắn")} />
+      <lynx-wrapper><Head title={t("Tin nhắn")} /></lynx-wrapper>
       <view class="split">
-        {list}
-        {thread ?? <view class="thread"><text class="mute empty">{t("Chọn một người để nhắn.")}</text></view>}
+        <lynx-wrapper>{list}</lynx-wrapper>
+        <lynx-wrapper>{thread ?? <view class="thread"><text class="mute empty">{t("Chọn một người để nhắn.")}</text></view>}</lynx-wrapper>
       </view>
     </view>
   );

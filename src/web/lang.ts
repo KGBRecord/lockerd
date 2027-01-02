@@ -1,4 +1,4 @@
-import { dateText, say, tr } from "../web/i18n.js";
+import { dateText, say, tr } from "./i18n.js";
 
 // The host picks the language and reloads the page to change it, so it is fixed for this run.
 export const lang = () => (lynx.__globalProps as { lang?: string }).lang ?? "vi";

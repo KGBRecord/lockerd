@@ -48,9 +48,7 @@ The interface is Vietnamese or English. A first visit follows the browser langua
 
 ## Interface
 
-The screens in `src/app/` are written with ReactLynx tags and run on React in the DOM, with their controls replaced by [React Bits](https://github.com/DavidHDev/react-bits) components. `bun run build` writes the page, `app.js` and `app.css` to `dist/` (`src/web/build.ts`). The old `/v2` address redirects to `/`. Build-only packages it needs: `react`, `react-dom`, `motion`, `@hugeicons/react`, `@hugeicons/core-free-icons` and `gsap` (required by the components), `@lynx-js/web-elements` and `@lynx-js/web-core` (element styles), and `typescript5` (the build rewrites source with the TypeScript 5 API, which 7 does not have).
-
-The build adapts the screens by replacing pieces of their source text and stops when a piece no longer matches: after changing markup in `src/app/screens/` or `App.tsx`, update `src/web/build.ts`.
+The screens in `src/web/screens/` are written with ReactLynx tags and run on React in the DOM; `src/web/ui.tsx` holds the controls, built on [React Bits](https://github.com/DavidHDev/react-bits) components. `bun run build` writes the page, `app.js` and `app.css` to `dist/` (`src/web/build.ts`). The old `/v2` address redirects to `/`. Build-only packages it needs: `react`, `react-dom`, `motion`, `@hugeicons/react`, `@hugeicons/core-free-icons` and `gsap` (required by the components), `@lynx-js/web-elements` and `@lynx-js/web-core` (element styles).
 
 Effects: sparks on tap, a heart on other people's moments, swipe (or the row's keyboard toggle) on chat rows everywhere and friend rows on phones, an `i` button that flips a photo to its caption and time, a one-time title blur, and a rotating ring on the upload frame. Photo cards are built as they come near the screen. Cards and chat and friend rows slide in the first time a tab opens (AnimatedContent), the tab bar pill slides, and buttons shrink slightly while pressed. The choose-photo and take-photo buttons carry rotating rings of their own. With reduced motion on they are off or instant.
 
@@ -60,8 +58,7 @@ Effects: sparks on tap, a heart on other people's moments, swipe (or the row's k
 
 ```
 src/server/   Bun server and API routes
-src/app/      screens
-src/web/      page, components, styles, build, icons, texts
+src/web/      screens, page, components, styles, build, icons, texts
 tests/        automated tests
 ```
 

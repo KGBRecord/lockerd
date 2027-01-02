@@ -1,6 +1,8 @@
+/** @jsxImportSource @lynx-js/react */
+import { Nav, Status } from "./ui";
 import { useEffect, useState, useLynxGlobalEventListener } from "@lynx-js/react";
 import { api, call, forget, forgetAll, preload } from "./api";
-import { lang, msg, t } from "./i18n";
+import { lang, msg, t } from "./lang";
 import { Chat } from "./screens/Chat";
 import { FriendList } from "./screens/Friends";
 import { Login } from "./screens/Login";
@@ -107,49 +109,24 @@ export function App() {
   };
 
   return (
-    <view class={`app ${lang()} ${wide ? "wide" : ""}`}>
-      {auth === "in" && (wide || !typing) ? (
-        <view class="nav">
-          {wide ? <text class="brand">● lockerd</text> : null}
-          {TABS.map(([id, label]) => (
-            <view key={id} class={`btn tab ${tab === id ? "on" : ""}`} bindtap={() => go(id)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t(label)} accessibility-trait="button" data-button="1">
-              {wide && tab === id ? <view class="tab-mark" /> : null}
-              {<svg class="tab-icon" content={icon(ICONS[id], tab === id ? "#f3d98b" : "#98a0bb")} />}
-              <text class="btn-text">{t(label)}</text>
-              {id === "chat" && unread ? <text class="count">{unread}</text> : null}
-            </view>
-          ))}
-          {wide ? <lk-repo class="nav-repo" /> : null}
-          {wide && me ? (
-            <view class="me">
-              <image class="avatar" mode="aspectFill" src={me.profile_picture_url ?? ""} />
-              <view class="grow">
-                <text class="h2">{fullName(me)}</text>
-                {me.username ? <text class="mute small">{`@${me.username}`}</text> : null}
-              </view>
-              <view class="btn me-out" bindtap={logout} {...{ tabindex: 0 }} accessibility-element accessibility-label={t("Đăng xuất")} accessibility-trait="button" data-button="1">
-                <svg class="tab-icon" content={icon('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>', "#98a0bb")} />
-              </view>
-            </view>
-          ) : null}
-        </view>
-      ) : null}
+    <view data-tab={auth === "in" ? tab : ""} class={`app ${lang()} ${wide ? "wide" : ""}`}>
+      <lynx-wrapper>{auth === "in" && (wide || !typing) ? <Nav tabs={TABS} icons={ICONS} tab={tab} go={go} unread={unread} wide={wide} me={me} onOut={logout} /> : null}</lynx-wrapper>
       <scroll-view key={tab} class="page" scroll-orientation="vertical">
         <view key={round} class={`column ${auth === "in" && tab === "chat" ? "fit" : ""}`}>
-          {auth === "out" ? <Login run={run} onIn={() => setAuth("in")} /> : null}
-          {auth === "in" && tab === "upload" ? <Upload run={run} /> : null}
-          {auth === "in" && tab === "photos" ? <Photos run={run} /> : null}
-          {auth === "in" && tab === "chat" ? <Chat run={run} wide={wide} peer={peer} onList={count} /> : null}
-          {auth === "in" && tab === "friends" ? <FriendList run={run} onChat={chatWith} /> : null}
-          {auth === "in" && tab === "settings" ? <Settings run={run} wide={wide} onOut={out} /> : null}
+          <lynx-wrapper>{auth === "out" ? <Login run={run} onIn={() => setAuth("in")} /> : null}</lynx-wrapper>
+          <lynx-wrapper>{auth === "in" && tab === "upload" ? <Upload run={run} /> : null}</lynx-wrapper>
+          <lynx-wrapper>{auth === "in" && tab === "photos" ? <Photos run={run} /> : null}</lynx-wrapper>
+          <lynx-wrapper>{auth === "in" && tab === "chat" ? <Chat run={run} wide={wide} peer={peer} onList={count} /> : null}</lynx-wrapper>
+          <lynx-wrapper>{auth === "in" && tab === "friends" ? <FriendList run={run} onChat={chatWith} /> : null}</lynx-wrapper>
+          <lynx-wrapper>{auth === "in" && tab === "settings" ? <Settings run={run} wide={wide} onOut={out} /> : null}</lynx-wrapper>
         </view>
       </scroll-view>
-      {auth === "in" && (tab === "photos" || tab === "chat" || tab === "friends") ? (
+      <lynx-wrapper>{auth === "in" && (tab === "photos" || tab === "chat" || tab === "friends") ? (
         <view class="btn again" bindtap={again} {...{ tabindex: 0 }} accessibility-element accessibility-label={t("Làm mới")} accessibility-trait="button" data-button="1">
           <text class="btn-text">↻</text>
         </view>
-      ) : null}
-      {status ? <view class="status"><text>{msg(status)}</text></view> : null}
+      ) : null}</lynx-wrapper>
+      <lynx-wrapper><Status text={status ? msg(status) : ""} busy={status === "Đang xử lý…"} /></lynx-wrapper>
     </view>
   );
 }

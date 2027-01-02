@@ -5,7 +5,7 @@
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
-    "typecheck": "bun check && tsc -p src/app",
+    "typecheck": "bun check && tsc -p src/web/tsconfig.screens.json",
     "build": "bun src/web/build.ts",
     "start": "bun run build && bun src/server/index.ts"
   },
@@ -21,8 +21,7 @@
     "gsap": "3.13.0",
     "motion": "15.0.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "typescript5": "npm:typescript@5.9.3"
+    "react-dom": "19.3.1"
   },
   "peerDependencies": {
     "typescript": "^7"

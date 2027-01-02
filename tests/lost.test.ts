@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { diffFriends } from "../src/app/lost";
+import { diffFriends } from "../src/web/lost";
 
 const a = { uid: "a", name: "An" };
 const b = { uid: "b", name: "Bình" };
