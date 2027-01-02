@@ -1,6 +1,8 @@
+/** @jsxImportSource @lynx-js/react */
+import { Card, Swipe, More } from "../ui";
 import { useEffect, useState } from "@lynx-js/react";
 import { api, call } from "../api";
-import { day, t } from "../i18n";
+import { day, t } from "../lang";
 import { diffFriends, type Known, type Lost } from "../lost";
 import { Button, Field, Fold, fullName, Head, Row, type Friends, type Person, type Run } from "../ui";
 
@@ -143,10 +145,7 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
     }, "Đã bỏ chặn.");
   };
   const person = (p: Person, action?: string, onAction?: () => void) => (
-    <Row key={p.uid} person={p} action={action} onAction={onAction}>
-      <Button label={t("Xem")} kind="small" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
-      <Button label={t("Chặn")} kind="small" onTap={() => block(p)} />
-    </Row>
+    <Row key={p.uid} person={p} action={action} onAction={onAction} more={[[t("Xem"), () => view(`uid=${encodeURIComponent(p.uid)}`)], [t("Chặn"), () => block(p)]]} />
   );
   const groupList = listIn(groups, "groups");
   const known = [...data.friends, ...data.incoming, ...data.outgoing];
@@ -158,37 +157,36 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const isBlocked = blocked.some((b) => b.uid === found?.uid);
   return (
     <view class="stack">
-      <Head title={t("Bạn bè")} sub={t("{0} người trong danh sách", data.friends.length)} />
+      <lynx-wrapper><Head title={t("Bạn bè")} sub={t("{0} người trong danh sách", data.friends.length)} /></lynx-wrapper>
       <view class="people">
       <view class="people-side">
       <text class="h2">{t("Thêm bạn")}</text>
-      <Field key={round} label={t("Tên người dùng")} placeholder="username" onInput={setUsername} />
+      <lynx-wrapper><Field key={round} label={t("Tên người dùng")} placeholder="username" onInput={setUsername} /></lynx-wrapper>
       <view class="chips">
-        <Button label={t("Tìm")} kind="primary" onTap={search} />
-        <Button label={t("Xem hồ sơ")} onTap={() => { if (name()) view(`username=${encodeURIComponent(name())}`); else needName(); }} />
-        <Button label={t("Kết bạn ngay")} onTap={add} />
+        <lynx-wrapper><Button label={t("Tìm")} kind="primary" onTap={search} /></lynx-wrapper>
+        <lynx-wrapper><Button label={t("Xem hồ sơ")} onTap={() => { if (name()) view(`username=${encodeURIComponent(name())}`); else needName(); }} /></lynx-wrapper>
+        <lynx-wrapper><Button label={t("Kết bạn ngay")} onTap={add} /></lynx-wrapper>
       </view>
-      {found ? (
-        <view class="card">
+      <lynx-wrapper>{found ? (
+        <Card>
           <Row person={found} action={isBlocked || invited.includes(found.uid) ? undefined : t("Kết bạn")} onAction={() => invite(found)} />
           <view class="chips">
-            {isBlocked ? null : <Button label={t("Chặn")} onTap={() => block(found)} />}
-            <Button label={t("Bỏ chặn")} onTap={() => unblock(found)} />
+            <lynx-wrapper>{isBlocked ? null : <Button label={t("Chặn")} onTap={() => block(found)} />}</lynx-wrapper>
+            <lynx-wrapper><Button label={t("Bỏ chặn")} onTap={() => unblock(found)} /></lynx-wrapper>
           </view>
-        </view>
-      ) : null}
-      {profile ? (
-        <view class="card">
+        </Card>
+      ) : null}</lynx-wrapper>
+      <lynx-wrapper>{profile ? (
+        <Card>
           <Row person={profile} action={t("Đóng")} onAction={() => setProfile(null)} />
           <text class="mute">{[profile.username && `@${profile.username}`, profile.uid].filter(Boolean).join(" · ")}</text>
-        </view>
-      ) : null}
-      {data.incoming.length ? <text class="h2">{t("Lời mời")}</text> : null}
-      {data.incoming.length > 1 ? <Button label={t("Đồng ý tất cả")} kind="small" onTap={acceptAll} /> : null}
-      {data.incoming.map((p) => person(p, t("Đồng ý"), () => change("accept", p.uid, "Đã kết bạn.")))}
-      {data.outgoing.length ? <text class="h2">{t("Đã gửi")}</text> : null}
-      {data.outgoing.map((p) => <Row key={p.uid} person={p} />)}
-      <Fold label={t("Nhóm, người đã vắng và đã chặn")} kind="more">
+        </Card>
+      ) : null}</lynx-wrapper>
+      <lynx-wrapper>{data.incoming.length ? <view class="req-head"><text class="h2">{`${t("Lời mời")} (${data.incoming.length})`}</text><lynx-wrapper>{data.incoming.length > 1 ? <Button label={t("Đồng ý tất cả")} kind="small" onTap={acceptAll} /> : null}</lynx-wrapper></view> : null}</lynx-wrapper>
+      <lynx-wrapper>{data.incoming.map((p) => person(p, t("Đồng ý"), () => change("accept", p.uid, "Đã kết bạn.")))}</lynx-wrapper>
+      <lynx-wrapper>{data.outgoing.length ? <text class="h2">{t("Đã gửi")}</text> : null}</lynx-wrapper>
+      <lynx-wrapper>{data.outgoing.map((p) => <Row key={p.uid} person={p} />)}</lynx-wrapper>
+      <lynx-wrapper><Fold label={t("Nhóm, người đã vắng và đã chặn")} kind="more">
       <view class="chips">
         <Button label={t("Xem nhóm")} onTap={() => get("/api/friends/groups", setGroups)} />
       </view>
@@ -196,10 +194,10 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
       {groupList?.map((g, i) => {
         const members = listIn(g, "members", "member_uids", "users", "friends");
         return (
-          <view key={g?.uid ?? g?.id ?? String(i)} class="card">
+          <Card key={g?.uid ?? g?.id ?? String(i)}>
             <text class="h2">{g?.name ?? g?.title ?? t("Nhóm {0}", i + 1)}</text>
             <text class="mute">{members ? t("{0} thành viên: {1}", members.length, members.map(member).join(", ")) : readable(g)}</text>
-          </view>
+          </Card>
         );
       })}
       {groups && !groupList?.length ? <text class="raw">{(groupList ? "" : readable(groups)) || t("Chưa có nhóm.")}</text> : null}
@@ -207,35 +205,28 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
       {lost.map((p) => <text key={p.uid} class="mute">{t("{0} · thấy vắng ngày {1}", p.name || t("Người lạ"), since(p.at))}</text>)}
       {blocked.length ? <text class="h2">{t("Vừa chặn")}</text> : null}
       {blocked.map((p) => <Row key={p.uid} person={p} action={t("Bỏ chặn")} onAction={() => unblock(p)} />)}
-      </Fold>
+      </Fold></lynx-wrapper>
       </view>
       <view class="people-main">
         <text class="h2">{t("Danh sách ({0})", data.friends.length)}</text>
         <view class="cards">
           {data.friends.map((p) => (
-            <view key={p.uid} class="pc">
+            <Swipe key={p.uid} phoneOnly label={fullName(p)} actions={[{ id: "remove", label: t("Xóa|bạn"), icon: "✕", onSelect: () => remove(p) }, { id: "hide", label: t(hidden.includes(p.uid) ? "Hiện" : "Ẩn"), icon: "◐", onSelect: () => hide(p) }, { id: "view", label: t("Xem"), icon: "◎", onSelect: () => view(`uid=${encodeURIComponent(p.uid)}`) }, { id: "block", label: t("Chặn"), icon: "⊘", onSelect: () => block(p) }]}><Card className="friend"><view class="pc">
               <image class="avatar" mode="aspectFill" src={p.profile_picture_url ?? ""} />
               <view class="grow pc-name">
                 <text class="h2">{fullName(p)}</text>
-                {p.username ? <text class="mute small">{`@${p.username}`}</text> : null}
-                {hidden.includes(p.uid) ? <text class="mute small">{t("Đang ẩn")}</text> : null}
+                <lynx-wrapper>{p.username ? <text class="mute small">{`@${p.username}`}</text> : null}</lynx-wrapper>
+                <lynx-wrapper>{hidden.includes(p.uid) ? <text class="mute small">{t("Đang ẩn")}</text> : null}</lynx-wrapper>
               </view>
-              <Button label={t("Nhắn")} kind="small" onTap={() => props.onChat(p.uid)} />
+              <lynx-wrapper><Button label={t("Nhắn")} kind="small" onTap={() => props.onChat(p.uid)} /></lynx-wrapper>
               <view class="three">
-                <Button label={t("Xem")} kind="small" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
-                <Button label={t(hidden.includes(p.uid) ? "Hiện" : "Ẩn")} kind={hidden.includes(p.uid) ? "on small" : "small"} onTap={() => hide(p)} />
-                <Button label={t("Xóa|bạn")} kind="small" onTap={() => remove(p)} />
-                <Button label={t("Chặn")} kind="small" onTap={() => block(p)} />
+                <lynx-wrapper><Button label={t("Xem")} kind="small" onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} /></lynx-wrapper>
+                <lynx-wrapper><Button label={t(hidden.includes(p.uid) ? "Hiện" : "Ẩn")} kind={hidden.includes(p.uid) ? "on small" : "small"} onTap={() => hide(p)} /></lynx-wrapper>
+                <lynx-wrapper><Button label={t("Xóa|bạn")} kind="small" onTap={() => remove(p)} /></lynx-wrapper>
+                <lynx-wrapper><Button label={t("Chặn")} kind="small" onTap={() => block(p)} /></lynx-wrapper>
               </view>
-              <Fold label="⋯" kind="menu">
-                <view class="chips">
-                  <Button label={t("Xem hồ sơ")} onTap={() => view(`uid=${encodeURIComponent(p.uid)}`)} />
-                  <Button label={t(hidden.includes(p.uid) ? "Bỏ ẩn" : "Ẩn bạn")} onTap={() => hide(p)} />
-                  <Button label={t("Xóa bạn")} kind="danger" onTap={() => remove(p)} />
-                  <Button label={t("Chặn")} kind="danger" onTap={() => block(p)} />
-                </view>
-              </Fold>
-            </view>
+              <lynx-wrapper><More label={`${t("Tuỳ chọn")}: ${fullName(p)}`} items={[[t("Xem hồ sơ"), () => view(`uid=${encodeURIComponent(p.uid)}`)], [t(hidden.includes(p.uid) ? "Bỏ ẩn" : "Ẩn bạn"), () => hide(p)], [t("Xóa bạn"), () => remove(p)], [t("Chặn"), () => block(p)]]} /></lynx-wrapper>
+            </view></Card></Swipe>
           ))}
         </view>
       </view>

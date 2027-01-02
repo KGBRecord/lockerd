@@ -1,6 +1,8 @@
+/** @jsxImportSource @lynx-js/react */
+import { Seg, Pick, Picker, Card } from "../ui";
 import { useEffect, useLynxGlobalEventListener, useRef, useState } from "@lynx-js/react";
 import { api, call } from "../api";
-import { t } from "../i18n";
+import { t } from "../lang";
 import { Button, Field, Fold, fullName, Head, type Person, type Run } from "../ui";
 
 type Audience = "me" | "all" | "some" | "except";
@@ -33,14 +35,8 @@ function Face(props: { label: string; on: boolean; glyph?: string; src?: string;
   );
 }
 
-function Choices(props: { options: readonly (readonly [string, string])[]; value: string; onPick: (v: string) => void }) {
-  return (
-    <view class="chips">
-      {props.options.map(([id, label]) => (
-        <Button key={id} label={t(label)} kind={props.value === id ? "on" : ""} onTap={() => props.onPick(id)} />
-      ))}
-    </view>
-  );
+function Choices(props: any) {
+  return <Seg label={props.label} wrap={props.wrap} options={props.options.map(([id, label]: string[]) => [id, t(label!)])} value={props.value} onPick={props.onPick} />;
 }
 
 export function Upload(props: { run: Run }) {
@@ -148,27 +144,23 @@ export function Upload(props: { run: Run }) {
 
   return (
     <view class="stack upload">
-      <Head title={t("Gửi một khoảnh khắc")} sub={t("Chọn ảnh hoặc video, viết vài chữ, chọn người xem.")} />
+      <lynx-wrapper><Head title={t("Gửi một khoảnh khắc")} sub={t("Chọn ảnh hoặc video, viết vài chữ, chọn người xem.")} /></lynx-wrapper>
       <view class="studio">
       <view class="stage">
-      <Choices options={[["image", "Ảnh"], ["video", "Video"]]} value={kind} onPick={switchKind} />
-      {kind === "video" ? <lk-video key={`v${round}`} class="frame" /> : null}
-      {kind === "video" ? <text class="mute small">{t("Ảnh bìa (không bắt buộc). Bỏ trống thì máy chủ tự trích từ video.")}</text> : null}
+      <lynx-wrapper><Choices label="Media" options={[["image", "Ảnh"], ["video", "Video"]]} value={kind} onPick={switchKind} /></lynx-wrapper>
+      <lynx-wrapper>{kind === "video" ? <Picker tag="lk-video" key={`v${round}`} class="frame" /> : null}</lynx-wrapper>
+      <lynx-wrapper>{kind === "video" ? <text class="mute small">{t("Ảnh bìa (không bắt buộc). Bỏ trống thì máy chủ tự trích từ video.")}</text> : null}</lynx-wrapper>
       <view class="lens">
-        <lk-photo key="photo" class="frame" />
+        <lynx-wrapper><Picker tag="lk-photo" key="photo" class="frame" /></lynx-wrapper>
         <view class="caption">
           <Field key={`c${round}`} label={t("Lời nhắn")} placeholder={t("Viết lời nhắn lên ảnh")} onInput={setCaption} />
         </view>
       </view>
       </view>
       <view class="panel">
-      <view class="card note">
+      <lynx-wrapper><Card className="note">
         <text class="h2">{t("Kiểu ghi chú")}</text>
-        <view class="chips">
-          {common.map((t) => (
-            <Button key={t.name} label={noteLabel(t.name)} kind={noteType === t.value ? "on small" : "small"} onTap={() => setNoteType(t.value)} />
-          ))}
-        </view>
+        <Seg wrap label={t("Kiểu ghi chú")} options={common.map((n) => [n.value, noteLabel(n.name)])} value={noteType} onPick={setNoteType} />
         <Field label={t("Tìm kiểu khác")} placeholder={t("Ví dụ: cà phê, COFFEE")} onInput={setSearch} />
         {needle ? (
           <view class="chips found">
@@ -178,19 +170,17 @@ export function Upload(props: { run: Run }) {
           </view>
         ) : null}
         {needle && !found.length ? <text class="mute small">{t("Không có kiểu nào khớp.")}</text> : null}
-      </view>
-      {kind === "video" ? (
-        <view class="card squeeze">
+      </Card></lynx-wrapper>
+      <lynx-wrapper>{kind === "video" ? (
+        <Card className="squeeze">
           <text class="h2">{t("Nén video")}</text>
-          <Choices options={PRIORITIES} value={priority} onPick={setPriority} />
-          <Choices options={[["true", "Tự nén nếu trên 6 MB"], ["false", "Không nén"]]} value={compress} onPick={setCompress} />
-        </view>
-      ) : null}
-      <view class="card audience">
+          <Choices wrap label={t("Nén video")} options={PRIORITIES} value={priority} onPick={setPriority} />
+          <Choices wrap label={t("Nén video")} options={[["true", "Tự nén nếu trên 6 MB"], ["false", "Không nén"]]} value={compress} onPick={setCompress} />
+        </Card>
+      ) : null}</lynx-wrapper>
+      <lynx-wrapper><Card className="audience">
         <text class="h2">{t("Ai được xem")}</text>
-        <view class="faces">
-          {AUDIENCES.map(([id, label, glyph]) => <Face key={id} label={t(label)} glyph={glyph} on={audience === id} onTap={() => choose(id)} />)}
-        </view>
+        <Seg wrap label={t("Ai được xem")} options={AUDIENCES.map(([id, label, glyph]) => [id, `${glyph} ${t(label)}`])} value={audience} onPick={choose} />
         {audience === "except" ? <text class="mute small">{t("Chọn những người KHÔNG được xem.")}</text> : null}
         {(audience === "some" || audience === "except") && groups.length ? (
           <view class="chips">
@@ -202,25 +192,25 @@ export function Upload(props: { run: Run }) {
         {audience === "some" || audience === "except" ? (
           <view class="faces">
             {friends.map((p) => (
-              <Face key={p.uid} label={fullName(p)} src={p.profile_picture_url} on={to.includes(p.uid)} onTap={() => setTo(to.includes(p.uid) ? to.filter((id) => id !== p.uid) : [...to, p.uid])} />
+              <Pick key={p.uid} label={fullName(p)} src={p.profile_picture_url} on={to.includes(p.uid)} onTap={() => setTo(to.includes(p.uid) ? to.filter((id) => id !== p.uid) : [...to, p.uid])} />
             ))}
           </view>
         ) : null}
         {(audience === "some" || audience === "except") && to.length ? (
           <view class="bar keep">
-            <Field label={t("Lưu lựa chọn thành nhóm")} placeholder={t("Tên nhóm, ví dụ: Nhà mình")} onInput={setGroupName} />
-            <Button label={t(chosen ? "Cập nhật" : "Lưu nhóm")} kind="small" onTap={saveGroup} />
-            {chosen ? <Button label={t("Xóa nhóm")} kind="small" onTap={dropGroup} /> : null}
+            <lynx-wrapper><Field label={t("Lưu lựa chọn thành nhóm")} placeholder={t("Tên nhóm, ví dụ: Nhà mình")} onInput={setGroupName} /></lynx-wrapper>
+            <lynx-wrapper><Button label={t(chosen ? "Cập nhật" : "Lưu nhóm")} kind="small" onTap={saveGroup} /></lynx-wrapper>
+            <lynx-wrapper>{chosen ? <Button label={t("Xóa nhóm")} kind="small" onTap={dropGroup} /> : null}</lynx-wrapper>
           </view>
         ) : null}
-      </view>
-      <Button label={t("Gửi đi")} kind={picked[kind] ? "primary" : "primary off"} onTap={post} />
-      <Fold label={t("Màu, biểu tượng và công cụ")} kind="tools">
+      </Card></lynx-wrapper>
+      <lynx-wrapper><Button label={t("Gửi đi")} kind={picked[kind] ? "primary" : "primary off"} onTap={post} /></lynx-wrapper>
+      <lynx-wrapper><Fold label={t("Màu, biểu tượng và công cụ")} kind="tools">
         <Field key={`i${round}`} label={t("Biểu tượng (emoji)")} placeholder="☕" onInput={setIcon} />
         <text class="mute">{t("Màu nền")}</text>
-        <Choices options={COLORS} value={colors} onPick={setColors} />
+        <Choices wrap label={t("Màu nền")} options={COLORS} value={colors} onPick={setColors} />
         <text class="mute">{t("Màu chữ")}</text>
-        <Choices options={TEXT_COLORS} value={textColor} onPick={setTextColor} />
+        <Choices wrap label={t("Màu chữ")} options={TEXT_COLORS} value={textColor} onPick={setTextColor} />
         <Button label={t("Xem thử ghi chú")} onTap={showOverlay} />
         {preview ? (
           <view class="overlay-preview" style={preview.colors.length > 1 ? { backgroundImage: `linear-gradient(135deg, ${preview.colors.join(", ")})` } : { backgroundColor: preview.colors[0] ?? "#4a5170" }}>
@@ -233,7 +223,7 @@ export function Upload(props: { run: Run }) {
         {kind === "video" ? <Field label={t("Trích ảnh tại giây")} placeholder="1" onInput={setSecond} /> : null}
         {kind === "video" ? <Button label={t("Trích ảnh bìa và tải về")} onTap={thumbnail} /> : null}
         {url ? <text class="mute small" text-selection>{url}</text> : null}
-      </Fold>
+      </Fold></lynx-wrapper>
       </view>
       </view>
     </view>

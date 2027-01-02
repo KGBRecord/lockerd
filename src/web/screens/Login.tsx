@@ -1,6 +1,8 @@
+/** @jsxImportSource @lynx-js/react */
+import { Card } from "../ui";
 import { useState } from "@lynx-js/react";
 import { api } from "../api";
-import { t } from "../i18n";
+import { t } from "../lang";
 import { Button, Field, LangPicker, type Run } from "../ui";
 
 export function Login(props: { run: Run; onIn: () => void; add?: boolean }) {
@@ -17,7 +19,7 @@ export function Login(props: { run: Run; onIn: () => void; add?: boolean }) {
     });
   };
   return (
-    <view class={`card ${props.add ? "" : "login"}`}>
+    <Card className={props.add ? "" : "login"}>
       {props.add ? null : <text class="brand">● lockerd</text>}
       <text class="mute">{t(props.add ? "Đăng nhập thêm một tài khoản Locket." : "Đăng nhập bằng tài khoản Locket.")}</text>
       <Field label="Email" type="email" placeholder={t("ban@example.com")} onInput={setEmail} />
@@ -25,6 +27,6 @@ export function Login(props: { run: Run; onIn: () => void; add?: boolean }) {
       <Button label={t(props.add ? "Thêm tài khoản" : "Đăng nhập")} kind="primary" onTap={submit} />
       {props.add ? null : <LangPicker />}
       {props.add ? null : <lk-repo />}
-    </view>
+    </Card>
   );
 }

@@ -1,6 +1,8 @@
+/** @jsxImportSource @lynx-js/react */
+import { ACCENTS, accentLabel, Seg, Switch, Picker } from "../ui";
 import { useEffect, useLynxGlobalEventListener, useState } from "@lynx-js/react";
 import { api, call } from "../api";
-import { msg, t } from "../i18n";
+import { msg, t } from "../lang";
 import { Button, Field, Fold, fullName, Head, LangPicker, Section, type Person, type Run } from "../ui";
 import { Login } from "./Login";
 
@@ -53,56 +55,56 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
   };
   return (
     <view class="stack">
-      <Head title={t("Cài đặt")} sub={me ? [me.username && `@${me.username}`, me.email].filter(Boolean).join(" · ") : ""} />
-      {me && props.wide ? (
+      <lynx-wrapper><Head title={t("Cài đặt")} sub={me ? [me.username && `@${me.username}`, me.email].filter(Boolean).join(" · ") : ""} /></lynx-wrapper>
+      <lynx-wrapper>{me && props.wide ? (
         <Section title={t("Hồ sơ")} note={t("Tên và ảnh bạn bè nhìn thấy.")}>
           <view class="avatar-edit">
             <image class="avatar-row" mode="aspectFill" src={me.profile_picture_url ?? ""} />
-            <lk-photo class="frame compact" />
-            {picked ? <Button label={t("Đổi ảnh đại diện")} kind="primary" onTap={avatar} /> : null}
+            <lynx-wrapper><Picker tag="lk-photo" class="frame compact" /></lynx-wrapper>
+            <lynx-wrapper>{picked ? <Button label={t("Đổi ảnh đại diện")} kind="primary" onTap={avatar} /> : null}</lynx-wrapper>
           </view>
           <view class="fields">
-            <Field label={t("Họ")} placeholder={t("Họ")} value={me.last_name ?? ""} onInput={setLast} />
-            <Field label={t("Tên")} placeholder={t("Tên")} value={me.first_name ?? ""} onInput={setFirst} />
-            <Field label={t("Ngày sinh")} type="date" value={birthdate} placeholder="YYYY-MM-DD" onInput={setBirthdate} />
+            <lynx-wrapper><Field label={t("Họ")} placeholder={t("Họ")} value={me.last_name ?? ""} onInput={setLast} /></lynx-wrapper>
+            <lynx-wrapper><Field label={t("Tên")} placeholder={t("Tên")} value={me.first_name ?? ""} onInput={setFirst} /></lynx-wrapper>
+            <lynx-wrapper><Field label={t("Ngày sinh")} type="date" value={birthdate} placeholder="YYYY-MM-DD" onInput={setBirthdate} /></lynx-wrapper>
           </view>
           <Button label={t("Lưu")} kind="primary" onTap={saveProfile} />
         </Section>
-      ) : null}
-      {me && !props.wide ? (
+      ) : null}</lynx-wrapper>
+      <lynx-wrapper>{me && !props.wide ? (
         <Section title={t("Hồ sơ")} note={t("Tên và ảnh bạn bè nhìn thấy.")}>
           <view class="fields">
-            <Field label={t("Họ")} placeholder={t("Họ")} value={me.last_name ?? ""} onInput={setLast} />
-            <Field label={t("Tên")} placeholder={t("Tên")} value={me.first_name ?? ""} onInput={setFirst} />
+            <lynx-wrapper><Field label={t("Họ")} placeholder={t("Họ")} value={me.last_name ?? ""} onInput={setLast} /></lynx-wrapper>
+            <lynx-wrapper><Field label={t("Tên")} placeholder={t("Tên")} value={me.first_name ?? ""} onInput={setFirst} /></lynx-wrapper>
           </view>
           <Button label={t("Lưu tên")} kind="primary" onTap={save} />
         </Section>
-      ) : null}
-      {props.wide ? (
+      ) : null}</lynx-wrapper>
+      <lynx-wrapper>{props.wide ? (
         <view class="stack">
-          <Push run={props.run} />
-          <Device run={props.run} />
+          <lynx-wrapper><Push run={props.run} /></lynx-wrapper>
+          <lynx-wrapper><Device run={props.run} /></lynx-wrapper>
         </view>
       ) : (
         <view class="stack">
-          <Account run={props.run} birthdate={birthdate} onBirthdate={setBirthdate} picture={me?.profile_picture_url ?? ""} />
-          <Fold label={t("Nâng cao: thông báo, thiết bị, App Check")} kind="advanced">
+          <lynx-wrapper><Account run={props.run} birthdate={birthdate} onBirthdate={setBirthdate} picture={me?.profile_picture_url ?? ""} /></lynx-wrapper>
+          <lynx-wrapper><Fold label={t("Nâng cao: thông báo, thiết bị, App Check")} kind="advanced">
             <Push run={props.run} />
             <Device run={props.run} />
-          </Fold>
+          </Fold></lynx-wrapper>
         </view>
-      )}
-      <Search run={props.run} />
-      <Display />
-      <Receipts run={props.run} />
-      <Section title={t("Ngôn ngữ")}>
+      )}</lynx-wrapper>
+      <lynx-wrapper><Search run={props.run} /></lynx-wrapper>
+      <lynx-wrapper><Display /></lynx-wrapper>
+      <lynx-wrapper><Receipts run={props.run} /></lynx-wrapper>
+      <lynx-wrapper><Section title={t("Ngôn ngữ")}>
         <LangPicker />
-      </Section>
-      <Accounts run={props.run} />
-      <Button label={t("Đăng xuất")} kind="logout" onTap={logout} />
-      <Section title={t("Giới thiệu")}>
+      </Section></lynx-wrapper>
+      <lynx-wrapper><Accounts run={props.run} /></lynx-wrapper>
+      <lynx-wrapper><Button label={t("Đăng xuất")} kind="logout" onTap={logout} /></lynx-wrapper>
+      <lynx-wrapper><Section title={t("Giới thiệu")}>
         <lk-repo class="settings-repo" />
-      </Section>
+      </Section></lynx-wrapper>
     </view>
   );
 }
@@ -119,15 +121,12 @@ function Search(props: { run: Run }) {
   };
   return (
     <Section title={t("Tìm kiếm")} note={t("Người lạ có tìm được bạn bằng username không.")}>
-      <view class="chips">
-        <Button label={t("Cho tìm")} kind={allow === true ? "on small" : "small"} onTap={() => pick(true)} />
-        <Button label={t("Không cho")} kind={allow === false ? "on small" : "small"} onTap={() => pick(false)} />
-      </view>
+      <Seg label={t("Tìm kiếm")} options={[["on", t("Cho tìm")], ["off", t("Không cho")]]} value={allow === null ? "none" : allow ? "on" : "off"} onPick={(v) => pick(v === "on")} />
     </Section>
   );
 }
 
-const ACCENTS = [["", "Vàng"], ["#9fd3ff", "Xanh"], ["#f4a7c3", "Hồng"], ["#a8e6b0", "Lá"]] as const;
+
 const COLUMNS = [["0", "Tự động"], ["2", "2"], ["3", "3"], ["4", "4"]] as const;
 function Display() {
   const [look, setLook] = useState({ accent: "", columns: "0" });
@@ -140,9 +139,9 @@ function Display() {
   return (
     <Section title={t("Hiển thị")} note={t("Chỉ lưu trên trình duyệt này.")}>
       <text class="mute">{t("Số ảnh mỗi hàng")}</text>
-      <view class="chips">{COLUMNS.map(([id, label]) => <Button key={id} label={t(label)} kind={look.columns === id ? "on small" : "small"} onTap={() => pick({ ...look, columns: id })} />)}</view>
+      <Seg label={t("Số ảnh mỗi hàng")} options={COLUMNS.map(([id, label]) => [id, t(label)])} value={look.columns} onPick={(id) => pick({ ...look, columns: id })} />
       <text class="mute">{t("Màu nhấn")}</text>
-      <view class="chips">{ACCENTS.map(([id, label]) => <Button key={label} label={t(label)} kind={look.accent === id ? "on small" : "small"} onTap={() => pick({ ...look, accent: id })} />)}</view>
+      <Seg wrap label={t("Màu nhấn")} options={ACCENTS.map(([id, label]) => [id, accentLabel(label)])} value={look.accent} onPick={(id) => pick({ ...look, accent: id })} />
     </Section>
   );
 }
@@ -160,10 +159,7 @@ function Receipts(props: { run: Run }) {
   };
   return (
     <Section title={t("Đã xem")}>
-      <view class={`seen ${on ? "on" : ""}`} bindtap={toggle} {...{ tabindex: 0 }} accessibility-element accessibility-label={`${t("Gửi “đã xem”")}: ${t(on ? "Bật" : "Tắt")}`} accessibility-trait="button" data-button="1">
-        <text class="grow">{t("Gửi “đã xem”")}</text>
-        <view class="track"><view class="knob" /></view>
-      </view>
+      <Switch label={t("Gửi “đã xem”")} on={on} onTap={toggle} />
     </Section>
   );
 }
@@ -193,7 +189,7 @@ function Accounts(props: { run: Run }) {
             <text class="h2">{fullName(a)}</text>
             <text class="mute small">{a.email ?? ""}</text>
           </view>
-          {a.current ? <text class="mute small">{t("Đang dùng")}</text> : <Button label={t("Chuyển")} kind="small" onTap={() => use(a.uid)} />}
+          <lynx-wrapper>{a.current ? <text class="mute small">{t("Đang dùng")}</text> : <Button label={t("Chuyển")} kind="small" onTap={() => use(a.uid)} />}</lynx-wrapper>
         </view>
       ))}
       <Button label={t(adding ? "Thôi" : "Thêm tài khoản")} kind="small" onTap={() => setAdding(!adding)} />
@@ -216,17 +212,17 @@ function Account(props: { run: Run; birthdate: string; onBirthdate: (v: string) 
   };
   return (
     <view class="stack">
-      <Section title={t("Ảnh đại diện")}>
+      <lynx-wrapper><Section title={t("Ảnh đại diện")}>
         <view class="avatar-edit">
           <image class="avatar-big" mode="aspectFill" src={props.picture} />
-          <lk-photo class="frame round" />
+          <lynx-wrapper><Picker tag="lk-photo" class="frame round" /></lynx-wrapper>
         </view>
         <Button label={t("Đổi ảnh đại diện")} kind={picked ? "primary" : "off"} onTap={avatar} />
-      </Section>
-      <Section title={t("Ngày sinh")}>
+      </Section></lynx-wrapper>
+      <lynx-wrapper><Section title={t("Ngày sinh")}>
         <Field label={t("Ngày sinh")} type="date" value={props.birthdate} placeholder="YYYY-MM-DD" onInput={props.onBirthdate} />
         <Button label={t("Lưu ngày sinh")} onTap={() => { "background only"; props.run(() => api("/api/me/birthdate", { birthdate: props.birthdate }), "Đã lưu."); }} />
-      </Section>
+      </Section></lynx-wrapper>
     </view>
   );
 }
@@ -244,14 +240,14 @@ function Push(props: { run: Run }) {
   return (
     <Section title={t("Thông báo")} note={t("Đồng bộ và token đẩy.")}>
       <view class="chips">
-        <Button label={t("Đồng bộ, bật thông báo")} onTap={() => post("/api/me/sync", { push: "on" }, "Đã đồng bộ.")} />
-        <Button label={t("Đồng bộ, tắt thông báo")} onTap={() => post("/api/me/sync", { push: "off" }, "Đã đồng bộ.")} />
+        <lynx-wrapper><Button label={t("Đồng bộ, bật thông báo")} onTap={() => post("/api/me/sync", { push: "on" }, "Đã đồng bộ.")} /></lynx-wrapper>
+        <lynx-wrapper><Button label={t("Đồng bộ, tắt thông báo")} onTap={() => post("/api/me/sync", { push: "off" }, "Đã đồng bộ.")} /></lynx-wrapper>
       </view>
       <Field label="FCM token" placeholder={t("Dán token")} onInput={setToken} />
       <view class="chips">
-        <Button label={t("Gửi token")} onTap={() => post("/api/me/push-token", { mode: "set", token: token.trim() })} />
-        <Button label={t("Tạo token giả")} onTap={() => pushToken("fake", t("Đăng ký một token thông báo giả cho tài khoản?"))} />
-        <Button label={t("Gỡ token")} onTap={() => pushToken("clear", t("Gỡ token thông báo của phiên này?"))} />
+        <lynx-wrapper><Button label={t("Gửi token")} onTap={() => post("/api/me/push-token", { mode: "set", token: token.trim() })} /></lynx-wrapper>
+        <lynx-wrapper><Button label={t("Tạo token giả")} onTap={() => pushToken("fake", t("Đăng ký một token thông báo giả cho tài khoản?"))} /></lynx-wrapper>
+        <lynx-wrapper><Button label={t("Gỡ token")} onTap={() => pushToken("clear", t("Gỡ token thông báo của phiên này?"))} /></lynx-wrapper>
       </view>
     </Section>
   );
@@ -286,18 +282,18 @@ function Device(props: { run: Run }) {
   };
   return (
     <view class="stack">
-      {state ? (
+      <lynx-wrapper>{state ? (
         <Section title="App Check" note={`Token: ${msg(APPCHECK[state.appcheck.status] ?? state.appcheck.status)}${state.appcheck.expiresAt ? t(", hạn {0}", new Date(state.appcheck.expiresAt).toISOString()) : ""}`}>
           <Field label="App Check token" placeholder={t("Dán token")} onInput={setToken} />
           <view class="chips">
-            <Button label={t("Đặt token")} onTap={() => { if (token.trim()) send("/api/appcheck", { token }); else props.run(async () => {}, "Dán App Check token trước."); }} />
-            <Button label={t("Xóa token")} onTap={() => send("/api/appcheck", { token: "" }, "Đã xóa token.")} />
+            <lynx-wrapper><Button label={t("Đặt token")} onTap={() => { if (token.trim()) send("/api/appcheck", { token }); else props.run(async () => {}, "Dán App Check token trước."); }} /></lynx-wrapper>
+            <lynx-wrapper><Button label={t("Xóa token")} onTap={() => send("/api/appcheck", { token: "" }, "Đã xóa token.")} /></lynx-wrapper>
           </view>
           <Field label="DeviceCheck token" placeholder={t("Lấy từ máy iOS thật")} onInput={setDeviceToken} />
           <Button label={t("Đổi lấy App Check token")} onTap={() => send("/api/appcheck/exchange", { deviceToken })} />
         </Section>
-      ) : null}
-      {state ? (
+      ) : null}</lynx-wrapper>
+      <lynx-wrapper>{state ? (
         <Section title={t("Thiết bị giả lập")} note={`${t(state.authenticated ? "Đã xác thực" : "Chưa xác thực")} · ${t(state.device.auto_emulate ? "tự động" : "tùy chỉnh")} · ${state.device.installation_id}`}>
           <text class="raw">{state.userAgent}</text>
           <view class="fields">
@@ -306,13 +302,13 @@ function Device(props: { run: Run }) {
           ))}
           </view>
           <view class="chips">
-            <Button label={t("Dùng thông số này")} onTap={() => send("/api/device", { ...fields, mode: "custom" })} />
-            <Button label={t("Tự động")} onTap={() => send("/api/device", { mode: "auto" })} />
+            <lynx-wrapper><Button label={t("Dùng thông số này")} onTap={() => send("/api/device", { ...fields, mode: "custom" })} /></lynx-wrapper>
+            <lynx-wrapper><Button label={t("Tự động")} onTap={() => send("/api/device", { mode: "auto" })} /></lynx-wrapper>
           </view>
         </Section>
-      ) : null}
-      <Button label={t("Kiểm tra bản cập nhật locket-sdk")} onTap={check} />
-      {update ? <text class="mute">{update}</text> : null}
+      ) : null}</lynx-wrapper>
+      <lynx-wrapper><Button label={t("Kiểm tra bản cập nhật locket-sdk")} onTap={check} /></lynx-wrapper>
+      <lynx-wrapper>{update ? <text class="mute">{update}</text> : null}</lynx-wrapper>
     </view>
   );
 }

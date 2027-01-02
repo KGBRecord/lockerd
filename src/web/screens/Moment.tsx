@@ -1,6 +1,8 @@
+/** @jsxImportSource @lynx-js/react */
+import { Card, Heart } from "../ui";
 import { useEffect, useState } from "@lynx-js/react";
 import { api, call } from "../api";
-import { day, t } from "../i18n";
+import { day, t } from "../lang";
 import { Button, Field, fullName, type Person, type Run } from "../ui";
 
 // Raw moments differ by source: history and feed use user_uid, getLatest returns canonical_uid and user.
@@ -71,33 +73,34 @@ export function MomentDetail(props: { run: Run; moment: Raw; mine: boolean; frie
 
   return (
     <view class="stack detail">
-      <Button label={t("‹ Quay lại")} kind="back" onTap={props.onClose} />
+      <lynx-wrapper><Button label={t("‹ Quay lại")} kind="back" onTap={props.onClose} /></lynx-wrapper>
       <view class="detail-body">
       <view class="detail-media">
-      {m.video_url ? <lk-player class="frame" src={m.video_url} poster={picture(m)} /> : <image class="shot-image frame" mode="aspectFill" src={picture(m)} accessibility-label={m.caption || t("Khoảnh khắc")} />}
-      <Button label={t("Tải về")} onTap={save} />
+      <lynx-wrapper>{m.video_url ? <lk-player class="frame" src={m.video_url} poster={picture(m)} /> : <image class="shot-image frame" mode="aspectFill" src={picture(m)} accessibility-label={m.caption || t("Khoảnh khắc")} />}</lynx-wrapper>
+      <lynx-wrapper><Button label={t("Tải về")} onTap={save} /></lynx-wrapper>
       </view>
       <view class="detail-side">
-      {m.caption ? <text class="h2">{m.caption}</text> : null}
+      <lynx-wrapper>{m.caption ? <text class="h2">{m.caption}</text> : null}</lynx-wrapper>
       <text class="mute">{[props.mine ? t("Của bạn") : name(owner), when(m)].filter(Boolean).join(" · ")}</text>
-      {props.mine ? (
-        <view class="card">
+      <lynx-wrapper>{props.mine ? (
+        <Card>
           <Button label={t("Ai đã xem")} onTap={loadViews} />
           {views ? <text class="h2">{t("{0} lượt xem", views.count ?? views.moment_views?.length ?? 0)}</text> : null}
           {(views?.moment_views ?? []).map((v: Raw, i: number) => <text key={i} class="mute">{name(v.user ?? v.user_uid ?? v.uid ?? "")}</text>)}
           {(views?.reactions ?? []).map((r: Raw, i: number) => <text key={`r${i}`}>{`${r.emoji} ${name(r.sender)}`}</text>)}
           <Button label={t("Xóa khoảnh khắc")} onTap={remove} />
-        </view>
+        </Card>
       ) : (
-        <view class="card">
+        <Card>
           <view class="chips reactions">
-            {REACTIONS.map((emoji) => <Button key={emoji} label={emoji} onTap={() => act("react", { reaction: emoji }, "Đã thả cảm xúc.")} />)}
+            <lynx-wrapper><Heart onLike={async () => { let ok = false; await props.run(async () => { await api("/api/moments/react", { id, reaction: REACTIONS[0] }); ok = true; }, "Đã thả cảm xúc."); return ok; }} /></lynx-wrapper>
+            <lynx-wrapper>{REACTIONS.slice(1).map((emoji) => <Button key={emoji} label={emoji} onTap={() => act("react", { reaction: emoji }, "Đã thả cảm xúc.")} />)}</lynx-wrapper>
           </view>
           <Field key={round} label={t("Trả lời riêng người đăng")} placeholder={t("Viết gì đó")} onInput={setComment} />
           <Button label={t("Gửi bình luận")} kind="primary" onTap={send} />
           <Button label={t("Đánh dấu đã xem")} onTap={() => act("viewed", {}, "Đã đánh dấu.")} />
-        </view>
-      )}
+        </Card>
+      )}</lynx-wrapper>
       </view>
       </view>
     </view>

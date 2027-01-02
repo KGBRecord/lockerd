@@ -1,14 +1,15 @@
-// The interface: the app's own screens with its UI replaced by React Bits components. build.ts bundles this.
+// @ts-nocheck -- ponytail: DOM and React tags in a ReactLynx-typed project; never type-checked before either.
+// The interface's entry point and its React Bits components. build.ts bundles this.
 // React Bits (c) 2026 David Haz, MIT + Commons Clause: react-bits/LICENSE.md
 import "./shim.js";
 import "@lynx-js/web-elements/all";
 import "./host.js";
 import { createRoot } from "react-dom/client";
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { App } from "../app/App";
-import { call } from "../app/api";
-import { lang, t as shared } from "../app/i18n";
-import { fullName, type Person } from "../app/ui";
+import { App } from "./App";
+import { call } from "./api";
+import { lang, t } from "./lang";
+import { fullName, type Person } from "./base";
 import ParticleText from "./react-bits/TextAnimations/ParticleText/ParticleText";
 import DriftWall from "./react-bits/Components/DriftWall/DriftWall";
 import MagicBento from "./react-bits/Components/MagicBento/MagicBento";
@@ -31,29 +32,14 @@ import BorderGlow from "./react-bits/Components/BorderGlow/BorderGlow";
 import PulseHeart from "./react-bits/Micro/PulseHeart/PulseHeart";
 import SwipeRow from "./react-bits/Micro/SwipeRow/SwipeRow";
 
-export { lang } from "../app/i18n";
-export { Field, fullName, ago, type Person, type Run } from "../app/ui";
+export { lang } from "./lang";
+export { Field, fullName, ago, type Friends, type Person, type Run } from "./base";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const touch = matchMedia("(pointer: coarse)").matches;
 // iOS only shows :active styles when something listens for touches.
 addEventListener("touchstart", () => {}, { passive: true });
 const INK = "#f0f0f0", PANEL = "#333333", DARK = "#1b1b1b";
-// Texts only these components have.
-const EN: Record<string, string> = {
-  "Để sau": "Not now",
-  "Bạc": "Silver",
-  "Xám": "Gray",
-  "Giữ nút để xác nhận.": "Press and hold to confirm.",
-  "Giới thiệu lockerd": "About lockerd",
-  "Lật ảnh": "Flip photo",
-  "Tường ảnh": "Photo wall",
-  "Đóng tường ảnh": "Close photo wall",
-  "Thả tim": "Send a heart",
-  "Khoảnh khắc Locket.": "Your Locket moments.",
-};
-const t = (key: string, ...args: (string | number)[]) => (lang() === "en" && EN[key]) || shared(key, ...args);
-
 // The page stays black and white; the accent setting offers grays instead of colors.
 export const ACCENTS = [["", "Trắng"], ["#c8c8c8", "Bạc"], ["#9a9a9a", "Xám"]] as const;
 export const accentLabel = (label: string) => t(label);
@@ -266,7 +252,7 @@ export function Swipe({ actions, label, phoneOnly, children }: { actions: Act[];
     // Pointer capture would send every click to the surface instead of the row and its buttons.
     const surface = box.current?.querySelector<HTMLElement>(".swipe-row__surface");
     if (surface) surface.setPointerCapture = () => {};
-    box.current?.querySelector(".swipe-row__toggle")?.setAttribute("aria-label", shared("Tuỳ chọn"));
+    box.current?.querySelector(".swipe-row__toggle")?.setAttribute("aria-label", t("Tuỳ chọn"));
   });
   if (off) return <Reveal>{children}</Reveal>;
   return (
