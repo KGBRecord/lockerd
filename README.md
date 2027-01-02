@@ -77,5 +77,4 @@ lockerd is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): u
   - Required Notice: Copyright © 2026 Hmk8386.
   - Required Notice: Original project: locket.js (https://github.com/hmk8386/locket.js)
   - lockerd uses `locket.js` 1.0.0 as a dependency and does not modify it.
-- The design started from a private study of `locket.binhake.dev` by Binhake. That code is not part of this repository.
 - Provided "as is", without warranty of any kind.
