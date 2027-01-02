@@ -146,6 +146,24 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
   return row && !/contact-card|friend/.test(className) ? <Reveal>{cell}</Reveal> : cell;
 }
 
+export function Dropdown({ label, options, value, onPick }: { label: string; options: string[][]; value: string; onPick: (id: string) => void }) {
+  const id = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const chosen = options.find(([key]) => key === value)?.[1] ?? options[0]?.[1];
+  return (
+    <div className="dropdown">
+      <button type="button" className="dropdown-toggle" popoverTarget={id} aria-label={`${label}: ${chosen}`}><span>{chosen}</span><span aria-hidden="true">▾</span></button>
+      <div id={id} ref={menu} popover="auto" className="more-menu dropdown-menu" onToggle={(e) => {
+        if ((e as unknown as ToggleEvent).newState !== "open") return;
+        const box = (menu.current!.previousElementSibling as HTMLElement).getBoundingClientRect();
+        Object.assign(menu.current!.style, { top: `${box.bottom + 6}px`, left: `${box.left}px`, width: `${box.width}px`, maxHeight: `${innerHeight - box.bottom - 100}px` });
+      }}>
+        {options.map(([key, text]) => <button type="button" key={key} aria-current={key === value} onClick={() => { menu.current!.hidePopover(); onPick(key!); }}>{text}</button>)}
+      </div>
+    </div>
+  );
+}
+
 export function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <Card className="sec">

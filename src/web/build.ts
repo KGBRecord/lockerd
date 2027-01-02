@@ -39,13 +39,10 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
     [`options={COLORS}`, `wrap label={t("Màu nền")} options={COLORS}`],
     [`options={TEXT_COLORS}`, `wrap label={t("Màu chữ")} options={TEXT_COLORS}`],
   ] },
-  "screens/Photos.tsx": { use: "Seg, Tile, Card", list: [
+  "screens/Photos.tsx": { use: "Tile, Card", list: [
     [`<view class="card bar">\n          <Field label={t("Từ ngày")}`, `<Card className="bar">\n          <Field label={t("Từ ngày")}`],
     [`onTap={() => between(me, start, end)} />\n        </view>`, `onTap={() => between(me, start, end)} />\n        </Card>`],
-    [`<view class="card bar">\n          <Field label={t("Tuần`, `<Card className="bar">\n          <Field label={t("Tuần`],
-    [`year: year.trim() })}\`)} />\n        </view>`, `year: year.trim() })}\`)} />\n        </Card>`],
-    [span(`<view class="chips seg">`, "</view>"), `<Seg label={t("Khoảnh khắc")} options={MODES.map(([id, label]) => [id, t(label)])} value={mode} onPick={(v) => switchTo(v as Mode)} />`],
-    [span(`<view class="shot-open"`, "</view>"), `<view class="shot-open">\n                <Tile src={picture(m)} label={t("Xem {0}", m.caption || t("khoảnh khắc"))} note={[friends.find((p) => p.uid === (m.user_uid ?? m.user))?.first_name, m.caption, ago(m.created_at || when(m))].filter(Boolean).join(" · ")} badge={m.video_url ? "▶ Video" : undefined} onTap={() => viewable && setOpen(m)} />\n              </view>`],
+    [span(`<view class="shot-open"`, "</view>"), `<view class="shot-open">\n                <Tile src={picture(m)} label={t("Xem {0}", m.caption || t("khoảnh khắc"))} note={[friends.find((p) => p.uid === (m.user_uid ?? m.user))?.first_name, m.caption, ago(m.created_at || when(m))].filter(Boolean).join(" · ")} badge={m.video_url ? "▶ Video" : undefined} onTap={() => setOpen(m)} />\n              </view>`],
   ] },
   "screens/Chat.tsx": { use: "Card, Swipe", list: [
     [span("<view key={key} class={`row contact", `data-button="1">`), "<view key={key}><Swipe label={nameOf(uid)} actions={conversation ? [[\"no\", \"Đọc ẩn\", \"◌\"], [\"yes\", \"Đánh dấu đã đọc\", \"✓\"]].map(([receipt, label, icon]) => ({ id: receipt!, label: t(label!), icon, onSelect: () => void props.run(async () => { await api(\"/api/chat/read\", { receipt, conversation, peer: uid ?? undefined }); await loadList(); }, \"Đã đánh dấu đã đọc.\") })) : []}><Card className={`contact-card ${target && target.peer === uid ? \"current\" : \"\"}`}><view class={`row contact ${target && target.peer === uid ? \"current\" : \"\"}`} bindtap={() => open(uid, conversation)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t(\"Mở trò chuyện với {0}\", nameOf(uid))} accessibility-trait=\"button\" data-button=\"1\">"],
