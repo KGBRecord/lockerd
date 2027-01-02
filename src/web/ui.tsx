@@ -188,12 +188,12 @@ export function Row({ person, action, onAction, more }: { person: Person; action
 }
 
 // The native popover gives Escape, outside tap and focus return; only the position is ours.
-function More({ label, items }: { label: string; items: [string, () => void][] }) {
+export function More({ label, items }: { label: string; items: [string, () => void][] }) {
   const id = useId();
   const menu = useRef<HTMLDivElement>(null);
   const place = (button: HTMLElement) => {
     const at = button.getBoundingClientRect(), style = menu.current!.style;
-    const up = at.bottom + 120 > innerHeight;
+    const up = at.bottom + items.length * 44 + 20 > innerHeight;
     style.top = up ? "auto" : `${at.bottom + 6}px`;
     style.bottom = up ? `${innerHeight - at.top + 6}px` : "auto";
     style.right = `${innerWidth - at.right}px`;
@@ -343,6 +343,13 @@ export function Picker({ tag: Tag, ...props }: { tag: "lk-photo" | "lk-video"; c
 // --- shell: nav, status ---
 export function Nav({ tabs, tab, go, unread, wide, me, onOut, icons }: { tabs: readonly (readonly [string, string])[]; tab: string; go: (id: never) => void; unread: number; wide: boolean; me: Person | null; onOut: () => void; icons: Record<string, string> }) {
   screen = tab; // Nav renders before the screen below it
+  useEffect(() => { // the refresh button steps aside once the page scrolls, or it covers a row's buttons
+    const view = root(), at = view.shadowRoot ?? view;
+    const mark = (e: Event) => { const page = e.target as HTMLElement; if (page.classList.contains("page")) page.closest(".app")?.toggleAttribute("data-scrolled", page.scrollTop > 8); };
+    at.querySelector(".app")?.removeAttribute("data-scrolled");
+    at.addEventListener("scroll", mark, true);
+    return () => at.removeEventListener("scroll", mark, true);
+  }, [tab]);
   useEffect(() => { // rows that come back later, like the list behind a closed thread, do not replay
     const timer = setTimeout(() => visited.add(tab), 1500);
     return () => { clearTimeout(timer); visited.add(tab); };

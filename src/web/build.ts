@@ -48,7 +48,7 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
     [span("<view key={key} class={`row contact", `data-button="1">`), "<view key={key}><Swipe label={nameOf(uid)} actions={conversation ? [[\"no\", \"Đọc ẩn\", \"◌\"], [\"yes\", \"Đánh dấu đã đọc\", \"✓\"]].map(([receipt, label, icon]) => ({ id: receipt!, label: t(label!), icon, onSelect: () => void props.run(async () => { await api(\"/api/chat/read\", { receipt, conversation, peer: uid ?? undefined }); await loadList(); }, \"Đã đánh dấu đã đọc.\") })) : []}><Card className={`contact-card ${target && target.peer === uid ? \"current\" : \"\"}`}><view class={`row contact ${target && target.peer === uid ? \"current\" : \"\"}`} bindtap={() => open(uid, conversation)} {...{ tabindex: 0 }} accessibility-element accessibility-label={t(\"Mở trò chuyện với {0}\", nameOf(uid))} accessibility-trait=\"button\" data-button=\"1\">"],
     [`      </view>\n    </view>\n  );\n  const quiet`, `      </view>\n    </view></Card></Swipe></view>\n  );\n  const quiet`],
   ] },
-  "screens/Friends.tsx": { use: "Card, Swipe", list: [
+  "screens/Friends.tsx": { use: "Card, Swipe, More", list: [
     [span(`<Row key={p.uid} person={p} action={action}`, `</Row>`), `<Row key={p.uid} person={p} action={action} onAction={onAction} more={[[t("Xem"), () => view(\`uid=\${encodeURIComponent(p.uid)}\`)], [t("Chặn"), () => block(p)]]} />`],
     [span(`{data.incoming.length ? <text class="h2">`, `onTap={acceptAll} /> : null}`), `{data.incoming.length ? <view class="req-head"><text class="h2">{\`\${t("Lời mời")} (\${data.incoming.length})\`}</text>{data.incoming.length > 1 ? <Button label={t("Đồng ý tất cả")} kind="small" onTap={acceptAll} /> : null}</view> : null}`],
     [`<view class="card">\n          <Row person={found}`, `<Card>\n          <Row person={found}`],
@@ -57,7 +57,7 @@ const SWAPS: Record<string, { use: string; list: [RegExp | string, string][] }> 
     [`<view key={g?.uid ?? g?.id ?? String(i)} class="card">`, `<Card key={g?.uid ?? g?.id ?? String(i)}>`],
     [`: readable(g)}</text>\n          </view>`, `: readable(g)}</text>\n          </Card>`],
     [`<view key={p.uid} class="pc">`, `<Swipe key={p.uid} phoneOnly label={fullName(p)} actions={[{ id: "remove", label: t("Xóa|bạn"), icon: "✕", onSelect: () => remove(p) }, { id: "hide", label: t(hidden.includes(p.uid) ? "Hiện" : "Ẩn"), icon: "◐", onSelect: () => hide(p) }, { id: "view", label: t("Xem"), icon: "◎", onSelect: () => view(\`uid=\${encodeURIComponent(p.uid)}\`) }, { id: "block", label: t("Chặn"), icon: "⊘", onSelect: () => block(p) }]}><Card className="friend"><view class="pc">`],
-    [`</Fold>\n            </view>\n          ))}`, `</Fold>\n            </view></Card></Swipe>\n          ))}`],
+    [span(`<Fold label="⋯" kind="menu">`, `</Fold>\n            </view>\n          ))}`), `<More label={\`\${t("Tuỳ chọn")}: \${fullName(p)}\`} items={[[t("Xem hồ sơ"), () => view(\`uid=\${encodeURIComponent(p.uid)}\`)], [t(hidden.includes(p.uid) ? "Bỏ ẩn" : "Ẩn bạn"), () => hide(p)], [t("Xóa bạn"), () => remove(p)], [t("Chặn"), () => block(p)]]} />\n            </view></Card></Swipe>\n          ))}`],
   ] },
   "screens/Settings.tsx": { use: "ACCENTS, accentLabel, Seg, Switch, Picker", list: [
     [span(`<view class={\`seen`, "</view>\n      </view>"), `<Switch label={t("Gửi “đã xem”")} on={on} onTap={toggle} />`],
