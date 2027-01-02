@@ -58,8 +58,6 @@ export function Chat(props: { run: Run; wide: boolean; peer: string; onList: (li
   const load = async (to: Target, source = "") => {
     "background only";
     const key = to.peer ?? to.conversation ?? "";
-    const seen = source ? undefined : (lastThread(key) as Shown[] | undefined);
-    if (seen) setMessages(seen);
     const turn = ++loads.current;
     const list = (await api(`/api/chat/messages?${query(to, source)}`)) as Shown[];
     if (!source) saveThread(key, list);
@@ -104,7 +102,7 @@ export function Chat(props: { run: Run; wide: boolean; peer: string; onList: (li
     const to: Target = { peer, conversation, quiet };
     current.current = to;
     setTarget(to);
-    setMessages([]);
+    setMessages((lastThread(peer ?? conversation ?? "") as Shown[] | undefined) ?? []); // cached copy only on open, never on a poll
     setSelected("");
     write("");
     setRound((n) => n + 1); // a fresh input, so a draft never follows into another chat
@@ -215,10 +213,12 @@ export function Chat(props: { run: Run; wide: boolean; peer: string; onList: (li
     "background only";
     lynx.createSelectorQuery().select("#msg-end").invoke({ method: "scrollIntoView", params: { scrollIntoViewOptions: { block: "end", inline: "nearest" } } }).exec();
   };
+  // Only a new last message moves the reader; a reaction or a fresh photo link does not.
+  const last = messages.at(-1);
   useEffect(() => {
     "background only";
-    if (messages.length || pending.length) toEnd();
-  }, [messages, pending]);
+    if (last || pending.length) toEnd();
+  }, [last?.message_id ?? last?.client_token, pending.length]);
   // The keyboard shrinks the list. The wait lets the new height, and the hidden tab bar, lay out first.
   useLynxGlobalEventListener("resized", () => {
     "background only";
