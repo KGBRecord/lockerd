@@ -55,7 +55,7 @@ export function Upload(props: { run: Run }) {
   const [priority, setPriority] = useState("balanced");
   const [compress, setCompress] = useState("true");
   const [second, setSecond] = useState("1");
-  const [audience, setAudience] = useState<Audience>("me");
+  const [audience, setAudience] = useState<Audience>("all");
   const [friends, setFriends] = useState<Person[]>([]);
   const [to, setTo] = useState<string[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);

@@ -305,3 +305,5 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 [part="page"] .app .btn.again .btn-text { color: #fff; font-size: 22px; }
 /* An open moment, or a phone chat thread, has its own button in that corner. */
 [part="page"] .app:has(.detail) .btn.again, [part="page"] .app:not(.wide):has(.thread) .btn.again { display: none; }
+[part="page"] .app[data-scrolled] .btn.again { display: none; }
+.wide .pc .row-more { display: none; }
