@@ -48,6 +48,7 @@ export const en = {
   "Đánh dấu đã đọc": "Mark as read",
   "Đọc ẩn": "Read silently",
   "Tải lại danh sách": "Reload list",
+  "Làm mới": "Refresh",
   "Lưu nháp trong phiên": "Save draft in session",
   "Tuỳ chọn": "Options",
   "Bạn": "You",
