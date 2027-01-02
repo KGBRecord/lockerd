@@ -154,9 +154,14 @@ const gray = (css: string) => css.replace(/rgb(a?)\((\d+), ?(\d+), ?(\d+)/g, (_,
 });
 
 
+// A release is a `git archive`, which writes the commit into rev.txt; a checkout asks git.
+const stamp = readFileSync(`${here}/rev.txt`, "utf8").trim();
+const rev = !stamp.startsWith("$") ? stamp : Bun.which("git") ? Bun.spawnSync(["git", "rev-parse", "--short", "HEAD"], { cwd: repo }).stdout.toString().trim() : "";
+const sdk = JSON.parse(readFileSync(`${repo}/package.json`, "utf8")).dependencies["locket-sdk"].split("#")[1];
+
 const bundle = await Bun.build({
   entrypoints: [`${here}/ui.tsx`], target: "browser", minify: true,
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { "process.env.NODE_ENV": '"production"', __REV__: JSON.stringify(rev), __SDK__: JSON.stringify(sdk) },
   plugins: [{
     name: "v2",
     setup(b) {

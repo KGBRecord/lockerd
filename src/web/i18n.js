@@ -49,6 +49,7 @@ export const en = {
   "Đọc ẩn": "Read silently",
   "Tải lại danh sách": "Reload list",
   "Làm mới": "Refresh",
+  "Giới thiệu": "About",
   "Lưu nháp trong phiên": "Save draft in session",
   "Tuỳ chọn": "Options",
   "Bạn": "You",
