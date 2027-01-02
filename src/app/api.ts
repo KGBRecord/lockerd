@@ -89,8 +89,8 @@ function warm(data: Json) {
 
 const LISTS = [
   "/api/me", "/api/friends", "/api/moments", "/api/chat/conversations", "/api/chat/reactions",
-  "/api/moments/note-types", "/api/device", "/api/moments/latest",
-  "/api/moments/filters", "/api/moments/rollcall", "/api/friends/suggestions", "/api/friends/groups",
+  "/api/moments/note-types", "/api/device",
+  "/api/friends/groups",
 ];
 
 // Called after login, after a write and on tab changes, never on a timer: that would keep an
@@ -128,7 +128,7 @@ async function fill(started: number) {
   if (history?.nextPageToken) jobs.push(() => get(`/api/moments?page=${encodeURIComponent(history.nextPageToken)}`));
   for (const { uid } of friends) {
     const id = encodeURIComponent(uid);
-    jobs.push(() => get(`/api/moments?user=${id}`), () => get(`/api/moments/shared?user=${id}`), () => get(`/api/user?uid=${id}`));
+    jobs.push(() => get(`/api/moments?user=${id}`), () => get(`/api/user?uid=${id}`));
   }
   // ponytail: views for the 20 newest own photos; older ones load when opened.
   for (const m of (history?.moments ?? []).filter((m: Json) => (m.user_uid ?? m.user) === me).slice(0, 20))

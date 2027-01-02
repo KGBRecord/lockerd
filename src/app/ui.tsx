@@ -58,6 +58,15 @@ export function Fold(props: { label: string; kind?: string; children: ReactNode 
   );
 }
 
+// The web build draws its own (src/web/ui.tsx).
+export function Dropdown(props: { label: string; options: string[][]; value: string; onPick: (id: string) => void }) {
+  return (
+    <view class="chips">
+      {props.options.map(([id, text]) => <Button key={id} label={text!} kind={props.value === id ? "on small" : "small"} onTap={() => props.onPick(id!)} />)}
+    </view>
+  );
+}
+
 export function Section(props: { title: string; note?: string; children: ReactNode }) {
   return (
     <view class="card sec">

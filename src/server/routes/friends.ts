@@ -59,8 +59,4 @@ export const friendsRoutes = {
   "/api/friends/groups": {
     GET: guard(async (_req, client) => Response.json((await client.friends.getGroupsAndFriends()) ?? {})),
   },
-  // ponytail: no phone contacts are sent (their shape is undocumented); add an input once it is known.
-  "/api/friends/suggestions": {
-    GET: guard(async (_req, client) => Response.json((await client.friends.suggestFriends()) ?? {})),
-  },
 };

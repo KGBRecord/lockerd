@@ -293,3 +293,9 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 [part="page"][part="page"] .app.wide .detail-side .rb-btn:not(.reactions .rb-btn), [part="page"][part="page"] .app.wide .detail-media .rb-btn { width: 100%; justify-content: center; }
 [part="page"][part="page"] .app.wide .detail-side .rb-btn:not(.reactions .rb-btn) .rb-glare, [part="page"][part="page"] .app.wide .detail-media .rb-btn .rb-glare { width: 100%; }
 [part="page"][part="page"] .app.wide .detail-media .frame.frame { width: 100%; max-width: none; }
+
+.dropdown-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(320px, 100%); min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: #00000080; color: #f0f0f0; font: 600 14px "Be Vietnam Pro", system-ui; cursor: pointer; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.dropdown-toggle:focus-visible { outline: 2px solid #d9d9d9; outline-offset: 2px; }
+.dropdown-menu { box-sizing: border-box; overflow-y: auto; }
+.dropdown-menu button { flex: none; }
+.dropdown-menu button[aria-current="true"] { background: #fff; color: #111; }

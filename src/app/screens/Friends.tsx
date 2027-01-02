@@ -4,7 +4,7 @@ import { day, t } from "../i18n";
 import { diffFriends, type Known, type Lost } from "../lost";
 import { Button, Field, Fold, fullName, Head, Row, type Friends, type Person, type Run } from "../ui";
 
-// Group and suggestion payloads are undocumented: take what looks familiar, spell out the rest.
+// Group payloads are undocumented: take what looks familiar, spell out the rest.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
 const listIn = (data: Loose, ...keys: string[]): Loose[] | null =>
@@ -33,7 +33,6 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const [found, setFound] = useState<Person | null>(null);
   const [profile, setProfile] = useState<Person | null>(null);
   const [groups, setGroups] = useState<Loose>(null);
-  const [suggested, setSuggested] = useState<Loose>(null);
   // ponytail: locket.js cannot list blocked users, so only this visit's blocks are listed; search by username to unblock later.
   const [blocked, setBlocked] = useState<Person[]>([]);
   const [invited, setInvited] = useState<string[]>([]);
@@ -150,14 +149,12 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
     </Row>
   );
   const groupList = listIn(groups, "groups");
-  const suggestions = listIn(suggested, "suggestions", "users", "friends")?.map((s) => (s?.user ?? s) as Person).filter((p) => p?.uid);
-  const known = [...data.friends, ...data.incoming, ...data.outgoing, ...(suggestions ?? [])];
+  const known = [...data.friends, ...data.incoming, ...data.outgoing];
   const member = (m: Loose) => {
     const uid: string = typeof m === "string" ? m : (m?.uid ?? m?.user_uid ?? "");
     const p = known.find((k) => k.uid === uid) ?? (m?.first_name || m?.username ? (m as Person) : null);
     return p ? fullName(p) : t("Người lạ ({0}…)", uid.slice(0, 6));
   };
-  const fresh = suggestions?.filter((p) => !invited.includes(p.uid) && !blocked.some((b) => b.uid === p.uid));
   const isBlocked = blocked.some((b) => b.uid === found?.uid);
   return (
     <view class="stack">
@@ -191,14 +188,10 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
       {data.incoming.map((p) => person(p, t("Đồng ý"), () => change("accept", p.uid, "Đã kết bạn.")))}
       {data.outgoing.length ? <text class="h2">{t("Đã gửi")}</text> : null}
       {data.outgoing.map((p) => <Row key={p.uid} person={p} />)}
-      <Fold label={t("Gợi ý, nhóm, người đã vắng và đã chặn")} kind="more">
+      <Fold label={t("Nhóm, người đã vắng và đã chặn")} kind="more">
       <view class="chips">
-        <Button label={t("Gợi ý kết bạn")} onTap={() => get("/api/friends/suggestions", setSuggested)} />
         <Button label={t("Xem nhóm")} onTap={() => get("/api/friends/groups", setGroups)} />
       </view>
-      {suggested ? <text class="h2">{t("Gợi ý")}</text> : null}
-      {fresh?.map((p) => <Row key={p.uid} person={p} action={t("Kết bạn")} onAction={() => invite(p)} />)}
-      {suggested && !fresh?.length ? <text class="raw">{(suggestions?.length ? "" : readable(suggested.suggestions ?? suggested)) || t("Chưa có gợi ý.")}</text> : null}
       {groups ? <text class="h2">{t("Nhóm")}</text> : null}
       {groupList?.map((g, i) => {
         const members = listIn(g, "members", "member_uids", "users", "friends");
