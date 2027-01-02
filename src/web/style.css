@@ -303,3 +303,5 @@ img.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; f
 /* Reload the open screen: a Home Screen app has no browser reload. */
 [part="page"] .app .btn.again { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top) + 8px); right: 12px; width: 44px; height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: #00000080; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 [part="page"] .app .btn.again .btn-text { color: #fff; font-size: 22px; }
+/* An open moment, or a phone chat thread, has its own button in that corner. */
+[part="page"] .app:has(.detail) .btn.again, [part="page"] .app:not(.wide):has(.thread) .btn.again { display: none; }
