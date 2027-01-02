@@ -1,10 +1,49 @@
-# lockerd
+<p align="center">
+  <img src="src/web/favicon.svg" width="112" height="112" alt="lockerd logo">
+</p>
 
-Plan and tasks (Notion, private): https://app.notion.com/p/443f4a116e8e81aa8e17c38469f7f168
+<h1 align="center">lockerd</h1>
 
-Local web client for Locket, built on [locket-sdk](https://github.com/KGBRecord/locket-sdk), our fork of [locket.js](https://github.com/hmk8386/locket.js) by Hmk8386 (unofficial, PolyForm Noncommercial: non-commercial use only). The account may be restricted by Locket.
+<p align="center">Unofficial, open-source web client for <a href="https://locket.camera">Locket</a>.<br>Post, look back, chat and manage friends from any browser.</p>
 
-Docker (nothing else needed on the machine):
+<p align="center">
+  <img src="https://img.shields.io/badge/Bun-1.5.0-black?logo=bun" alt="Bun 1.5.0">
+  <img src="https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/licence-PolyForm%20Noncommercial-blue" alt="Licence: PolyForm Noncommercial 1.0.0">
+</p>
+
+<p align="center">
+  <a href="https://lockerd.kgb-record.cloud">Open the app</a> ·
+  <a href="https://github.com/KGBRecord/locket-sdk">SDK</a> ·
+  <a href="https://app.notion.com/p/443f4a116e8e81aa8e17c38469f7f168">Notion</a> ·
+  <a href="https://github.com/KGBRecord">Author</a>
+</p>
+
+> Built on [locket-sdk](https://github.com/KGBRecord/locket-sdk), our fork of [locket.js](https://github.com/hmk8386/locket.js) by Hmk8386. Unofficial and for non-commercial use only; Locket may restrict the account.
+
+## Features
+
+| | |
+| --- | --- |
+| **Post** | Photo, video or GIF, HEIC input, crop and adjust, video trim, note styles |
+| **Audience** | All friends (default), only me, chosen friends, everyone except some, saved groups |
+| **Moments** | History by person, reactions, comments, download, delete, photo wall |
+| **Chat** | Live messages, replies to photos, reactions, recall, read receipt switch |
+| **Friends** | Find, add, accept all, hide, remove, block, friends who disappeared |
+| **Phone** | Add to the Home Screen, Vietnamese and English, up to 4 accounts |
+
+## Quick start
+
+```bash
+bun install
+bun run start      # http://127.0.0.1:3000 (override with PORT)
+bun run typecheck
+bun test
+```
+
+### Docker
+
+Nothing else is needed on the machine.
 
 ```bash
 make up             # development: watchexec rebuilds and restarts; reload the page
@@ -14,6 +53,8 @@ make test
 ```
 
 Both listen on `127.0.0.1:3000` (settings and defaults: `.env.example`; restart after editing `.env`). You stay signed in across restarts.
+
+## Deploy
 
 ### Deploy without Docker (the production server)
 
@@ -33,14 +74,7 @@ With `PUBLIC_HOST` set the page is indexable and serves link preview tags, the g
 
 You stay signed in across deploys. The server keeps a sealed refresh token (never the password) that only the browser cookie can open; sessions end after 30 idle days or 90 days, or on logout.
 
-Without Docker:
-
-```bash
-bun install
-bun run start      # http://127.0.0.1:3000 (override with PORT)
-bun run typecheck
-bun test
-```
+## How it behaves
 
 Log in on the page. Screens: post a photo or video with note styles (all friends by default, or only me, selected friends, or everyone except some), history (video playback, detail view, reactions, comments, delete), chat, friends (look up, block, groups), account (name, birthdate, avatar, notifications, emulated device, App Check, update check). A session ends after 30 idle days or 90 days, or on logout. With `SESSION_DIR` set it survives restarts as a sealed refresh token; the password is never stored. Login allows 5 failed attempts a minute. The server answers API calls only on `127.0.0.1`, `localhost` and `PUBLIC_HOST`. `src/server/locket.ts` disables the library's default App Check proxy; keep it that way. Video processing needs ffmpeg (bundled `ffmpeg-static` or a system binary); uploads are capped at 14 MB. A longer or larger video can be trimmed, muted and shrunk in the browser first (`src/web/edit.js`), which records it in real time.
 
