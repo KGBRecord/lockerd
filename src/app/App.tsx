@@ -1,5 +1,5 @@
 import { useEffect, useState, useLynxGlobalEventListener } from "@lynx-js/react";
-import { api, call, forgetAll, preload } from "./api";
+import { api, call, forget, forgetAll, preload } from "./api";
 import { lang, msg, t } from "./i18n";
 import { Chat } from "./screens/Chat";
 import { FriendList } from "./screens/Friends";
@@ -28,6 +28,7 @@ export function App() {
   const [me, setMe] = useState<Person | null>(null);
   const [peer, setPeer] = useState("");
   const [unread, setUnread] = useState(0);
+  const [round, setRound] = useState(0); // bumped to reload the open screen
 
   // Chat hands over each list it reads: a reply changes the count without changing tabs.
   const count = (list: { unread_count?: number; is_read?: boolean }[]) => setUnread(list.filter((c) => c.unread_count || !c.is_read).length);
@@ -35,7 +36,7 @@ export function App() {
   useEffect(() => {
     if (auth !== "in") return;
     api("/api/chat/conversations").then(count, () => {});
-  }, [auth, tab]);
+  }, [auth, tab, round]);
 
   useLynxGlobalEventListener("wide", (value: unknown) => setWide(Boolean(value)));
   const [typing, setTyping] = useState(false);
@@ -80,6 +81,12 @@ export function App() {
     setPeer("");
     setTab(next);
     preload();
+  };
+  const again = () => {
+    "background only";
+    forget();
+    preload();
+    setRound((n) => n + 1);
   };
   const chatWith = (uid: string) => {
     "background only";
@@ -128,7 +135,7 @@ export function App() {
         </view>
       ) : null}
       <scroll-view key={tab} class="page" scroll-orientation="vertical">
-        <view class={`column ${auth === "in" && tab === "chat" ? "fit" : ""}`}>
+        <view key={round} class={`column ${auth === "in" && tab === "chat" ? "fit" : ""}`}>
           {auth === "out" ? <Login run={run} onIn={() => setAuth("in")} /> : null}
           {auth === "in" && tab === "upload" ? <Upload run={run} /> : null}
           {auth === "in" && tab === "photos" ? <Photos run={run} /> : null}
@@ -137,6 +144,11 @@ export function App() {
           {auth === "in" && tab === "settings" ? <Settings run={run} wide={wide} onOut={out} /> : null}
         </view>
       </scroll-view>
+      {auth === "in" && (tab === "photos" || tab === "chat" || tab === "friends") ? (
+        <view class="btn again" bindtap={again} {...{ tabindex: 0 }} accessibility-element accessibility-label={t("Làm mới")} accessibility-trait="button" data-button="1">
+          <text class="btn-text">↻</text>
+        </view>
+      ) : null}
       {status ? <view class="status"><text>{msg(status)}</text></view> : null}
     </view>
   );
