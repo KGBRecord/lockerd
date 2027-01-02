@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { LocketClient } from "locket.js";
+import type { LocketClient } from "locket-sdk";
 import { createClient } from "./locket";
 import { drop, load, save } from "./store";
 
@@ -104,7 +104,7 @@ export const safeMessage = (e: unknown) =>
     .replace(/((?:token|key|upload_id)=)[^&\s"']+/gi, "$1***")
     .slice(0, 300);
 
-// locket.js turns failed reads into empty lists. Watch its requests so the route can report them.
+// locket-sdk turns failed reads into empty lists. Watch its requests so the route can report them.
 // ponytail: misses errors sent with HTTP 200; drop this once the library throws.
 const failures = new AsyncLocalStorage<Map<string, number | string>>();
 // Reaction reads stay optional: they decorate a list that is still useful without them.
@@ -125,7 +125,7 @@ export const trackFetch = (base: typeof fetch) =>
       throw e;
     }
   }, base) as typeof fetch;
-// locket.js reads one page of a chat. Firestore orders pages by document id, not by time, so new
+// locket-sdk reads one page of a chat. Firestore orders pages by document id, not by time, so new
 // messages can sit on a later page.
 // ponytail: reads the whole thread each time, at most 40 pages; keep a cursor if threads get huge.
 const chatList = /^https:\/\/firestore\.googleapis\.com\/.*\/documents\/(users\/[^/?]+\/conversations|conversations\/[^/?]+\/messages)$/;

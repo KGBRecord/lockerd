@@ -33,7 +33,7 @@ export function FriendList(props: { run: Run; onChat: (uid: string) => void }) {
   const [found, setFound] = useState<Person | null>(null);
   const [profile, setProfile] = useState<Person | null>(null);
   const [groups, setGroups] = useState<Loose>(null);
-  // ponytail: locket.js cannot list blocked users, so only this visit's blocks are listed; search by username to unblock later.
+  // ponytail: locket-sdk cannot list blocked users, so only this visit's blocks are listed; search by username to unblock later.
   const [blocked, setBlocked] = useState<Person[]>([]);
   const [invited, setInvited] = useState<string[]>([]);
   const [lost, setLost] = useState<Lost[]>([]);

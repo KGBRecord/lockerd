@@ -1,10 +1,10 @@
 import { getSeen } from "../lang";
-import { ChatModule, type LocketClient } from "locket.js";
+import { ChatModule, type LocketClient } from "locket-sdk";
 import { fail, guard, live, readJson, sid } from "../guard";
 
 // The library writes chat history to chat_history.json (beside sessionPath, or in the cwd when it is "").
 // ponytail: swaps its two private disk methods for one object per client, so history dies with the session.
-// Recheck this on a locket.js upgrade; the real-client test in server.chat.test.ts guards it.
+// Recheck this on a locket-sdk upgrade; the real-client test in server.chat.test.ts guards it.
 const inMemory = new WeakSet<object>();
 function chatOf(client: LocketClient): ChatModule {
   if (!inMemory.has(client.chat)) {
@@ -29,7 +29,7 @@ const write = (handler: (body: Body, chat: ChatModule, client: LocketClient) => 
   }),
 });
 
-// locket.js drops which photo a message answers, so read the same documents again and keep that part.
+// locket-sdk drops which photo a message answers, so read the same documents again and keep that part.
 type Reply = { thumbnail: string | null; deleted: boolean };
 export function repliesIn(data: unknown): Map<string, Reply> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

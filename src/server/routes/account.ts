@@ -1,5 +1,5 @@
-import type { LocketClient, SetDeviceOptions } from "locket.js";
-import { version } from "../../../node_modules/locket.js/package.json";
+import type { LocketClient, SetDeviceOptions } from "locket-sdk";
+import { version } from "../../../node_modules/locket-sdk/package.json";
 import { createClient } from "../locket";
 import { isUid, isUsername } from "./friends";
 import { end, expired, fail, foreign, guard, live, MAX_MS, publicHost, readJson, resume, safeMessage, sessions, setting, sid, touch } from "../guard";

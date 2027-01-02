@@ -5,7 +5,7 @@
     "": {
       "name": "lockerd",
       "dependencies": {
-        "locket.js": "1.0.0",
+        "locket-sdk": "github:KGBRecord/locket-sdk#3040042",
       },
       "devDependencies": {
         "@hugeicons/core-free-icons": "4.5.2",
@@ -190,7 +190,7 @@
 
     "http-response-object": ["http-response-object@3.0.2", "", { "dependencies": { "@types/node": "^10.0.3" } }, "sha512-bqX0XTF6fnXSQcEJ2Iuyr75yVakyjIDCqroJQ/aHfSdlM743Cwqoi2nDYMzLGWUcuTWGWy8AAvOKXTfiv6q9RA=="],
 
-    "https-proxy-agent": ["https-proxy-agent@5.0.1", "", { "dependencies": { "agent-base": "6", "debug": "4" } }, "sha512-dFcAjpTQFgoLMzC2VwU+C/CbS7uRL0lWmxDITmqm7C+7F0Odmj6s9l6alZc6AELXhrnggM2CeWSXHGOdX2YtwA=="],
+    "https-proxy-agent": ["https-proxy-agent@5.0.2", "", { "dependencies": { "agent-base": "6", "debug": "4" } }, "sha512-yAXyNsx9X87q1Namyg9a9LYZNUMd6M9wFD5irvg3Too5ISu8s9Is0RUcp862tYBiHme4Pga6hcpkI9AFUxIGyg=="],
 
     "inherits": ["inherits@2.0.4", "", {}, "sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ=="],
 
@@ -198,7 +198,7 @@
 
     "linkify-it": ["linkify-it@6.1.2", "", { "dependencies": { "uc.micro": "^3.0.0" } }, "sha512-cSnsAHdN6l53Dnq8OWZhivjOtShE/c39QDt891RYmA8KLN9Wt8szHE63V8Z7b2tTADnFnp5/i/Y07DHRzEUnTQ=="],
 
-    "locket.js": ["locket.js@1.0.0", "", { "dependencies": { "sharp": "^0.33.5", "ws": "^8.18.0" }, "optionalDependencies": { "ffmpeg-static": "^5.3.0" } }, "sha512-7aoKIR953oQGB5MS5zGv28WUaTd9HnsI3CqOuFKxpQ0Br+XwO0pmJ4zrtsT2C7i2vGNceqt4nxadZNBvODphZw=="],
+    "locket-sdk": ["locket-sdk@github:KGBRecord/locket-sdk#3040042", { "dependencies": { "sharp": "^0.33.5", "ws": "^8.18.0" }, "optionalDependencies": { "ffmpeg-static": "^5.3.0" } }, "KGBRecord-locket-sdk-3040042", "sha512-RDhgpPNgp3oxbDzaWepD8tpA/QmZb9M70eAEHvIYTehLPW9uGNzHJpUcLkjTm2MCR8g0/8tw1tXDUlYic/8miA=="],
 
     "markdown-it": ["markdown-it@15.2.2", "", { "dependencies": { "argparse": "^3.0.4", "entities": "^8.1.0", "linkify-it": "^6.1.2", "mdurl": "^2.1.0", "punycode.js": "^2.3.1", "uc.micro": "^3.0.0" }, "bin": { "markdown-it": "bin/markdown-it.mjs" } }, "sha512-pGN/uzpFJntXypDJ9SCeQaeDqppePXLyoXEjLWG1d0M5HEkMWCXyAG41SDoWZN80alIzb7HnbURo4ixRWiV32A=="],
 

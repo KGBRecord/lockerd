@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, expect, mock, test } from "bun:test";
 import { existsSync } from "node:fs";
-import type { LocketClient } from "locket.js";
+import type { LocketClient } from "locket-sdk";
 import { createClient } from "../src/server/locket";
 import { chatRoutes } from "../src/server/routes/chat";
 import { sessions } from "../src/server/guard";

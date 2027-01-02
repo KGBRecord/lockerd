@@ -1,5 +1,5 @@
 import { useEffect, useLynxGlobalEventListener, useRef, useState } from "@lynx-js/react";
-import type { ChatConversationSummary as Conversation, ChatMessageEntry as Message, MomentEntry } from "locket.js";
+import type { ChatConversationSummary as Conversation, ChatMessageEntry as Message, MomentEntry } from "locket-sdk";
 import { api, call, forget, lastThread, saveThread } from "../api";
 import { t } from "../i18n";
 import { ago, Button, Field, Fold, fullName, Head, type Person, type Run } from "../ui";

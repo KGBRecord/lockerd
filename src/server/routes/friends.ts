@@ -40,7 +40,7 @@ export const friendsRoutes = {
       return user?.uid ? Response.json(user) : fail(404, "Không tìm thấy người dùng");
     }),
   },
-  // Not in locket.js: hidden friends are a flag on the friend documents, flipped by toggleFriendHidden.
+  // Not in locket-sdk: hidden friends are a flag on the friend documents, flipped by toggleFriendHidden.
   "/api/friends/hidden": {
     GET: guard(async (_req, client) => {
       const token = await client.session.getValidToken();

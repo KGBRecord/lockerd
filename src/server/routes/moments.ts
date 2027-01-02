@@ -1,4 +1,4 @@
-import { NoteType, type LocketClient } from "locket.js";
+import { NoteType, type LocketClient } from "locket-sdk";
 import { fail, guard, readJson } from "../guard";
 import { square } from "../square";
 import { heicToJpeg, isHeic } from "../heic";
@@ -68,7 +68,7 @@ const need = <T>(value: T | null, message: string): T => value ?? invalid(messag
 
 const NO_FFMPEG = "Máy chủ không xử lý được video: thiếu ffmpeg hoặc tệp video hỏng. Cài ffmpeg rồi thử lại.";
 
-// locket.js writes the posted-moment history to the working directory; keep it in this session's memory.
+// locket-sdk writes the posted-moment history to the working directory; keep it in this session's memory.
 const inMemory = new WeakSet<object>();
 export function keepHistoryInMemory(client: LocketClient) {
   if (inMemory.has(client.moments)) return;
@@ -233,7 +233,7 @@ export const momentsRoutes = {
     const message = text(body.text, 1000).trim() || invalid("Chưa viết bình luận");
     return client.moments.comment(momentId, id(body.to), message, body.fromMemory === "true");
   }),
-  // Not client.moments.delete(): locket.js 1.0.0 leaves out the owner and Locket answers "Malformed request".
+  // Not client.moments.delete(): locket-sdk 1.0.0 leaves out the owner and Locket answers "Malformed request".
   "/api/moments/delete": action((client, momentId) =>
     client.postApi("deleteMomentV2", { moment_uid: momentId, owner_uid: client.session.uid, delete_globally: true }),
   ),

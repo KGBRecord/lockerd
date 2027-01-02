@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error the library ships no types for its session module
-import { SessionManager } from "../node_modules/locket.js/lib/session";
+import { SessionManager } from "../node_modules/locket-sdk/lib/session";
 import { end, IDLE_MS, resume, sessions, touch } from "../src/server/guard";
 import { createClient } from "../src/server/locket";
 

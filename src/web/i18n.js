@@ -208,7 +208,7 @@ export const en = {
   "Chưa xác thực": "Not authenticated",
   "tùy chỉnh": "custom",
   "Dùng thông số này": "Use these values",
-  "Kiểm tra bản cập nhật locket.js": "Check for locket.js updates",
+  "Kiểm tra bản cập nhật locket-sdk": "Check for locket-sdk updates",
   "Mặc định": "Default",
   "Hoàng hôn": "Sunset",
   "Biển": "Ocean",

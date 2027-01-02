@@ -1,5 +1,5 @@
 import { afterAll, expect, spyOn, test } from "bun:test";
-import { LocketClient } from "locket.js";
+import { LocketClient } from "locket-sdk";
 import { createClient } from "../src/server/locket";
 import { allPages, IDLE_MS, safeMessage, sessions, trackFetch } from "../src/server/guard";
 import { accountRoutes, LOGIN_LIMIT } from "../src/server/routes/account";
