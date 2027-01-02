@@ -100,9 +100,9 @@ export function Settings(props: { run: Run; wide: boolean; onOut: () => void }) 
       </Section>
       <Accounts run={props.run} />
       <Button label={t("Đăng xuất")} kind="logout" onTap={logout} />
-      <Fold label={t("Giới thiệu")} kind="advanced">
+      <Section title={t("Giới thiệu")}>
         <lk-repo class="settings-repo" />
-      </Fold>
+      </Section>
     </view>
   );
 }
