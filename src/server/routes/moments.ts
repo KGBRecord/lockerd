@@ -68,25 +68,12 @@ const need = <T>(value: T | null, message: string): T => value ?? invalid(messag
 
 const NO_FFMPEG = "Máy chủ không xử lý được video: thiếu ffmpeg hoặc tệp video hỏng. Cài ffmpeg rồi thử lại.";
 
-// locket-sdk writes the posted-moment history to the working directory; keep it in this session's memory.
-const inMemory = new WeakSet<object>();
-export function keepHistoryInMemory(client: LocketClient) {
-  if (inMemory.has(client.moments)) return;
-  let history: unknown[] = [];
-  Object.assign(client.moments, {
-    _loadHistory: () => history,
-    _saveHistory: (next: unknown[]) => void (history = next),
-  });
-  inMemory.add(client.moments);
-}
-
 // The library stamps every history entry with the caller's uid; the storage path names the real owner.
 const owner = (url = "") => /\/users(?:%2F|\/)([A-Za-z0-9_-]+)(?:%2F|\/)moments/i.exec(url)?.[1];
 
 function route(handler: (req: Bun.BunRequest, client: LocketClient, query: URLSearchParams) => Promise<Response>) {
   const guarded = guard(async (req, client) => {
     try {
-      keepHistoryInMemory(client);
       return await handler(req, client, new URL(req.url).searchParams);
     } catch (e) {
       if (e instanceof Invalid) return fail(400, e.message);
@@ -233,8 +220,5 @@ export const momentsRoutes = {
     const message = text(body.text, 1000).trim() || invalid("Chưa viết bình luận");
     return client.moments.comment(momentId, id(body.to), message, body.fromMemory === "true");
   }),
-  // Not client.moments.delete(): locket-sdk 1.0.0 leaves out the owner and Locket answers "Malformed request".
-  "/api/moments/delete": action((client, momentId) =>
-    client.postApi("deleteMomentV2", { moment_uid: momentId, owner_uid: client.session.uid, delete_globally: true }),
-  ),
+  "/api/moments/delete": action((client, momentId) => client.moments.delete(momentId)),
 };

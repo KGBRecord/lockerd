@@ -40,19 +40,12 @@ export const friendsRoutes = {
       return user?.uid ? Response.json(user) : fail(404, "Không tìm thấy người dùng");
     }),
   },
-  // Not in locket-sdk: hidden friends are a flag on the friend documents, flipped by toggleFriendHidden.
   "/api/friends/hidden": {
-    GET: guard(async (_req, client) => {
-      const token = await client.session.getValidToken();
-      const res = await fetch(`https://firestore.googleapis.com/v1/projects/locket-4252a/databases/(default)/documents/users/${client.session.uid}/friends?pageSize=300`, { headers: { authorization: `Bearer ${token}` } });
-      if (!res.ok) return fail(502, `Không đọc được dữ liệu từ Locket (${res.status})`);
-      const { documents = [] } = (await res.json()) as { documents?: { name: string; fields?: { hidden?: { booleanValue?: boolean } } }[] };
-      return Response.json(documents.filter((d) => d.fields?.hidden?.booleanValue).map((d) => d.name.split("/").pop()));
-    }),
+    GET: guard(async (_req, client) => Response.json(await client.friends.getHiddenFriends())),
     POST: guard(async (req, client) => {
       const uid = (await readJson(req))?.uid ?? "";
       if (!isUid(uid)) return fail(400, "Người dùng không hợp lệ");
-      await client.postApi("toggleFriendHidden", { user_uid: uid });
+      await client.friends.toggleHidden(uid);
       return Response.json({ ok: true });
     }),
   },

@@ -2,19 +2,6 @@ import { getSeen } from "../lang";
 import { ChatModule, type LocketClient } from "locket-sdk";
 import { fail, guard, live, readJson, sid } from "../guard";
 
-// The library writes chat history to chat_history.json (beside sessionPath, or in the cwd when it is "").
-// ponytail: swaps its two private disk methods for one object per client, so history dies with the session.
-// Recheck this on a locket-sdk upgrade; the real-client test in server.chat.test.ts guards it.
-const inMemory = new WeakSet<object>();
-function chatOf(client: LocketClient): ChatModule {
-  if (!inMemory.has(client.chat)) {
-    const history = {};
-    Object.assign(client.chat, { _loadHistory: () => history, _saveHistory: () => {} });
-    inMemory.add(client.chat);
-  }
-  return client.chat;
-}
-
 // Ids end up in Firestore paths and the socket URL, so no slashes, dots or query characters.
 const isId = (v: string | null | undefined): v is string => /^[A-Za-z0-9_-]{1,128}$/.test(v ?? "");
 const isText = (v: string | undefined): v is string => !!v?.trim() && v.length <= 1000;
@@ -25,47 +12,9 @@ type Body = Record<string, string | undefined>;
 const write = (handler: (body: Body, chat: ChatModule, client: LocketClient) => Promise<Response>) => ({
   POST: guard(async (req, client) => {
     const body = await readJson(req);
-    return body ? handler(body, chatOf(client), client) : bad();
+    return body ? handler(body, client.chat, client) : bad();
   }),
 });
-
-// locket-sdk drops which photo a message answers, so read the same documents again and keep that part.
-type Reply = { thumbnail: string | null; deleted: boolean };
-export function repliesIn(data: unknown): Map<string, Reply> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const documents: any[] = (data as any)?.documents ?? [];
-  return new Map(
-    documents
-      .filter((d) => d.fields?.reply_moment?.stringValue)
-      .map((d) => {
-        const url: string = d.fields.thumbnail_url?.stringValue ?? "";
-        return [d.name.split("/").pop(), { thumbnail: url.startsWith("https://") ? url : null, deleted: d.fields.deleted_moment?.booleanValue === true }];
-      }),
-  );
-}
-
-async function repliesOf(client: LocketClient, conversation: string): Promise<Map<string, Reply>> {
-  try {
-    const token = await client.session.getValidToken();
-    const res = await fetch(`https://firestore.googleapis.com/v1/projects/locket-4252a/databases/(default)/documents/conversations/${conversation}/messages`, {
-      headers: { authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(15_000),
-    });
-    return repliesIn(await res.json());
-  } catch {
-    return new Map(); // the text is still worth showing
-  }
-}
-
-// The second read runs beside the library's own, so it adds no wait when the conversation is known.
-async function withReplies(client: LocketClient, known: string | null, read: Promise<{ conversation_id: string; message_id: string | null }[]>) {
-  const early = known ? repliesOf(client, known) : null;
-  const messages = await read;
-  const conversation = messages[0]?.conversation_id;
-  if (!isId(conversation)) return messages;
-  const replies = await (early ?? repliesOf(client, conversation));
-  return messages.map((m) => ({ ...m, reply: replies.get(m.message_id ?? "") }));
-}
 
 const streams = new WeakMap<LocketClient, number>();
 
@@ -74,7 +23,7 @@ export const chatRoutes = {
   // Locket can leave a conversation unread after your own message; having written last means you saw it.
   "/api/chat/conversations": {
     GET: guard(async (_req, client) => {
-      const list = await chatOf(client).getConversations();
+      const list = await client.chat.getConversations();
       return Response.json(
         list.map((c) => (c.latest_message?.sender_uid === client.session.uid ? { ...c, unread_count: 0, is_read: true, latest_message: { ...c.latest_message, mine: true } } : c)),
       );
@@ -89,11 +38,11 @@ export const chatRoutes = {
       if (!conversationId && !otherUserId) return bad();
       if ((conversationId !== null && !isId(conversationId)) || (otherUserId !== null && !isId(otherUserId))) return bad();
       if (source !== null && source !== "server" && source !== "session") return bad();
-      const chat = chatOf(client);
+      const chat = client.chat;
       const target = { conversationId, otherUserId };
       if (source === "session") return Response.json(await chat.getMessages({ ...target, fetchServer: false }));
       const read = source === "server" ? chat.fetchMessagesFromServer(target) : chat.getMessages({ ...target, fetchServer: true });
-      return Response.json(await withReplies(client, conversationId, read));
+      return Response.json(await read);
     }),
   },
   "/api/chat/send": write(async ({ peer, text, moment }, chat) => {
@@ -164,7 +113,7 @@ export const chatRoutes = {
       req.signal.addEventListener("abort", stop);
       try {
         // No library reconnect: ending the stream makes EventSource reconnect, which opens a fresh socket.
-        const socket = await chatOf(client).listenRealtime(peer, (data) => send(`data: ${JSON.stringify(data)}\n\n`), { autoReconnect: false });
+        const socket = await client.chat.listenRealtime(peer, (data) => send(`data: ${JSON.stringify(data)}\n\n`), { autoReconnect: false });
         upstream = socket;
         socket.on("close", stop);
       } catch (e) {
