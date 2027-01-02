@@ -452,7 +452,7 @@ function Wall() {
     if (card) card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     else image?.closest("button")?.click(); // not built yet: still the placeholder
   };
-  const size = matchMedia("(min-width: 900px)").matches ? { columns: 6, tileWidth: 220, tileHeight: 220, gap: 18 } : { columns: 3, tileWidth: 140, tileHeight: 180, gap: 12 };
+  const size = matchMedia("(min-width: 900px)").matches ? { columns: 6, tileWidth: 220, tileHeight: 220, gap: 18 } : { columns: 3, tileWidth: Math.ceil(innerWidth / 3) - 12, tileHeight: Math.ceil(innerWidth / 3 * 1.25), gap: 12, turn: 0 };
   return (
     <>
       {shots ? <button type="button" className="ring-toggle" aria-label={t(items ? "Đóng tường ảnh" : "Tường ảnh")} aria-pressed={Boolean(items)} onClick={() => setItems(items ? null : even(read()))}>{items ? "✕" : "▦"}</button> : null}
