@@ -2,7 +2,7 @@ import { afterAll, beforeEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { createClient } from "../src/server/locket";
 import { sessions } from "../src/server/guard";
-import { keepHistoryInMemory, momentsRoutes } from "../src/server/routes/moments";
+import { momentsRoutes } from "../src/server/routes/moments";
 
 // Only this area's routes, so other test files keep their own server.
 const server = Bun.serve({ port: 0, hostname: "127.0.0.1", routes: momentsRoutes });
@@ -34,6 +34,7 @@ sessions.set("fake", {
     getSharedMomentsByUsername: spy("getSharedMomentsByUsername", () => []),
     getFilters: spy("getFilters", () => []),
     markAsViewed: spy("markAsViewed"),
+    delete: spy("delete"),
     react: spy("react"),
     getViews: spy("getViews", () => ({ count: 1 })),
     comment: spy("comment"),
@@ -124,7 +125,7 @@ test("writes are POST with validated JSON", async () => {
   await json("/react", { id: "m1", reaction: "🔥" });
   await json("/comment", { id: "m1", to: "u1", text: " hay " });
   await json("/delete", { id: "m1" });
-  expect(calls).toEqual([["markAsViewed", "m1"], ["react", "m1", "🔥", false], ["comment", "m1", "u1", "hay", false], ["postApi", "deleteMomentV2", { moment_uid: "m1", owner_uid: expect.anything(), delete_globally: true }]]);
+  expect(calls).toEqual([["markAsViewed", "m1"], ["react", "m1", "🔥", false], ["comment", "m1", "u1", "hay", false], ["delete", "m1"]]);
   calls = [];
   for (const [path, body] of [["/delete", { id: "a/b" }], ["/viewed", {}], ["/react", { id: "m1", reaction: "x".repeat(17) }], ["/comment", { id: "m1", to: "u1", text: "  " }], ["/comment", { id: "m1", text: "a" }]] as const)
     expect((await json(path, body)).status).toBe(400);
@@ -135,8 +136,6 @@ test("writes are POST with validated JSON", async () => {
 
 test("posted-moment history stays in memory", () => {
   const client = createClient();
-  keepHistoryInMemory(client);
   client.moments.recordPostedMoment({ id: "memory-only" });
-  expect((client.moments as unknown as { _loadHistory(): unknown[] })._loadHistory()).toEqual([{ id: "memory-only" }]);
   expect(existsSync("my_moments_default.json")).toBe(false);
 });

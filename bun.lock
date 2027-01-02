@@ -5,7 +5,7 @@
     "": {
       "name": "lockerd",
       "dependencies": {
-        "locket-sdk": "github:KGBRecord/locket-sdk#3040042",
+        "locket-sdk": "github:KGBRecord/locket-sdk#84fb6de",
       },
       "devDependencies": {
         "@hugeicons/core-free-icons": "4.5.2",
@@ -198,7 +198,7 @@
 
     "linkify-it": ["linkify-it@6.1.2", "", { "dependencies": { "uc.micro": "^3.0.0" } }, "sha512-cSnsAHdN6l53Dnq8OWZhivjOtShE/c39QDt891RYmA8KLN9Wt8szHE63V8Z7b2tTADnFnp5/i/Y07DHRzEUnTQ=="],
 
-    "locket-sdk": ["locket-sdk@github:KGBRecord/locket-sdk#3040042", { "dependencies": { "sharp": "^0.33.5", "ws": "^8.18.0" }, "optionalDependencies": { "ffmpeg-static": "^5.3.0" } }, "KGBRecord-locket-sdk-3040042", "sha512-RDhgpPNgp3oxbDzaWepD8tpA/QmZb9M70eAEHvIYTehLPW9uGNzHJpUcLkjTm2MCR8g0/8tw1tXDUlYic/8miA=="],
+    "locket-sdk": ["locket-sdk@github:KGBRecord/locket-sdk#84fb6de", { "dependencies": { "sharp": "^0.33.5", "ws": "^8.18.0" }, "optionalDependencies": { "ffmpeg-static": "^5.3.0" } }, "KGBRecord-locket-sdk-84fb6de", "sha512-Wcj9+xZih4mtIe7jTddvfjjn+clBtojH7txvQinGdYXDDGqdwT/kuFJC6DMrYIGIQYmwgUT781M12lZMeAGvjg=="],
 
     "markdown-it": ["markdown-it@15.2.2", "", { "dependencies": { "argparse": "^3.0.4", "entities": "^8.1.0", "linkify-it": "^6.1.2", "mdurl": "^2.1.0", "punycode.js": "^2.3.1", "uc.micro": "^3.0.0" }, "bin": { "markdown-it": "bin/markdown-it.mjs" } }, "sha512-pGN/uzpFJntXypDJ9SCeQaeDqppePXLyoXEjLWG1d0M5HEkMWCXyAG41SDoWZN80alIzb7HnbURo4ixRWiV32A=="],
 

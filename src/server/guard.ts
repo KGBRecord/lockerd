@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import type { LocketClient } from "locket-sdk";
 import { createClient } from "./locket";
 import { drop, load, save } from "./store";
@@ -104,63 +103,18 @@ export const safeMessage = (e: unknown) =>
     .replace(/((?:token|key|upload_id)=)[^&\s"']+/gi, "$1***")
     .slice(0, 300);
 
-// locket-sdk turns failed reads into empty lists. Watch its requests so the route can report them.
-// ponytail: misses errors sent with HTTP 200; drop this once the library throws.
-const failures = new AsyncLocalStorage<Map<string, number | string>>();
-// Reaction reads stay optional: they decorate a list that is still useful without them.
-const watched = /^https:\/\/(firestore\.googleapis\.com\/(?!.*\/reactions$)|securetoken\.googleapis\.com\/|api\.locketcamera\.com\/getLatestMomentV2$)/;
-export const trackFetch = (base: typeof fetch) =>
-  Object.assign(async (...args: Parameters<typeof fetch>) => {
-    const failed = failures.getStore();
-    const url = String(args[0] instanceof Request ? args[0].url : args[0]);
-    if (!failed || !watched.test(url)) return base(...args);
-    try {
-      const res = await base(...args);
-      // A successful retry of the same URL clears the failure.
-      if (res.ok || res.status === 304) failed.delete(url);
-      else failed.set(url, res.status);
-      return res;
-    } catch (e) {
-      failed.set(url, "mất kết nối");
-      throw e;
-    }
-  }, base) as typeof fetch;
-// locket-sdk reads one page of a chat. Firestore orders pages by document id, not by time, so new
-// messages can sit on a later page.
-// ponytail: reads the whole thread each time, at most 40 pages; keep a cursor if threads get huge.
-const chatList = /^https:\/\/firestore\.googleapis\.com\/.*\/documents\/(users\/[^/?]+\/conversations|conversations\/[^/?]+\/messages)$/;
-export const allPages = (base: typeof fetch) =>
-  Object.assign(async (...args: Parameters<typeof fetch>) => {
-    const url = String(args[0] instanceof Request ? args[0].url : args[0]);
-    if (!chatList.test(url) || (args[1]?.method ?? "GET") !== "GET") return base(...args);
-    const documents: unknown[] = [];
-    let token = "";
-    for (let page = 0; page < 40; page++) {
-      const res = await base(`${url}?pageSize=300${token && `&pageToken=${encodeURIComponent(token)}`}`, args[1]);
-      if (!res.ok) return res;
-      const data = (await res.json()) as { documents?: unknown[]; nextPageToken?: string };
-      documents.push(...(data.documents ?? []));
-      token = data.nextPageToken ?? "";
-      if (!token) break;
-    }
-    return Response.json({ documents });
-  }, base) as typeof fetch;
-globalThis.fetch = trackFetch(allPages(globalThis.fetch));
-
 export function guard(handler: (req: Bun.BunRequest, client: LocketClient) => Promise<Response>) {
   return async (req: Bun.BunRequest) => {
     if (foreign(req)) return fail(403, "Sai nguồn gửi");
     const client = await resume(sid(req));
     if (!client) return fail(401, "Chưa đăng nhập");
     touch(client, sid(req));
-    const failed = new Map<string, number | string>();
     try {
-      const res = await failures.run(failed, () => handler(req, client));
-      const [reason] = failed.values();
-      // Only reads: failing a write that went through would invite a duplicate retry.
-      return reason === undefined || req.method !== "GET" ? res : fail(502, `Không đọc được dữ liệu từ Locket (${reason})`);
+      return await handler(req, client);
     } catch (e) {
-      return fail(502, safeMessage(e));
+      if (!(e instanceof Error && e.message.startsWith("Firestore request failed"))) return fail(502, safeMessage(e));
+      const reason = (e as { statusCode?: number | null }).statusCode ?? "mất kết nối";
+      return fail(502, `Không đọc được dữ liệu từ Locket (${reason})`);
     }
   };
 }

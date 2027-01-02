@@ -1,7 +1,7 @@
 import { afterAll, expect, spyOn, test } from "bun:test";
 import { LocketClient } from "locket-sdk";
 import { createClient } from "../src/server/locket";
-import { allPages, IDLE_MS, safeMessage, sessions, trackFetch } from "../src/server/guard";
+import { IDLE_MS, safeMessage, sessions } from "../src/server/guard";
 import { accountRoutes, LOGIN_LIMIT } from "../src/server/routes/account";
 import { friendsRoutes } from "../src/server/routes/friends";
 import { chatRoutes } from "../src/server/routes/chat";
@@ -10,8 +10,8 @@ const server = Bun.serve({ port: 0, hostname: "127.0.0.1", routes: { ...accountR
 const realFetch = globalThis.fetch;
 // Nothing here may reach Locket or Firebase: library requests get this answer.
 let upstream = () => new Response("{}");
-globalThis.fetch = trackFetch(Object.assign(async (...args: Parameters<typeof fetch>) =>
-  String(args[0]).startsWith(server.url.href) ? realFetch(...args) : upstream(), realFetch));
+globalThis.fetch = Object.assign(async (...args: Parameters<typeof fetch>) =>
+  String(args[0]).startsWith(server.url.href) ? realFetch(...args) : upstream(), realFetch);
 const login = spyOn(LocketClient.prototype, "login").mockRejectedValue(new Error("Login failed: key=abc"));
 afterAll(() => {
   globalThis.fetch = realFetch;
@@ -28,7 +28,7 @@ const signedIn = () => {
   sessions.set("sec", client);
 };
 
-test("failed reads the library swallows become errors, empty lists stay empty", async () => {
+test("failed reads become errors, empty lists stay empty", async () => {
   signedIn();
   for (const path of ["api/friends", "api/chat/conversations", "api/chat/messages?peer=p1"]) {
     upstream = () => new Response("{}");
@@ -68,15 +68,4 @@ test("repeated failed logins are throttled and do not echo secrets", async () =>
   expect((await attempt()).status).toBe(429);
   expect(login).toHaveBeenCalledTimes(LOGIN_LIMIT);
   expect(safeMessage(new Error("bad eyJa.eyJb.c"))).toBe("bad ***");
-});
-
-test("a chat list longer than one page is read to the end", async () => {
-  const asked: string[] = [];
-  const read = allPages((async (url: string) => {
-    asked.push(url);
-    return Response.json(url.includes("pageToken=t2") ? { documents: [2] } : { documents: [1], nextPageToken: "t2" });
-  }) as typeof fetch);
-  const res = await read("https://firestore.googleapis.com/v1/projects/p/databases/(default)/documents/conversations/c1/messages");
-  expect(await res.json()).toEqual({ documents: [1, 2] });
-  expect(asked).toHaveLength(2);
 });

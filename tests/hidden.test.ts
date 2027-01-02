@@ -1,4 +1,4 @@
-import { expect, spyOn, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { sessions, touch } from "../src/server/guard";
 import { isHeic } from "../src/server/heic";
 import { accountRoutes } from "../src/server/routes/account";
@@ -12,20 +12,16 @@ const request = (body?: object) => {
 
 test("lists hidden friends and sends the two settings Locket understands", async () => {
   const sent: unknown[] = [];
-  const client = { session: { uid: "me", getValidToken: async () => "t" }, postApi: async (...a: unknown[]) => void sent.push(a) } as never;
+  const client = { session: { uid: "me" }, friends: { getHiddenFriends: async () => ["a"], toggleHidden: async (uid: string) => void sent.push(["toggleHidden", uid]) }, postApi: async (...a: unknown[]) => void sent.push(a) } as never;
   sessions.set("h", client);
   touch(client);
-  const read = spyOn(globalThis, "fetch").mockResolvedValue(
-    Response.json({ documents: [{ name: "x/friends/a", fields: { hidden: { booleanValue: true } } }, { name: "x/friends/b", fields: { hidden: { booleanValue: false } } }] }),
-  );
   try {
     expect(await (await friendsRoutes["/api/friends/hidden"].GET(request())).json()).toEqual(["a"]);
     await friendsRoutes["/api/friends/hidden"].POST(request({ uid: "friendAbc1234567890abc" }));
     await accountRoutes["/api/me/search"].POST(request({ allow: "off" }));
     expect((await accountRoutes["/api/me/search"].POST(request({ allow: "maybe" }))).status).toBe(400);
-    expect(sent).toEqual([["toggleFriendHidden", { user_uid: "friendAbc1234567890abc" }], ["changeProfileInfo", { username_discoverability_disabled: true }]]);
+    expect(sent).toEqual([["toggleHidden", "friendAbc1234567890abc"], ["changeProfileInfo", { username_discoverability_disabled: true }]]);
   } finally {
-    read.mockRestore();
     sessions.delete("h");
   }
 });
