@@ -29,6 +29,6 @@
   },
   "packageManager": "bun@1.5.0",
   "dependencies": {
-    "locket.js": "1.0.0"
+    "locket-sdk": "github:KGBRecord/locket-sdk#3040042"
   }
 }

@@ -309,7 +309,7 @@ function Device(props: { run: Run }) {
           </view>
         </Section>
       ) : null}
-      <Button label={t("Kiểm tra bản cập nhật locket.js")} onTap={check} />
+      <Button label={t("Kiểm tra bản cập nhật locket-sdk")} onTap={check} />
       {update ? <text class="mute">{update}</text> : null}
     </view>
   );

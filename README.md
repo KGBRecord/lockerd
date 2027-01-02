@@ -2,7 +2,7 @@
 
 Plan and tasks (Notion, private): https://app.notion.com/p/443f4a116e8e81aa8e17c38469f7f168
 
-Local web client for Locket, built on [locket.js](https://github.com/hmk8386/locket.js) (unofficial, PolyForm Noncommercial: non-commercial use only). The account may be restricted by Locket.
+Local web client for Locket, built on [locket-sdk](https://github.com/KGBRecord/locket-sdk), our fork of [locket.js](https://github.com/hmk8386/locket.js) by Hmk8386 (unofficial, PolyForm Noncommercial: non-commercial use only). The account may be restricted by Locket.
 
 Docker (nothing else needed on the machine):
 
@@ -42,7 +42,7 @@ bun run typecheck
 bun test
 ```
 
-Log in on the page. Screens: post a photo or video with note styles (only-me by default, or all or selected friends), history (video playback, detail view, reactions, comments, delete), chat, friends (look up, block, groups), account (name, birthdate, avatar, notifications, emulated device, App Check, update check). A session ends after 30 idle days or 90 days, or on logout. With `SESSION_DIR` set it survives restarts as a sealed refresh token; the password is never stored. Login allows 5 failed attempts a minute. The server answers API calls only on `127.0.0.1`, `localhost` and `PUBLIC_HOST`. `src/server/locket.ts` disables the library's default App Check proxy; keep it that way. Video processing needs ffmpeg (bundled `ffmpeg-static` or a system binary); uploads are capped at 14 MB. A longer or larger video can be trimmed, muted and shrunk in the browser first (`src/web/edit.js`), which records it in real time.
+Log in on the page. Screens: post a photo or video with note styles (all friends by default, or only me, selected friends, or everyone except some), history (video playback, detail view, reactions, comments, delete), chat, friends (look up, block, groups), account (name, birthdate, avatar, notifications, emulated device, App Check, update check). A session ends after 30 idle days or 90 days, or on logout. With `SESSION_DIR` set it survives restarts as a sealed refresh token; the password is never stored. Login allows 5 failed attempts a minute. The server answers API calls only on `127.0.0.1`, `localhost` and `PUBLIC_HOST`. `src/server/locket.ts` disables the library's default App Check proxy; keep it that way. Video processing needs ffmpeg (bundled `ffmpeg-static` or a system binary); uploads are capped at 14 MB. A longer or larger video can be trimmed, muted and shrunk in the browser first (`src/web/edit.js`), which records it in real time.
 
 The interface is Vietnamese or English. A first visit follows the browser language; the VI/EN switch (login screen and Settings) is remembered in the browser and, once signed in, per account in `lang.db` (SQLite) beside the sessions, in memory only without `SESSION_DIR`. Texts live in `src/web/i18n.js`, keyed by the Vietnamese wording; `bun test` fails when one has no English.
 
@@ -73,8 +73,8 @@ lockerd is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): u
 
 - Unofficial project. Not affiliated with, endorsed by or supported by Locket or its owner.
 - It talks to Locket through reverse-engineered APIs, which can break at any time. Using it may breach Locket's terms and get the account restricted or banned. Use it at your own risk, with your own account.
-- Personal, non-commercial use only. `locket.js` is under PolyForm Noncommercial 1.0.0:
+- Personal, non-commercial use only. `locket-sdk` is modified from `locket.js`, which is under PolyForm Noncommercial 1.0.0:
   - Required Notice: Copyright © 2026 Hmk8386.
   - Required Notice: Original project: locket.js (https://github.com/hmk8386/locket.js)
-  - lockerd uses `locket.js` 1.0.0 as a dependency and does not modify it.
+  - lockerd uses `locket-sdk`, a modified version of `locket.js` 1.0.0.
 - Provided "as is", without warranty of any kind.

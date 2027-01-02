@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
-import type { LocketClient } from "locket.js";
+import type { LocketClient } from "locket-sdk";
 import { accountRoutes } from "../src/server/routes/account";
 import { friendsRoutes } from "../src/server/routes/friends";
 import { sessions } from "../src/server/guard";
